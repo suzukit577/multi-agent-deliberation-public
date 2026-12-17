@@ -56,7 +56,8 @@
 - JSON traceの返信・参照・判断基準・最終記録を決定論的に採点する品質評価
 - 主要な補助文字を12px以上とし、開始入力とHuman Checkpointの操作名を支援技術へ公開
 - READMEへ架空固定データによる完了画面とMarkdown形式の意思決定記録例を掲載
-- 固定fixtureだけで前提確認、議論、Human Checkpoint、Decision Recordを再生する静的デモ
+- ローカルとGitHub Pagesで架空の固定事例を再生する静的デモ。公開先にはバックエンドを含めない
+- 通常版は検討の開始前に、OpenAI APIへの送信、利用料、平文保存、機密情報・個人情報の入力禁止を示す。Web検索を無効にしてもモデルへの送信は続く
 - APIへ接続しないローカルpreviewとbrowser検証
 - FastAPI用`dist`と静的デモ用`dist-demo`を分離し、build順序による配信内容の混在を防止
 - localhost APIのHost検証、回復不能なprovider errorの失敗遷移、Markdown画像抑止を追加

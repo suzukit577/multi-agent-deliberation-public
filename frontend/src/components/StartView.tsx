@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 
 import type { CreateDiscussion, RuntimeConfig } from "../domain/runtime";
 import { CUSTOM_MODEL, RunSettings } from "./RunSettings";
@@ -22,6 +22,7 @@ export function StartView({
   onStart: (payload: CreateDiscussion) => Promise<void>;
 }) {
   /** 意思決定intakeと詳細なOpenAI設定を、開始前の1画面で確定する */
+  const noticeId = useId();
   const [question, setQuestion] = useState("");
   const [context, setContext] = useState("");
   const [constraints, setConstraints] = useState("");
@@ -134,14 +135,23 @@ export function StartView({
             <ChevronDown size={15} />
           </span>
         </label>
+        <p className="start-notice" id={noticeId}>
+          入力内容と途中の検討結果をOpenAI
+          APIへ送信し、このPCのSQLiteに平文で保存します。
+          {webSearch
+            ? "モデルの利用とWeb検索には料金がかかります。"
+            : "Web検索をオフにしてもモデルの利用料がかかります。"}
+          個人情報や機密情報は入力しないでください。
+        </p>
         <footer className="start-footer">
           <span>
             {config.profiles[profile]?.label} /{" "}
-            {webSearch ? "Web検索あり" : "入力情報のみ"}
+            {webSearch ? "Web検索あり" : "Web検索なし"}
           </span>
           <button
             className="primary-button"
             disabled={busy || !question.trim() || !selectedModel}
+            aria-describedby={noticeId}
             type="submit"
           >
             <Sparkles size={17} />

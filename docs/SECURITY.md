@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-Multi-Agent Deliberationはlocalhost上の単一利用者向け開発アプリとして設計している。認証なしでLANまたはインターネットへ公開する構成は対象外とする。
+FastAPIとSQLiteを使う通常版は、localhost上で1人が使う構成を想定している。認証なしで通常版をLANやインターネットへ公開する構成は対象外とする。GitHub Pagesでは架空の固定事例を再生する静的デモだけを公開している。
 
 ## 2. Trust Boundaries
 
@@ -72,7 +72,7 @@ LangSmith tracingに関する環境変数を有効化すると、LangChain／Lan
 
 ## 6. Before Shared Deployment
 
-この節はFastAPIを含むライブ版を共有環境へ配信する場合に適用する。固定fixtureの静的デモはローカル確認専用であり、ライブ版と同じURLやsecretを持たせない。
+この節はFastAPIを含むライブ版を共有環境へ配信する場合に適用する。架空の固定事例を使う静的デモは、ローカルでの確認とGitHub Pagesでの公開に使う。公開するのはデモのビルド成果物だけで、ライブ版の接続先や認証情報を含めない。
 
 1. user authenticationとsession ownership
 2. server-side authorization

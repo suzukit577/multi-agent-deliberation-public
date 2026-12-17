@@ -275,7 +275,7 @@ security gateの対象と結果の読み方は[セキュリティ](docs/SECURITY
 - SQLiteはローカルの平文fileです。入力、prompt、生成結果と同じ機密区分で扱う必要があります。
 - 実行中のLLM呼び出しはserver再起動後に自動再開しません。確認待ち・完了済みの検討だけを復元します。
 - 認証、認可、user別session ownership、rate limitは未実装です。既定bindはloopbackです。
-- 静的デモはローカル確認専用です。FastAPI、SQLite、OpenAI APIを共有環境へ公開する構成は含みません。
+- GitHub Pagesで公開するのは架空の固定事例を使う静的デモだけです。デモはローカルでも動かせます。通常版のFastAPIとSQLiteは公開していません。
 - Web検索結果は未信頼入力として扱いますが、prompt injectionやhallucinationを完全には排除できません。
 - LLM由来Markdownでは保存済みEvidence URLだけをリンクとして有効化します。リンク先の内容自体は人が確認する必要があります。
 - 外部サービスへの書き込み、File Search、MCP、組織内データ接続は行いません。

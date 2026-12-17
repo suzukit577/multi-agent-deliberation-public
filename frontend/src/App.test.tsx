@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
@@ -66,10 +66,15 @@ describe("App", () => {
     expect(
       await screen.findByRole("heading", { name: "何を決めますか？" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /検討を始める/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Web検索")).toBeInTheDocument();
+    const start = screen.getByRole("button", { name: /検討を始める/ });
+    expect(start).toHaveAccessibleDescription(
+      /OpenAI API.*SQLite.*Web検索には料金.*機密情報/,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: /Web検索/ }));
+    expect(start).toHaveAccessibleDescription(
+      /OpenAI API.*Web検索をオフにしてもモデルの利用料/,
+    );
+    expect(screen.getByText(/Web検索なし/)).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "詳細" })).toBeInTheDocument();
     expect(
       screen.getByRole("textbox", { name: "何を決めますか？" }),
