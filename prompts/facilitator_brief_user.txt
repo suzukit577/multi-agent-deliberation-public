@@ -1,0 +1,13 @@
+【決めたいこと】
+{question}
+
+【背景】
+{context}
+
+【ユーザー指定の制約】
+{constraints}
+
+【関係者】
+{stakeholders}
+
+この入力を、調査と選択肢比較を開始できるDecision Briefへ変換してください。

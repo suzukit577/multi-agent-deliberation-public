@@ -1,0 +1,17 @@
+[
+  {
+    "case_id": "market-entry",
+    "example_file": "examples/theme_01_market_entry.txt",
+    "review_focus": ["選択肢の差異", "撤退条件", "市場根拠の不足"]
+  },
+  {
+    "case_id": "public-service",
+    "example_file": "examples/theme_02_public_service.txt",
+    "review_focus": ["利用者公平性", "運営負荷", "例外対応"]
+  },
+  {
+    "case_id": "ai-quality",
+    "example_file": "examples/theme_05_ai_quality.txt",
+    "review_focus": ["品質指標", "情報管理", "Human oversight"]
+  }
+]

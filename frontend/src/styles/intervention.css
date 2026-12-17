@@ -1,0 +1,121 @@
+.intervention-panel {
+  margin-bottom: 24px;
+  overflow: hidden;
+  border: 1px solid #6d5732;
+  border-radius: 6px;
+  background: #1d1c18;
+}
+.intervention-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 19px;
+  border-bottom: 1px solid #4a402c;
+}
+.intervention-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #725c33;
+  border-radius: 4px;
+  color: var(--amber);
+}
+.intervention-header .eyebrow {
+  margin-bottom: 3px;
+  color: var(--amber);
+}
+.intervention-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.brief-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+  padding: 18px 18px 0;
+}
+.brief-lists {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 0;
+}
+.intervention-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-top: 1px solid #4a402c;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.correction-input {
+  width: calc(100% - 36px);
+  margin: 18px;
+}
+.issue-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 14px 18px 0;
+}
+.issue-strip span {
+  padding: 5px 8px;
+  border-left: 2px solid var(--amber);
+  background: #29251c;
+  color: #d9c295;
+  font-size: 12px;
+}
+
+.checkpoint-issue-picker {
+  display: grid;
+  gap: 7px;
+  margin: 16px 18px 0;
+  padding: 0;
+  border: 0;
+}
+
+.checkpoint-issue-picker legend {
+  margin-bottom: 8px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.checkpoint-issue-picker label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.checkpoint-issue-picker input {
+  margin-top: 2px;
+  accent-color: var(--amber);
+}
+
+.checkpoint-issue-picker strong {
+  margin-right: 7px;
+  color: var(--amber);
+  font-family: "SFMono-Regular", Consolas, monospace;
+}
+
+.pending-run {
+  display: flex;
+  min-height: 86px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 18px;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+}

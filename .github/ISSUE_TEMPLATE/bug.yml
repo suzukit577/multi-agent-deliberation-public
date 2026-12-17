@@ -1,0 +1,46 @@
+name: Bug report
+description: Reproducible behavior that differs from the current specification
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Do not include API keys, private prompts, downloaded traces, or confidential input.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Observed behavior
+      description: Describe what happened and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Use fully fictional or public data only.
+      placeholder: |
+        1. Start the application with ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Revision
+      description: Commit SHA or branch name
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python, Node.js, browser, model ID, and run profile
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Data check
+      options:
+        - label: I removed secrets, personal data, and confidential content from this report.
+          required: true

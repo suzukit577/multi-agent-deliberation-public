@@ -1,0 +1,106 @@
+import type { AgentState } from "../domain/deliberation";
+import type { DecisionCheckpoint, DiscussionView } from "../domain/runtime";
+import {
+  publicDemoFeedbackItems,
+  publicDemoMessages,
+  publicDemoTurns,
+} from "./publicDemoConversation";
+import {
+  publicDemoBaseState,
+  publicDemoBrief,
+  publicDemoFinalReport,
+  publicDemoIssues,
+  publicDemoOptions,
+  publicDemoSynthesis,
+} from "./publicDemoDecisionData";
+
+export type PublicDemoStage = "brief" | "deliberation" | "decision" | "record";
+
+export const publicDemoStageLabels: Array<{
+  id: PublicDemoStage;
+  label: string;
+}> = [
+  { id: "brief", label: "前提確認" },
+  { id: "deliberation", label: "議論" },
+  { id: "decision", label: "判断" },
+  { id: "record", label: "最終記録" },
+];
+
+const checkpoint: DecisionCheckpoint = {
+  kind: "decision",
+  synthesis: publicDemoSynthesis,
+  options: publicDemoOptions,
+  can_continue: true,
+  remaining_continuations: 2,
+  issues: publicDemoIssues.filter((item) => item.status === "open"),
+};
+
+/** 指定段階に必要なstateだけを投影し、静的デモの状態遷移を再現する */
+export function publicDemoDiscussion(stage: PublicDemoStage): DiscussionView {
+  const state: AgentState = {
+    ...publicDemoBaseState,
+    deliberation_turns:
+      stage === "brief"
+        ? []
+        : stage === "deliberation"
+          ? publicDemoTurns.slice(0, 5)
+          : publicDemoTurns,
+    feedback_items: stage === "brief" ? [] : publicDemoFeedbackItems,
+    final_report: stage === "record" ? publicDemoFinalReport : undefined,
+  };
+  const messages =
+    stage === "brief"
+      ? publicDemoMessages.slice(0, 1)
+      : stage === "deliberation"
+        ? publicDemoMessages.slice(0, 5)
+        : publicDemoMessages;
+
+  return {
+    id: "public-demo",
+    status:
+      stage === "brief"
+        ? "waiting_brief"
+        : stage === "deliberation"
+          ? "running"
+          : stage === "decision"
+            ? "waiting_decision"
+            : "complete",
+    state,
+    messages,
+    interventions: [],
+    next_node: null,
+    interrupt_value:
+      stage === "brief"
+        ? { kind: "brief", brief: publicDemoBrief }
+        : stage === "decision"
+          ? checkpoint
+          : null,
+    active_role: stage === "deliberation" ? "challenger" : null,
+    active_round: stage === "deliberation" ? 1 : 0,
+    active_prompt:
+      stage === "deliberation"
+        ? {
+            system: "反証担当として前提と失敗条件を検証する",
+            user: "限定導入案と専門レビューを検証する",
+          }
+        : {},
+    active_output:
+      stage === "deliberation"
+        ? "オンライン利用が難しい人を取り残さない条件と、繁忙期に運営負荷が上限を超えた場合の停止条件を確認しています"
+        : "",
+    event_cursor:
+      publicDemoStageLabels.findIndex((item) => item.id === stage) + 1,
+    error: "",
+    metrics_summary: {
+      calls: 9,
+      prompt_tokens: 12480,
+      cached_tokens: 3810,
+      eval_tokens: 2940,
+      llm_ms: 42800,
+      tokens_per_second: 68.7,
+      structured_failures: 0,
+      incomplete_outputs: 0,
+      slowest_role: "facilitator_synthesis",
+    },
+  };
+}

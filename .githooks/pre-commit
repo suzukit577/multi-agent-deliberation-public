@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+
+# commit中は自動修正せず、部分stageした内容と作業ツリーの不一致を避ける
+"$root/scripts/check_code_format.sh"

@@ -1,0 +1,28 @@
+【Decision Brief】
+{brief}
+
+【Evidence】
+{evidence}
+
+【Research Backlog】
+{research_backlog}
+
+【選択肢】
+{options}
+
+【専門レビュー】
+{evaluations}
+
+【Challenger】
+{challenge}
+
+【論点台帳】
+{issue_ledger}
+
+【Facilitator統合】
+{synthesis}
+
+【人間の指示履歴（最新優先）】
+{feedback}
+
+熟議結果をDecision Recordとして確定してください。

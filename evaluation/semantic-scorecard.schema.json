@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Multi-Agent Deliberation semantic scorecard",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "reviewer",
+    "model",
+    "profile",
+    "reviewed_at",
+    "scores",
+    "notes",
+    "blocking_failures"
+  ],
+  "properties": {
+    "case_id": { "type": "string", "minLength": 1 },
+    "reviewer": { "type": "string", "minLength": 1 },
+    "model": { "type": "string", "minLength": 1 },
+    "profile": { "type": "string", "minLength": 1 },
+    "reviewed_at": { "type": "string", "format": "date-time" },
+    "scores": { "$ref": "#/$defs/dimensionScores" },
+    "notes": { "$ref": "#/$defs/dimensionNotes" },
+    "blocking_failures": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "dimensionScores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "framing_clarity",
+        "issue_mece",
+        "evidence_quality",
+        "option_distinctness",
+        "counterargument_strength",
+        "recommendation_traceability",
+        "actionability",
+        "uncertainty_calibration"
+      ],
+      "properties": {
+        "framing_clarity": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "issue_mece": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "evidence_quality": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "option_distinctness": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "counterargument_strength": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "recommendation_traceability": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "actionability": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "uncertainty_calibration": { "type": "integer", "minimum": 1, "maximum": 5 }
+      }
+    },
+    "dimensionNotes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "framing_clarity",
+        "issue_mece",
+        "evidence_quality",
+        "option_distinctness",
+        "counterargument_strength",
+        "recommendation_traceability",
+        "actionability",
+        "uncertainty_calibration"
+      ],
+      "properties": {
+        "framing_clarity": { "type": "string", "minLength": 1 },
+        "issue_mece": { "type": "string", "minLength": 1 },
+        "evidence_quality": { "type": "string", "minLength": 1 },
+        "option_distinctness": { "type": "string", "minLength": 1 },
+        "counterargument_strength": { "type": "string", "minLength": 1 },
+        "recommendation_traceability": { "type": "string", "minLength": 1 },
+        "actionability": { "type": "string", "minLength": 1 },
+        "uncertainty_calibration": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

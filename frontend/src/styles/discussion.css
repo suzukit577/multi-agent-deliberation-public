@@ -1,0 +1,213 @@
+.discussion-page {
+  width: 100%;
+}
+.run-context {
+  display: flex;
+  width: min(calc(100% - 48px), var(--max-width));
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin: 0 auto;
+  padding: 30px 0 22px;
+}
+.theme-summary {
+  min-width: 0;
+  max-width: 920px;
+}
+.theme-summary h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+.run-facts {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.run-facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.connection-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.connection-live {
+  color: var(--green);
+}
+.connection-live .connection-dot {
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgba(72, 201, 145, 0.12);
+}
+
+.workflow-bar {
+  position: relative;
+  display: grid;
+  width: min(calc(100% - 48px), var(--max-width));
+  height: 58px;
+  margin: 0 auto 26px;
+  overflow: hidden;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+.workflow-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--green);
+  transition: width 300ms ease;
+}
+.workflow-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-muted);
+}
+.workflow-step + .workflow-step::before {
+  position: absolute;
+  top: 15px;
+  bottom: 15px;
+  left: 0;
+  width: 1px;
+  background: var(--border);
+  content: "";
+}
+.workflow-step > span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.workflow-step small {
+  font-size: 12px;
+}
+.workflow-step.done {
+  color: #87c9aa;
+}
+.workflow-step.current {
+  color: var(--text);
+  background: #1c241f;
+}
+.workflow-step.current > span {
+  border-color: var(--green);
+  color: var(--green);
+}
+.spin {
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.discussion-content {
+  width: min(calc(100% - 48px), 1080px);
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+.framework-summary,
+.metrics-panel {
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+.framework-summary > summary,
+.metrics-panel > summary {
+  display: grid;
+  min-height: 50px;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.framework-summary > summary {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+.framework-summary > summary span:last-child {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.framework-summary[open] > summary,
+.metrics-panel[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.framework-core {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.framework-core > div,
+.framework-lists > div {
+  padding: 15px 17px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.framework-core > div:nth-child(2n) {
+  border-right: 0;
+}
+.framework-core span,
+.framework-lists span {
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.framework-core p {
+  margin: 7px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.framework-lists {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.framework-lists > div:last-child {
+  border-right: 0;
+}
+.framework-lists ul {
+  margin: 7px 0 0;
+  padding-left: 17px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.brief-perspectives {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 17px;
+}
+.brief-perspectives > span {
+  margin-right: 5px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.brief-perspectives strong {
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-soft);
+  font-size: 12px;
+}

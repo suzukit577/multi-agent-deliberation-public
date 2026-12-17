@@ -1,0 +1,204 @@
+"""Evidenceに基づく複数選択肢と暫定推奨を設計するStrategist"""
+
+import logging
+
+from agents.common import invoke_structured
+from agents.strategist_models import StrategyOutput
+from deliberation.context import (
+    evidence_ids,
+    human_directives_prompt_context,
+    option_ids,
+    prompt_json,
+    research_backlog_context,
+)
+from deliberation.feedback import actionable_feedback_items, normalize_feedback_responses
+from deliberation.ids import next_id
+from deliberation.issues import issue_ids
+from deliberation.state import AgentState
+from llm.provider_errors import raise_for_fatal_provider_error
+from settings import settings
+from utils.llm_metrics import failed_metrics
+from utils.output_guard import clean_items, clean_text
+from utils.prompt_loader import load_prompt
+
+logger = logging.getLogger(__name__)
+
+
+def _build_strategist_input_prompt(state: AgentState, user_prompt: str) -> dict[str, str]:
+    """初回提案と反証回答で共有するStrategist入力を組み立てる"""
+    current_cycle = state.get("deliberation_cycles", 0) + 1
+    # 全履歴ではなく現在cycleの発言だけを渡し、返信関係を保ちながらprompt肥大化を防ぐ
+    relevant_turns = [item for item in state.get("deliberation_turns", []) if item.get("cycle") == current_cycle][-6:]
+    return {
+        "system": load_prompt("strategist_system").format(max_options=settings.max_options),
+        "user": load_prompt(user_prompt).format(
+            brief=prompt_json(state["brief"]),
+            research_summary=state["research_summary"] or "外部調査なし",
+            evidence=prompt_json(state["evidence"]),
+            research_backlog=research_backlog_context(state),
+            previous_options=prompt_json({"options": state["options"], **state["strategy"]})
+            if state["options"]
+            else "なし",
+            previous_synthesis=prompt_json(state["synthesis"]) if state["synthesis"] else "なし",
+            previous_challenge=prompt_json(state["challenge"]) if state["challenge"] else "なし",
+            evaluations=prompt_json(state["evaluations"]),
+            feedback_items=prompt_json(actionable_feedback_items(state)),
+            relevant_turns=prompt_json(relevant_turns),
+            issue_ledger=prompt_json(state["issue_ledger"]),
+            feedback=human_directives_prompt_context(state),
+        ),
+    }
+
+
+def build_strategist_input_prompt(state: AgentState) -> dict[str, str]:
+    """UI表示とLLM呼び出しで共有する初回Strategist入力を返す"""
+    return _build_strategist_input_prompt(state, "strategist_user")
+
+
+def build_strategist_response_input_prompt(state: AgentState) -> dict[str, str]:
+    """同じcycleのレビューと反証へ回答するStrategist入力を返す"""
+    return _build_strategist_input_prompt(state, "strategist_response_user")
+
+
+def _fallback_options(state: AgentState) -> tuple[list[dict], dict]:
+    """失敗時も比較を継続できる保守的な2案を返す"""
+    if state["options"]:
+        # 後続cycleの生成失敗で、既にレビュー済みの案を汎用案へ上書きしない
+        return [dict(item) for item in state["options"]], {
+            **state["strategy"],
+            "status": "fallback",
+        }
+    options = [
+        {
+            "id": "O1",
+            "name": "現状維持・追加確認",
+            "summary": "現在の運用を維持し、未確認事項を解消してから判断する。",
+            "advantages": ["不可逆な変更を避けられる"],
+            "drawbacks": ["改善機会が遅れる可能性がある"],
+            "conditions": ["確認期限と判断責任者を決める"],
+            "evidence_ids": [],
+        },
+        {
+            "id": "O2",
+            "name": "限定的な試行",
+            "summary": "対象と期間を限定して試行し、結果を測定して本判断へ進む。",
+            "advantages": ["実データを得ながら影響を限定できる"],
+            "drawbacks": ["試行設計と評価の負荷が生じる"],
+            "conditions": ["成功指標、停止条件、担当を決める"],
+            "evidence_ids": [],
+        },
+    ]
+    _, audit = normalize_feedback_responses(state, [], {item["id"] for item in options})
+    return options, {
+        "status": "fallback",
+        "recommended_option_id": "O2",
+        "comparison_summary": state["brief"].get("success_state", ""),
+        "issue_responses": [],
+        "feedback_responses": [],
+        "feedback_response_audit": audit,
+        "revision_summary": [],
+    }
+
+
+def _normalize_strategy(parsed: StrategyOutput, state: AgentState) -> tuple[list[dict], dict]:
+    """Option IDとEvidence参照を決定論的に付与し、件数・文字数を制限する"""
+    valid_evidence = evidence_ids(state)
+    previous_by_name = {clean_text(item.get("name"), 100): str(item.get("id")) for item in state["options"]}
+    reserved_ids = {str(item.get("id")) for item in state["options"] if item.get("id")}
+    used_ids: set[str] = set()
+    options: list[dict] = []
+    for item in parsed.options[: settings.max_options]:
+        name = clean_text(item.name, 100)
+        if not name:
+            continue
+        option_id = item.option_id if item.option_id in reserved_ids else previous_by_name.get(name, "")
+        if not option_id or option_id in used_ids:
+            option_id = next_id("O", reserved_ids | used_ids)
+        used_ids.add(option_id)
+        options.append({
+            "id": option_id,
+            "name": name,
+            "summary": clean_text(item.summary, settings.max_deliberation_chars),
+            "advantages": clean_items(item.advantages, settings.max_option_items, settings.max_deliberation_chars),
+            "drawbacks": clean_items(item.drawbacks, settings.max_option_items, settings.max_deliberation_chars),
+            "conditions": clean_items(item.conditions, settings.max_option_items, settings.max_deliberation_chars),
+            "evidence_ids": [value for value in item.evidence_ids if value in valid_evidence],
+        })
+    if len(options) < 2:
+        return _fallback_options(state)
+    recommended = next(
+        (item["id"] for item in options if item["name"] == clean_text(parsed.recommended_option_name, 100)),
+        options[0]["id"],
+    )
+    valid_issues = issue_ids(state)
+    current_option_ids = {item["id"] for item in options}
+    issue_responses = [
+        {
+            "issue_id": item.issue_id,
+            "response": clean_text(item.response, settings.max_deliberation_chars),
+            "change": clean_text(item.change, settings.max_deliberation_chars),
+            "affected_option_ids": [value for value in item.affected_option_ids if value in current_option_ids],
+        }
+        for item in parsed.issue_responses[: settings.max_tracked_issues]
+        if item.issue_id in valid_issues and clean_text(item.response, settings.max_deliberation_chars)
+    ]
+    feedback_responses, feedback_response_audit = normalize_feedback_responses(
+        state,
+        [item.model_dump() for item in parsed.feedback_responses],
+        current_option_ids,
+    )
+    return options, {
+        "status": "ok",
+        "recommended_option_id": recommended,
+        "comparison_summary": clean_text(parsed.comparison_summary, settings.max_deliberation_chars),
+        "issue_responses": issue_responses,
+        "feedback_responses": feedback_responses,
+        "feedback_response_audit": feedback_response_audit,
+        "revision_summary": clean_items(
+            parsed.revision_summary, settings.max_option_items, settings.max_deliberation_chars
+        ),
+    }
+
+
+def run_strategist(llm, state: AgentState) -> tuple[list[dict], dict, dict]:
+    """正規化済み選択肢、暫定推奨、LLMメトリクスを返す"""
+    prompt = build_strategist_input_prompt(state)
+    try:
+        parsed, metrics = invoke_structured(llm, StrategyOutput, prompt["system"], prompt["user"])
+        if parsed is None:
+            options, strategy = _fallback_options(state)
+        else:
+            options, strategy = _normalize_strategy(parsed, state)
+        return options, strategy, metrics
+    except Exception as exc:
+        raise_for_fatal_provider_error(exc)
+        logger.warning("Strategist output failed: %s", exc)
+        options, strategy = _fallback_options(state)
+        return options, strategy, failed_metrics()
+
+
+def run_strategist_response(llm, state: AgentState) -> tuple[list[dict], dict, dict]:
+    """レビューと反証を受けた修正版選択肢、回答、メトリクスを返す"""
+    prompt = build_strategist_response_input_prompt(state)
+    try:
+        parsed, metrics = invoke_structured(llm, StrategyOutput, prompt["system"], prompt["user"])
+        if parsed is None:
+            return state["options"], _response_failure_strategy(state), metrics
+        options, strategy = _normalize_strategy(parsed, state)
+        return options, strategy, metrics
+    except Exception as exc:
+        raise_for_fatal_provider_error(exc)
+        # 回答生成の失敗で元の提案まで失わず、Facilitatorが既存案と反証を統合できるようにする
+        logger.warning("Strategist response failed: %s", exc)
+        return state["options"], _response_failure_strategy(state), failed_metrics()
+
+
+def _response_failure_strategy(state: AgentState) -> dict:
+    """既存提案を維持しつつ、必須Feedbackが未回答であることを監査stateへ残す"""
+    _, audit = normalize_feedback_responses(state, [], option_ids(state))
+    return {
+        **state["strategy"],
+        "status": "fallback",
+        "feedback_responses": [],
+        "feedback_response_audit": audit,
+    }

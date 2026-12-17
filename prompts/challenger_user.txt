@@ -1,0 +1,25 @@
+【Decision Brief】
+{brief}
+
+【選択肢と暫定推奨】
+{strategy}
+
+【専門レビュー】
+{evaluations}
+
+【Evidence】
+{evidence}
+
+【Research Backlog（未確認優先）】
+{research_backlog}
+
+【現在の論点台帳】
+{issue_ledger}
+
+【前回の反証】
+{previous_challenge}
+
+【人間の指示（最新優先）】
+{feedback}
+
+推奨案を反証し、修正または追加調査が必要な点を示してください。

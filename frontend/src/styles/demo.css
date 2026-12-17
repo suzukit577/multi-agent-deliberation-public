@@ -1,0 +1,121 @@
+.demo-controls {
+  display: flex;
+  width: min(calc(100% - 48px), 1440px);
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.demo-disclosure,
+.demo-stage-controls,
+.demo-segments {
+  display: flex;
+  align-items: center;
+}
+
+.demo-disclosure {
+  gap: 9px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.demo-disclosure svg {
+  flex: 0 0 auto;
+  color: var(--green);
+}
+
+.demo-stage-controls {
+  flex: 0 0 auto;
+  gap: 10px;
+}
+
+.demo-segments button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-right: 0;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.demo-segments button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.demo-segments button:last-child {
+  border-right: 1px solid var(--border);
+  border-radius: 0 4px 4px 0;
+}
+
+.demo-segments button.selected {
+  border-color: #4b8c6d;
+  background: var(--green-dark);
+  color: #a8ebcc;
+}
+
+.demo-play-button {
+  min-width: 102px;
+  justify-content: center;
+}
+
+.demo-stage {
+  animation: demo-stage-enter 220ms ease-out;
+}
+
+@keyframes demo-stage-enter {
+  from {
+    opacity: 0.72;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  .demo-controls {
+    width: min(calc(100% - 32px), 1440px);
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+    padding: 10px 0;
+  }
+
+  .demo-stage-controls {
+    justify-content: space-between;
+  }
+
+  .demo-segments {
+    flex: 1;
+  }
+
+  .demo-segments button {
+    flex: 1;
+    padding: 0 7px;
+  }
+}
+
+@media (max-width: 540px) {
+  .demo-stage-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .demo-play-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-stage {
+    animation: none;
+  }
+}

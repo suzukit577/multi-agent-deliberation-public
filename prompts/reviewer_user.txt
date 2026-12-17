@@ -1,0 +1,16 @@
+【Decision Brief】
+{brief}
+
+【選択肢】
+{options}
+
+【Evidence】
+{evidence}
+
+【Research Backlog（未確認優先）】
+{research_backlog}
+
+【人間の指示（最新優先）】
+{feedback}
+
+担当視点から各案を比較し、支持案と最大5件のFeedback Itemを示してください。

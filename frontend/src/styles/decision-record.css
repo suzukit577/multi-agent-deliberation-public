@@ -1,0 +1,68 @@
+.conclusion-block small {
+  display: block;
+  max-width: 920px;
+  margin-top: 10px;
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+.record-grid {
+  gap: 0;
+  border-bottom: 1px solid #35463b;
+}
+.record-section,
+.record-table-section {
+  padding: 18px 22px;
+}
+.record-section {
+  min-height: 120px;
+  border-right: 1px solid #35463b;
+  border-bottom: 1px solid #35463b;
+}
+.record-section:nth-child(2n) {
+  border-right: 0;
+}
+.record-section h3,
+.record-table-section h3 {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.record-section ul {
+  margin: 0;
+  padding-left: 17px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.record-table-section + .record-table-section,
+.rationale-block + .record-table-section {
+  border-top: 1px solid #35463b;
+}
+.record-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+.record-table th,
+.record-table td {
+  padding: 9px 10px;
+  border: 1px solid #35463b;
+  text-align: left;
+  vertical-align: top;
+}
+.record-table th {
+  width: 25%;
+  color: var(--text);
+  font-weight: 650;
+}
+.record-evidence a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #a9caeb;
+}
+.action-table .record-table th:first-child {
+  width: 60%;
+}

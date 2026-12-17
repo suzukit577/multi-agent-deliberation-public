@@ -1,0 +1,131 @@
+"""Hosted Web Searchのcitationを安全なEvidence更新へ変換する"""
+
+from datetime import UTC, datetime
+from urllib.parse import urlsplit, urlunsplit
+
+from deliberation.ids import next_id
+from settings import settings
+from utils.markdown import markdown_link
+from utils.output_guard import clean_text
+
+
+def extract_response(
+    response,
+    existing: list[dict],
+    research_pass: int,
+    request_ids: list[str] | None = None,
+) -> tuple[str, list[dict]]:
+    """Responses APIのmessage textとcitationをMarkdown・Evidence更新へ変換する"""
+    text_parts: list[str] = []
+    evidence: list[dict] = []
+    active_ids = request_ids or []
+    retrieved_at = datetime.now(UTC).isoformat()
+    for item in response.output:
+        if getattr(item, "type", "") != "message":
+            continue
+        for content in getattr(item, "content", []):
+            if getattr(content, "type", "") != "output_text":
+                continue
+            text_parts.append(_annotated_text(content, existing, evidence, research_pass, active_ids, retrieved_at))
+    return "\n".join(text_parts).strip(), evidence
+
+
+def _annotated_text(
+    content,
+    existing: list[dict],
+    evidence: list[dict],
+    research_pass: int,
+    request_ids: list[str],
+    retrieved_at: str,
+) -> str:
+    """単一output_textのcitationをMarkdown化し、Evidence更新を追記する"""
+    text = str(content.text)
+    replacements: list[tuple[int, int, str]] = []
+    for annotation in content.annotations:
+        if getattr(annotation, "type", "") != "url_citation":
+            continue
+        url = _canonical_url(str(annotation.url))
+        if not url:
+            continue
+        title = clean_text(annotation.title or url, settings.max_record_item_chars)
+        replacements.append((annotation.start_index, annotation.end_index, markdown_link(title, url)))
+        question_ids = _request_ids_near(text, annotation.start_index, request_ids)
+        if _update_existing_evidence(existing, evidence, url, question_ids):
+            continue
+        if len(evidence) >= settings.max_evidence_per_pass:
+            continue
+        evidence.append({
+            "id": next_id("E", (item.get("id") for item in [*existing, *evidence])),
+            "title": title,
+            "url": url,
+            "claim": _claim_near(text, annotation.start_index),
+            "research_pass": research_pass,
+            "research_question_ids": question_ids,
+            "source_domain": urlsplit(url).hostname or "",
+            "retrieved_at": retrieved_at,
+        })
+    # annotation indexは元文字列基準なので、置換による位置ずれを避けて末尾から処理する
+    for start, end, replacement in sorted(replacements, reverse=True):
+        text = text[:start] + replacement + text[end:]
+    return text
+
+
+def _update_existing_evidence(existing: list[dict], updates: list[dict], url: str, question_ids: list[str]) -> bool:
+    """既知URLへ新しいRQ参照だけを追加し、Evidence自体は重複させない"""
+    for index, item in enumerate(updates):
+        if _canonical_url(str(item.get("url", ""))) == url:
+            updates[index] = _with_question_ids(item, question_ids)
+            return True
+    for item in existing:
+        if _canonical_url(str(item.get("url", ""))) == url:
+            updates.append(_with_question_ids(item, question_ids))
+            return True
+    return False
+
+
+def _with_question_ids(item: dict, question_ids: list[str]) -> dict:
+    """既存Evidenceを変更せず、RQ参照を重複排除したコピーを返す"""
+    return {
+        **item,
+        "research_question_ids": list(dict.fromkeys([*item.get("research_question_ids", []), *question_ids])),
+    }
+
+
+def _canonical_url(url: str) -> str:
+    """安全なHTTP(S) citationを正規化し、それ以外は空文字へ変換する"""
+    candidate = url.strip()
+    if len(candidate) > 2048 or any(ord(character) < 32 or ord(character) == 127 for character in candidate):
+        return ""
+    try:
+        parts = urlsplit(candidate)
+        hostname = parts.hostname
+        # port propertyへのアクセスで、数値外や範囲外のportもValueErrorとして検出する
+        _ = parts.port
+    except ValueError:
+        return ""
+    if parts.scheme.lower() not in {"http", "https"} or not hostname or parts.username or parts.password:
+        return ""
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, parts.query, ""))
+
+
+def _claim_near(text: str, start: int) -> str:
+    """citation位置を含む文をEvidenceの関連主張として切り出す"""
+    left = max(text.rfind("。", 0, start), text.rfind("\n", 0, start)) + 1
+    candidates = [index for index in (text.find("。", start), text.find("\n", start)) if index >= 0]
+    right = min(candidates) + 1 if candidates else min(len(text), start + 220)
+    return text[left:right].strip()[: settings.max_record_item_chars]
+
+
+def _request_ids_near(text: str, citation_start: int, request_ids: list[str]) -> list[str]:
+    """citationより前で最後に現れたRQ markerを対象要求として返す"""
+    positions = {
+        request_id: max(
+            text.rfind(f"[{request_id}]", 0, citation_start + 1),
+            text.rfind(f"{request_id}:", 0, citation_start + 1),
+        )
+        for request_id in request_ids
+    }
+    latest = max(positions.values(), default=-1)
+    if latest >= 0:
+        return [request_id for request_id, position in positions.items() if position == latest]
+    return request_ids if len(request_ids) == 1 else []

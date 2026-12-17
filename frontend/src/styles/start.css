@@ -1,0 +1,218 @@
+.start-layout {
+  display: grid;
+  width: min(calc(100% - 48px), 1240px);
+  min-height: calc(100vh - 66px);
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: stretch;
+}
+.theme-workspace {
+  display: flex;
+  min-height: 620px;
+  flex-direction: column;
+  padding: 64px 56px 36px 0;
+}
+.run-settings {
+  padding: 64px 0 36px 36px;
+  border-left: 1px solid var(--border);
+}
+.section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.section-heading h1,
+.section-heading h2 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 670;
+}
+.settings-heading h2 {
+  font-size: 20px;
+}
+.char-count {
+  color: var(--text-muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+}
+.theme-input {
+  width: 100%;
+  min-height: 310px;
+  flex: 1;
+  resize: vertical;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #141715;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.85;
+}
+.theme-input::placeholder,
+textarea::placeholder,
+input::placeholder {
+  color: #626b64;
+}
+.decision-question {
+  min-height: 138px;
+  flex: none;
+  margin-bottom: 22px;
+}
+.intake-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.toggle-row {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+}
+.toggle-row > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.toggle-row > span > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.toggle-row strong {
+  font-size: 13px;
+}
+.toggle-row small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.toggle-row input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+}
+.theme-input:focus,
+textarea:focus,
+input:focus,
+select:focus {
+  border-color: #4b8c6d;
+  outline: none;
+}
+.compact-field {
+  max-width: 460px;
+  margin-top: 18px;
+}
+.start-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 28px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.field,
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0 0 21px;
+  padding: 0;
+  border: 0;
+}
+.field > span:first-child,
+.field-group legend {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+.field small {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.field input,
+.field textarea,
+.select-wrap select,
+.correction-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+}
+.field input,
+.select-wrap select {
+  height: 40px;
+  padding: 0 11px;
+}
+.field textarea,
+.correction-input {
+  padding: 10px 11px;
+  resize: vertical;
+  line-height: 1.55;
+}
+.select-wrap {
+  position: relative;
+  display: block;
+}
+.select-wrap select {
+  appearance: none;
+  padding-right: 34px;
+}
+.select-wrap svg {
+  position: absolute;
+  top: 12px;
+  right: 11px;
+  pointer-events: none;
+  color: var(--text-muted);
+}
+.segmented-control {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.segmented-control.three-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.segmented-control button {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-right: 0;
+  background: var(--surface);
+  color: var(--text-soft);
+  cursor: pointer;
+  font-size: 13px;
+}
+.segmented-control button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.segmented-control button:last-child {
+  border-right: 1px solid var(--border);
+  border-radius: 0 4px 4px 0;
+}
+.segmented-control button.selected {
+  border-color: #4b8c6d;
+  background: var(--green-dark);
+  color: #9ae8c4;
+}

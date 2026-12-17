@@ -1,0 +1,220 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    Inter, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  background: #101211;
+  color: #ecefeb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --bg: #101211;
+  --surface: #171a18;
+  --surface-raised: #1e221f;
+  --surface-soft: #242824;
+  --border: #353b36;
+  --border-strong: #4a524b;
+  --text: #ecefeb;
+  --text-soft: #c6cdc7;
+  --text-muted: #98a29a;
+  --green: #48c991;
+  --green-dark: #173d2e;
+  --amber: #e3ad55;
+  --coral: #ee7865;
+  --blue: #74aee8;
+  --violet: #ae91dc;
+  --max-width: 1480px;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--bg);
+}
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  font-size: 16px;
+  line-height: 1.5;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+p,
+h1,
+h2,
+h3,
+h4 {
+  margin-top: 0;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+.app-header {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  min-height: 66px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px max(24px, calc((100vw - var(--max-width)) / 2));
+  border-bottom: 1px solid var(--border);
+  background: rgba(16, 18, 17, 0.96);
+  backdrop-filter: blur(12px);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #32644e;
+  border-radius: 6px;
+  background: var(--green-dark);
+  color: var(--green);
+}
+.brand > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.brand strong {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.brand small {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.status-indicator {
+  min-width: 76px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-soft);
+  font-size: 13px;
+  text-align: center;
+}
+.status-running,
+.status-starting {
+  border-color: #32644e;
+  color: var(--green);
+}
+.status-waiting_brief,
+.status-waiting_decision {
+  border-color: #715a30;
+  color: var(--amber);
+}
+.status-failed {
+  border-color: #713d35;
+  color: var(--coral);
+}
+
+.icon-text-button,
+.primary-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
+}
+.icon-text-button {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 13px;
+}
+.icon-text-button:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+.danger-button:hover {
+  border-color: #713d35;
+  color: var(--coral);
+}
+.primary-button {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid #58d49f;
+  background: var(--green);
+  color: #09140f;
+  font-size: 14px;
+  font-weight: 750;
+}
+.primary-button:hover {
+  background: #63dba8;
+}
+.primary-button:disabled,
+.icon-text-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.global-error {
+  width: min(calc(100% - 40px), var(--max-width));
+  margin: 14px auto 0;
+  padding: 11px 14px;
+  border: 1px solid #713d35;
+  border-radius: 4px;
+  background: #2c1c19;
+  color: #ffc1b7;
+  font-size: 14px;
+}
+.app-loading {
+  display: flex;
+  min-height: calc(100vh - 67px);
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-muted);
+}

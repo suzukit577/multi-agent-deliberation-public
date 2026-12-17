@@ -1,0 +1,143 @@
+.discussion-workspace {
+  display: grid;
+  width: min(calc(100% - 40px), 1480px);
+  margin: 0 auto;
+  padding-bottom: 70px;
+  grid-template-areas: "activity sidebar";
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+  gap: 24px;
+  align-items: start;
+}
+
+.discussion-workspace.has-outcome {
+  grid-template-areas:
+    "outcome outcome"
+    "activity sidebar";
+}
+
+.workspace-activity {
+  grid-area: activity;
+}
+
+.workspace-sidebar {
+  display: grid;
+  min-width: 0;
+  grid-area: sidebar;
+  gap: 20px;
+}
+
+.workspace-outcome {
+  min-width: 0;
+  grid-area: outcome;
+}
+
+.workspace-outcome .final-report {
+  margin-bottom: 0;
+}
+
+.workspace-column {
+  min-width: 0;
+}
+
+.workspace-column-header {
+  display: flex;
+  min-height: 45px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace-column-header > div,
+.workspace-live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.workspace-column-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.workspace-column-header > span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.workspace-live-label {
+  color: var(--green) !important;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  text-transform: uppercase;
+}
+
+/* ページ全体を一つの読み順にし、狭い独立スクロール領域へ情報を閉じ込めない */
+.workspace-column-body {
+  padding: 14px 0 0;
+}
+
+.workspace-activity .active-agent {
+  box-shadow: 0 10px 28px rgb(5 8 6 / 24%);
+}
+
+.workspace-empty-state {
+  padding: 28px 18px;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.65;
+  text-align: center;
+}
+
+@media (max-width: 980px) {
+  .discussion-workspace,
+  .discussion-workspace.has-outcome {
+    grid-template-areas:
+      "control"
+      "activity"
+      "decision";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .discussion-workspace.has-outcome {
+    grid-template-areas:
+      "outcome"
+      "control"
+      "activity"
+      "decision";
+  }
+
+  /* 狭い画面では操作だけを先行させ、補助的な判断詳細で議論を遠ざけない */
+  .workspace-sidebar {
+    display: contents;
+  }
+
+  .workspace-control {
+    grid-area: control;
+  }
+
+  .workspace-decision-state {
+    grid-area: decision;
+  }
+}
+
+@media (max-width: 800px) {
+  .discussion-workspace,
+  .discussion-workspace.has-outcome {
+    width: calc(100% - 24px);
+    grid-template-areas:
+      "control"
+      "activity"
+      "decision";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .discussion-workspace.has-outcome {
+    grid-template-areas:
+      "outcome"
+      "control"
+      "activity"
+      "decision";
+  }
+}

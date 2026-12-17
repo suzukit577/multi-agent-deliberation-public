@@ -1,0 +1,109 @@
+.decision-pulse {
+  margin-bottom: 14px;
+  padding: 3px 2px 15px 13px;
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+}
+
+.decision-pulse h3 {
+  margin: 6px 0 7px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.decision-pulse p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.decision-pulse-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 11px;
+  color: var(--text-muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+}
+
+.state-disclosure,
+.workspace-decision-state .framework-summary {
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.state-disclosure > summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.state-disclosure > summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.state-disclosure > summary small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.state-disclosure[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.state-disclosure .issue-ledger,
+.state-disclosure .research-backlog {
+  margin: 0;
+  padding: 0 13px 13px;
+  border-top: 0;
+}
+
+.state-disclosure .content-section-header {
+  display: none;
+}
+
+.state-evidence {
+  padding: 0 13px 13px;
+}
+
+.workspace-decision-state .decision-snapshot {
+  padding: 0;
+}
+
+.workspace-decision-state .decision-snapshot > .option-grid {
+  margin: 0;
+  padding: 12px;
+  grid-template-columns: 1fr;
+}
+
+.workspace-decision-state .framework-summary > summary {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.workspace-decision-state .framework-summary > summary span:last-child {
+  display: none;
+}
+
+.workspace-decision-state .framework-core,
+.workspace-decision-state .framework-lists {
+  grid-template-columns: 1fr;
+}
+
+.workspace-decision-state .framework-core > div,
+.workspace-decision-state .framework-lists > div {
+  border-right: 0;
+}

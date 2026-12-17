@@ -1,0 +1,52 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.ruff_cache/
+poetry*
+
+# Virtual environments
+.venv
+
+# dotenv
+.env
+.env.*
+!.env.example
+
+# React build output and dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/dist-demo/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+
+# Logs / temp
+*.log
+*.sqlite3
+*.sqlite3-*
+.data/
+tmp/
+temp/
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+
+# Docs
+note.md
+
+# Agentのlocal-only設定
+CLAUDE.local.md
+.claude/settings.local.json
+.agent-handoff.md
+/.ai/reviews/
+/.codex/config.toml
+/.publication-*.md

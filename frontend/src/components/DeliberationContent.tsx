@@ -1,0 +1,224 @@
+import { ExternalLink } from "lucide-react";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+import type {
+  DecisionOption,
+  Evidence,
+  IssueResponse,
+} from "../domain/deliberation";
+import type { AgentRole } from "../domain/runtime";
+import { ChallengeContent, SynthesisContent } from "./IssueDrivenResults";
+import { RevisionSummary } from "./IssueLedger";
+
+function list(title: string, values: unknown) {
+  /** LLM由来の未知値を配列と確認できた場合だけ意味付きリストとして表示する */
+  if (!Array.isArray(values) || !values.length) return null;
+  return (
+    <section>
+      <h4>{title}</h4>
+      <ul>
+        {values.map((item) => (
+          <li key={String(item)}>{String(item)}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
+  /** Web検索の引用をタイトル・主張・URLの組で表示し、出典へ直接遷移可能にする */
+  if (!evidence.length)
+    return <p className="muted">引用可能な根拠資料はありません。</p>;
+  return (
+    <div className="evidence-list">
+      {evidence.map((item) => (
+        <article id={`evidence-${item.id}`} key={item.id}>
+          <span>{item.id}</span>
+          <div>
+            <a href={item.url} target="_blank" rel="noopener noreferrer">
+              {item.title}
+              <ExternalLink size={13} />
+            </a>
+            <p>{item.claim}</p>
+            {(item.source_domain || item.research_question_ids?.length) && (
+              <small>
+                {[item.source_domain, ...(item.research_question_ids || [])]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+export function OptionGrid({
+  options,
+  recommendedId,
+}: {
+  options: DecisionOption[];
+  recommendedId?: string;
+}) {
+  /** 全案を同じ情報構造で並べ、推奨案だけを視覚的に区別する */
+  return (
+    <div className="option-grid">
+      {options.map((option) => (
+        <article
+          className={option.id === recommendedId ? "recommended" : ""}
+          key={option.id}
+        >
+          <header>
+            <span>{option.id}</span>
+            <h4>{option.name}</h4>
+            {option.id === recommendedId && <strong>推奨</strong>}
+          </header>
+          <p>{option.summary}</p>
+          {list("利点", option.advantages)}
+          {list("欠点", option.drawbacks)}
+          {list("成立条件", option.conditions)}
+          {!!option.evidence_ids.length && (
+            <small>根拠: {option.evidence_ids.join(", ")}</small>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function ResearchContent({ content }: { content: Record<string, unknown> }) {
+  const evidence = Array.isArray(content.evidence)
+    ? (content.evidence as Evidence[])
+    : [];
+  const evidenceUrls = new Set(evidence.map((item) => item.url));
+  return (
+    <>
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        disallowedElements={["img"]}
+        skipHtml
+        components={{
+          a: ({ href, children }) =>
+            href && evidenceUrls.has(href) ? (
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                {children}
+              </a>
+            ) : (
+              <span>{children}</span>
+            ),
+        }}
+      >
+        {String(content.summary || "")}
+      </Markdown>
+      <EvidenceList evidence={evidence} />
+      {list("調査時の注意", content.warnings)}
+    </>
+  );
+}
+
+function StrategyContent({ content }: { content: Record<string, unknown> }) {
+  const options = Array.isArray(content.options)
+    ? (content.options as DecisionOption[])
+    : [];
+  const responses = Array.isArray(content.issue_responses)
+    ? (content.issue_responses as IssueResponse[])
+    : [];
+  const revisions = Array.isArray(content.revision_summary)
+    ? (content.revision_summary as string[])
+    : [];
+  return (
+    <>
+      {content.status === "fallback" && (
+        <p className="agent-output-warning">
+          構造化出力を取得できなかったため、代替の選択肢を表示しています。
+        </p>
+      )}
+      <OptionGrid
+        options={options}
+        recommendedId={String(content.recommended_option_id || "")}
+      />
+      {content.comparison_summary && (
+        <p className="summary-text">{String(content.comparison_summary)}</p>
+      )}
+      <RevisionSummary responses={responses} revisions={revisions} />
+    </>
+  );
+}
+
+function ReviewContent({
+  content,
+}: {
+  content: Array<Record<string, unknown>>;
+}) {
+  return (
+    <div className="review-grid">
+      {content.map((review) => (
+        <article key={String(review.perspective_id)}>
+          <header>
+            <strong>{String(review.perspective_label)}</strong>
+            <span>
+              {Array.isArray(review.supported_option_ids)
+                ? review.supported_option_ids.join(", ")
+                : ""}
+            </span>
+          </header>
+          {review.status === "ok" ? (
+            <p>{String(review.assessment || "")}</p>
+          ) : (
+            <p className="agent-output-warning">
+              この専門レビューを完全には取得できませんでした。
+            </p>
+          )}
+          {list("懸念", review.concerns)}
+          {list("成立条件", review.conditions)}
+          {list("Evidence不足", review.evidence_gaps)}
+        </article>
+      ))}
+    </div>
+  );
+}
+
+export function DeliberationContent({
+  role,
+  content,
+}: {
+  role: AgentRole;
+  content: unknown;
+}) {
+  /** ロール別の構造化出力をJSONへ潰さず、意思決定単位の専用表示へ振り分ける */
+  if (
+    role === "researcher" &&
+    content &&
+    typeof content === "object" &&
+    !Array.isArray(content)
+  )
+    return <ResearchContent content={content as Record<string, unknown>} />;
+  if (
+    (role === "strategist" || role === "strategist_response") &&
+    content &&
+    typeof content === "object" &&
+    !Array.isArray(content)
+  )
+    return <StrategyContent content={content as Record<string, unknown>} />;
+  if (role === "review_panel" && Array.isArray(content))
+    return (
+      <ReviewContent content={content as Array<Record<string, unknown>>} />
+    );
+  if (
+    role === "challenger" &&
+    content &&
+    typeof content === "object" &&
+    !Array.isArray(content)
+  )
+    return <ChallengeContent content={content as Record<string, unknown>} />;
+  if (
+    role === "facilitator_synthesis" &&
+    content &&
+    typeof content === "object" &&
+    !Array.isArray(content)
+  )
+    return <SynthesisContent content={content} />;
+  return <pre className="raw-output">{JSON.stringify(content, null, 2)}</pre>;
+}

@@ -1,0 +1,104 @@
+.issue-audit {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.issue-audit summary {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.issue-audit summary > span,
+.issue-audit summary > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.issue-audit summary > strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.audit-ready,
+.coverage-clear {
+  color: #83c6a4;
+}
+
+.audit-review,
+.coverage-uncertain {
+  color: #e4a293;
+}
+
+.coverage-tracked {
+  color: #d8bd70;
+}
+
+.issue-audit-body {
+  padding-bottom: 8px;
+}
+
+.criterion-coverage article {
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+.criterion-coverage article > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.criterion-coverage strong {
+  font-size: 12px;
+}
+
+.criterion-coverage span,
+.criterion-coverage small {
+  font-size: 12px;
+}
+
+.criterion-coverage p {
+  margin: 5px 0 2px;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.criterion-coverage small {
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.issue-audit-warnings {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 2px solid #8d5d53;
+  background: rgb(141 93 83 / 7%);
+}
+
+.issue-audit-warnings h4 {
+  margin: 0 0 5px;
+  font-size: 12px;
+}
+
+.issue-audit-warnings ul {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .issue-audit summary {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+  }
+}

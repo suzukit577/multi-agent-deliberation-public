@@ -1,0 +1,83 @@
+"""OpenAI Hosted Web Searchから引用付きEvidenceを構築するResearcher"""
+
+import logging
+import time
+
+from openai.types.shared_params import Reasoning
+
+from agents.research_citations import extract_response as _extract_response
+from deliberation.context import human_directives_prompt_context, prompt_json
+from deliberation.research_backlog import pending_research_requests
+from deliberation.state import AgentState
+from llm.openai_client import get_responses_client
+from llm.provider_errors import raise_for_fatal_provider_error
+from settings import settings
+from utils.llm_metrics import extract_responses_metrics, failed_metrics
+from utils.prompt_loader import load_prompt
+
+logger = logging.getLogger(__name__)
+
+
+def build_researcher_input_prompt(state: AgentState) -> dict[str, str]:
+    """UI表示とResponses API呼び出しで共有するResearcher入力を返す"""
+    requests = pending_research_requests(state)
+    return {
+        "system": load_prompt("researcher_instructions"),
+        "user": load_prompt("researcher_user").format(
+            brief=prompt_json(state["brief"]),
+            research_requests=prompt_json(requests),
+            feedback=human_directives_prompt_context(state),
+            existing_urls="\n".join(item["url"] for item in state["evidence"]) or "なし",
+            research_pass=state["research_passes"] + 1,
+            max_research_passes=state["max_research_passes"],
+        ),
+    }
+
+
+def run_researcher(state: AgentState) -> tuple[str, list[dict], list[str], dict]:
+    """pendingの調査要求を検索し、サマリー、Evidence更新、warning、metricsを返す"""
+    if not state["web_search_enabled"]:
+        return "Web検索はこの実行で無効です。", [], [], {"structured_ok": True}
+    requests = pending_research_requests(state)
+    if not requests:
+        return "未処理の調査要求はありません。", [], [], {"structured_ok": True}
+    request_ids = [str(item.get("id", "")) for item in requests]
+    prompt = build_researcher_input_prompt(state)
+    started = time.time()
+    try:
+        response = get_responses_client().responses.create(
+            model=state["model"],
+            instructions=prompt["system"],
+            input=prompt["user"],
+            tools=[{"type": "web_search", "search_context_size": "medium"}],
+            tool_choice="required",
+            include=["web_search_call.action.sources"],
+            max_tool_calls=settings.max_search_tool_calls,
+            max_output_tokens=settings.researcher_max_output_tokens,
+            reasoning=Reasoning(effort=state["reasoning_effort"]),
+            store=settings.openai_store_responses,
+            truncation="disabled",
+        )
+        elapsed_ms = (time.time() - started) * 1000
+        summary, evidence = _extract_response(
+            response,
+            state["evidence"],
+            state["research_passes"] + 1,
+            request_ids,
+        )
+        metrics = extract_responses_metrics(response, elapsed_ms)
+        warnings = [] if evidence else ["Web検索から引用可能なEvidenceを取得できませんでした。"]
+        if metrics["output_incomplete"]:
+            warnings.append("Web検索の応答が不完全なため、取得済みの範囲だけをEvidenceとして保存しました。")
+        return summary, evidence, warnings, metrics
+    except Exception as exc:
+        raise_for_fatal_provider_error(exc)
+        # 検索障害を「根拠あり」と誤認させず、既存情報で熟議を継続できるwarningへ変換する
+        logger.warning("Researcher web search failed: %s", exc)
+        warning = "Web検索に失敗したため、入力情報と既存Evidenceだけで検討を続けます。"
+        return (
+            "",
+            [],
+            [warning],
+            failed_metrics(llm_call_ms=(time.time() - started) * 1000),
+        )

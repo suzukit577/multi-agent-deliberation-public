@@ -1,0 +1,286 @@
+# Multi-Agent Deliberation
+
+Multi-Agent Deliberationは、調査・複数視点・反証・人間の介入を通じて、根拠と未解決事項を追跡できる意思決定記録を作る構成を検証する個人開発のWebアプリです。
+
+1つの相談を、前提整理、公開情報の調査、選択肢の比較、専門視点からのレビュー、反証、記録に分けて処理します。途中で人が前提を直したり、追加調査を指示したりできます。AIに処理を分担させ、人の確認を挟むことで、判断材料をどこまで整理できるかを試しています。
+
+> 生成結果は判断材料です。重要な事実、数値、権限、法務・情報管理上の条件は、権限を持つ人が確認してください。
+
+![Multi-Agent Deliberationの静的デモ](docs/assets/multi-agent-deliberation-demo.gif)
+
+[研究の問いと説明順](specs/PROJECT_SPEC.md#研究の問いと説明順)では、前提整理から最終記録までの役割を示します。単独方式に対する品質改善は未検証であり、[作業順と完了条件](docs/PROJECT_HANDOFF.md#研究の作業順と完了条件)に沿って比較します。
+
+## 出力例
+
+完了時には、推奨案だけでなく、判断根拠、比較した選択肢、異論、前提・リスク、残課題、担当と時期を含む意思決定記録を表示します。[Markdown形式の例](docs/examples/decision-record-example.md)は、公開用の架空シナリオから作成した表示見本であり、実際のモデル実行結果ではありません。
+
+![意思決定記録の表示例](docs/assets/multi-agent-deliberation-result.png)
+
+## 静的デモ
+
+[架空の相談事例をブラウザーで見る](https://suzukit577.github.io/multi-agent-deliberation-public/) · [配信するライブラリのライセンス](https://suzukit577.github.io/multi-agent-deliberation-public/third-party-licenses.txt)
+
+ローカルで同じデモを動かすには、リポジトリを取得してルートディレクトリで次のコマンドを実行します。APIキーやPython環境は不要です。デモはREST、SSE、OpenAI API、SQLiteに接続しません。
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run build:demo
+npm --prefix frontend run preview:demo
+```
+
+ブラウザーで`http://127.0.0.1:4173`を開き、「議論」「判断」「最終記録」の順に切り替えます。夜間のオンライン相談枠を導入する案について、反証担当の指摘と、人が判断する項目、試行を停止する条件を確認できます。各画面の内容は固定です。
+
+## クイックスタート
+
+Python 3.13、Node.js 22.22.2、`uv`、OpenAI API keyを用意します。入力内容と生成途中の成果物はOpenAI APIへ送信されるため、機密情報や個人情報を含むデータは使わないでください。
+
+```bash
+git clone https://github.com/suzukit577/multi-agent-deliberation-public.git
+cd multi-agent-deliberation-public
+
+uv venv --python 3.13 --prompt multi-agent-deliberation .venv
+source .venv/bin/activate
+uv sync --locked
+
+npm --prefix frontend ci
+npm --prefix frontend run build
+
+cp .env.example .env
+```
+
+`.env`の`OPENAI_API_KEY`を設定し、アプリを起動します。
+
+```bash
+uv run --locked python -m backend
+```
+
+ブラウザーで`http://127.0.0.1:8000`を開きます。OpenAPI UIは`http://127.0.0.1:8000/api/docs`で確認できます。環境変数の全項目、開発用の分離起動、検証手順は[開発ガイド](docs/DEVELOPMENT.md)を参照してください。
+
+## 主な実装
+
+- 曖昧な相談を、判断基準と調査質問を持つ検討方針へ整理
+- 調査質問をResearch Backlogで管理し、OpenAI Responses APIのWeb検索結果を質問とEvidenceへひも付け
+- 現状維持や限定導入を含む2〜4案を同じ基準で比較
+- 課題に応じて財務、セキュリティ、運用などの専門視点を選定
+- 専門レビューの取得失敗・不完全出力を「指摘なし」と区別し、未取得視点を最終記録まで保持
+- 反証担当が未検証の前提、重大な反論、失敗シナリオを明示
+- レビューと反証を重要度・修正要否付きのFeedback IDで追跡
+- 修正が必要な重要指摘だけに、選択肢設計が同じ検討サイクル内で回答・修正
+- 重要論点を判断基準とIDにひも付け、未解決・解決・リスク受容を更新
+- 判断基準ごとの抜けと、論点間の重複・曖昧さを進行役が点検
+- 各サイクルで前回案からの変更と論点への対応を表示
+- ライブ画面を議論と判断コンソールの2ペインに分け、返信関係、判断状態、Human Checkpointを同時表示
+- 追加検討では人が重点論点を選び、指示を上書きせず履歴化して全エージェントへ最新優先で反映
+- 進行役が根拠と異論を統合し、推奨案を提示
+- 人間の承認後、根拠・反対意見・リスク・担当・時期に加え、未解決論点・未完了調査・警告を意思決定記録へ保存
+- 実際に送ったプロンプト、構造化出力、token、処理時間を確認
+- MarkdownレポートとJSON実行トレースをダウンロード
+- 確認待ち・完了済みの検討をSQLiteへ保存し、server再起動後に復元
+
+## 検討の流れ
+
+```mermaid
+flowchart TD
+    A[検討内容を入力] --> B[進行役: 判断の前提を整理]
+    B --> C{人が前提を確認}
+    C --> D[調査担当: 公開情報を調査]
+    C -->|Web検索なし| E[選択肢を設計]
+    D --> E
+    E --> F[専門視点ごとに並列レビュー]
+    F --> G[反証担当: 前提とリスクを検証]
+    G --> R{修正が必要な重要指摘がある}
+    R -->|あり| S[選択肢設計: 回答・修正]
+    R -->|なし| H[進行役: 推奨案を統合]
+    S --> H
+    H -->|重要な根拠が不足| D
+    H -->|重大論点または論点設計に要確認| E
+    H --> I{人が最終案を確認}
+    I -->|追加指示と未処理の調査要求| D
+    I -->|追加指示のみ| E
+    I -->|承認| J[記録担当]
+    J --> K[意思決定記録]
+```
+
+テーマに応じて、登録済みの専門視点から最大3つを選びます。各発言にはID、宛先、複数の返信先、関連するFeedback・論点・調査要求・Evidenceを持たせます。修正が必要な重要Feedbackがある場合だけ、選択肢設計がFeedback IDごとに直接回答してから進行役が統合します。人の追加指示は最新を最優先し、矛盾しない過去指示も継続条件として残します。最低サイクル後は、重大な未解決論点か、論点の抜け・重複・曖昧さが残る場合だけ上限内で検討を続けます。
+
+## システム構成
+
+```mermaid
+flowchart LR
+    UI[React / TypeScript] <-->|REST + SSE| API[FastAPI]
+    API --> SESSION[Session + Worker]
+    SESSION --> RUNNER[DiscussionRunner]
+    RUNNER --> GRAPH[LangGraph + Checkpoint]
+    GRAPH --> AGENTS[Specialized agents]
+    AGENTS --> OPENAI[OpenAI Responses API]
+    OPENAI --> SEARCH[Hosted Web Search]
+```
+
+フロントエンド、HTTP session、グラフ実行、エージェント、OpenAI接続を分離しています。API keyはブラウザーへ渡しません。画面更新後は`/api/v1`のREST snapshotから状態を復元し、進行中の更新はSSEで受け取ります。詳細は[アーキテクチャ](docs/ARCHITECTURE.md)と[HTTP API仕様](specs/API_SPEC.md)を参照してください。
+
+## AIの分担
+
+| 役割 | 担当する処理 |
+| :--- | :--- |
+| 進行役 (`facilitator`) | 判断の前提作成、論点台帳と論点設計の監査、追加調査判定、推奨案の統合 |
+| 調査担当 (`researcher`) | Web検索、引用可能な根拠の収集、矛盾・不足の明示 |
+| 選択肢設計 (`strategist`) | 実質的に異なる選択肢の設計、暫定推奨、レビュー・反証への回答 |
+| 専門レビュー (`review_panel`) | 選定された専門視点ごとの独立・並列評価 |
+| 反証担当 (`challenger`) | 前提、根拠、反対意見、失敗条件の検証 |
+| 記録担当 (`decision_editor`) | 論点の決着を含む判断経緯を意思決定記録へ編集 |
+
+## 実行モード
+
+| モード | 専門レビュー | 検討サイクル | 調査回数 | 追加検討 | 用途 |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| 短時間 (`focused`) | 2 | 1 | 最大1 | 最大1 | 少ない呼び出しで流れを試す |
+| 標準 (`standard`) | 3 | 2〜3 | 最大2 | 最大2 | 重大論点と論点設計に応じて再設計する |
+| 詳細 (`thorough`) | 3 | 3〜4 | 最大3 | 最大3 | 反証と再設計を重ねる |
+
+Web検索は既定で有効です。開始画面から無効化でき、その場合は提供された背景だけで比較を進めます。
+
+## データとAPI利用
+
+- 入力した質問、背景、制約、関係者、Human Checkpointの指示、途中成果物はOpenAI APIへ送信されます。組織のデータ分類・送信方針を確認し、機密情報や個人情報を不用意に入力しないでください。
+- モデルの入出力tokenに加え、Web検索にはtool callと検索content tokenの料金が発生します。開始前に[OpenAI API Pricing](https://developers.openai.com/api/docs/pricing)とprojectの利用上限を確認してください。
+- `OPENAI_STORE_RESPONSES=false`を既定とし、Response objectの保存を要求しません。ただし、これだけでZero Data Retentionを保証するものではありません。保持条件は[OpenAI APIのdata controls](https://developers.openai.com/api/docs/guides/your-data)を確認してください。
+- Web検索結果は未信頼入力です。引用をクリックして原文、公開日、適用範囲を人が確認してください。
+
+## 技術スタック
+
+| 層 | 技術 |
+| :--- | :--- |
+| Frontend | React 19、TypeScript 6、Vite 8、Lucide React |
+| API | Python 3.13、FastAPI、Uvicorn、Pydantic |
+| Orchestration | LangGraph、LangChain Core |
+| Model and tools | OpenAI Responses API、Hosted Web Search |
+| Live updates | Server-Sent Events、REST snapshot |
+| Local storage | SQLite、LangGraph SQLite Checkpoint |
+| Test | unittest、Vitest、React Testing Library、Playwright、axe-core |
+| Quality | Ruff、Pyright、ESLint、Prettier、pre-commit hook |
+| Dependency management | uv、`pyproject.toml`、`uv.lock` |
+| Security checks | pip-audit、npm audit、Bandit |
+
+## ディレクトリ構成
+
+主要な責務と実装の入口だけを示します。詳細な依存方向とstate ownershipは[アーキテクチャ](docs/ARCHITECTURE.md)を参照してください。
+
+```text
+.
+├── frontend/
+│   ├── src/
+│   │   ├── components/        # 議論、判断状態、Human CheckpointのReact UI
+│   │   ├── demo/              # API非接続の公開用fixtureと再生UI
+│   │   ├── domain/            # REST snapshotに対応するFrontend型
+│   │   ├── api.ts             # REST client
+│   │   └── useDiscussion.ts   # session復元、SSE購読、ユーザー操作
+│   └── e2e/                   # 静的デモのbrowser・accessibility test
+├── backend/
+│   ├── app.py                 # FastAPI composition rootとresource lifecycle
+│   ├── discussion_routes.py   # 議論resourceのREST／SSE endpoint
+│   ├── manager.py             # session、worker、永続化の調停
+│   ├── state_views.py         # 内部stateから公開read modelへのprojection
+│   └── session_store.py       # SQLite session snapshot
+├── services/
+│   ├── discussion_runner.py   # UI非依存のnode実行とinterrupt再開
+│   └── discussion_models.py   # application serviceの実行契約
+├── deliberation/
+│   ├── state.py               # LangGraph state契約
+│   ├── config.py              # 実行profileとbudget
+│   ├── ids.py                 # state内の接頭辞付き連番ID規則
+│   ├── workflow.py            # node接続、routing、Human Checkpoint
+│   ├── nodes.py               # agent実行とstate更新
+│   └── roles.py               # 専門視点registry
+├── agents/                    # role別prompt構築、OpenAI呼び出し、出力正規化
+├── llm/                       # OpenAI client、モデル候補、推論強度補正
+├── prompts/                   # role別のsystem／user prompt template
+├── utils/                     # 入力防御、metrics、artifact、prompt読込
+├── evaluation/                # trace整合性検査と人手の意味品質rubric
+├── examples/                  # 完全に架空の入力例
+├── specs/                     # workflow、API、受け入れ条件の正本
+├── tests/                     # API、workflow、prompt、永続化の回帰テスト
+├── docs/                      # architecture、security、開発・引き継ぎ文書
+│   └── reports/               # commitを特定した監査結果
+├── scripts/                   # format、security検査、Git hookの補助script
+├── .github/                   # CI、依存更新、issue／PR template
+├── cli.py                     # Human Checkpointを自動承認するCLI入口
+├── settings.py                # 環境変数と実行時設定
+└── pyproject.toml             # Python依存とtool設定
+```
+
+## CLI実行
+
+```bash
+uv run --locked python cli.py \
+  --example 01_market_entry \
+  --profile standard \
+  --reasoning-effort medium \
+  --output decision.md \
+  --trace trace.json
+```
+
+CLIは2つのHuman Checkpointを自動承認します。対話的にBriefを編集したり追加検討したりする場合はWeb UIを使用してください。
+
+取得したtraceの参照整合性と成果物の構造品質は、追加のLLM呼び出しなしで確認できます。
+
+```bash
+uv run --locked python -m evaluation.trace_quality trace.json
+```
+
+人が意味品質を同じ観点で比較するrubricとscorecard契約は[Evaluation](evaluation/README.md)を参照してください。
+
+## 検証
+
+```bash
+uv run --locked ruff format --check .
+uv run --locked ruff check .
+uv run --locked pyright
+uv run --locked python -m unittest discover -v
+uv pip check --python .venv/bin/python
+./scripts/check_security.sh
+
+cd frontend
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run build:demo
+npm run check:build-boundary
+npx playwright install chromium
+npm run test:e2e
+```
+
+自動整形を適用する場合は、repository rootで`./scripts/format_code.sh`を実行します。
+
+security gateの対象と結果の読み方は[セキュリティ](docs/SECURITY.md)に記載しています。
+
+## ドキュメント
+
+- [仕様](specs/README.md): アプリの挙動、workflow、受け入れ条件
+- [HTTP API仕様](specs/API_SPEC.md): versioning、resource、介入、error、SSE契約
+- [アーキテクチャ](docs/ARCHITECTURE.md): 境界、state、SSE、検索引用、失敗時挙動
+- [開発ガイド](docs/DEVELOPMENT.md): setup、実行、test、変更手順
+- [SQLコーディング規約](docs/SQL_STYLE.md): SQLiteのparameter binding、schema、transaction、保存境界
+- [セキュリティ](docs/SECURITY.md): trust boundary、data flow、公開条件
+- [評価](evaluation/README.md): trace整合性検査と人手の意味品質rubric
+- [プロジェクト引き継ぎ](docs/PROJECT_HANDOFF.md): 現在地、決定事項、残課題
+
+## 現在の制約
+
+- SQLiteはローカルの平文fileです。入力、prompt、生成結果と同じ機密区分で扱う必要があります。
+- 実行中のLLM呼び出しはserver再起動後に自動再開しません。確認待ち・完了済みの検討だけを復元します。
+- 認証、認可、user別session ownership、rate limitは未実装です。既定bindはloopbackです。
+- 静的デモはローカル確認専用です。FastAPI、SQLite、OpenAI APIを共有環境へ公開する構成は含みません。
+- Web検索結果は未信頼入力として扱いますが、prompt injectionやhallucinationを完全には排除できません。
+- LLM由来Markdownでは保存済みEvidence URLだけをリンクとして有効化します。リンク先の内容自体は人が確認する必要があります。
+- 外部サービスへの書き込み、File Search、MCP、組織内データ接続は行いません。
+- JSON traceには入力、prompt、agent出力、人間の指示が含まれるため、入力と同じ機密区分で扱う必要があります。
+
+## License
+
+本ソフトウェアは[MIT License](LICENSE)で提供します。[8件の入力例](examples/README.md)と静的デモは架空の事例です。実行時のWeb検索で参照した記事や図表は同梱していません。引用元のコンテンツを再利用するときは、出典ごとの利用条件を確認してください。依存ライブラリとOpenAI APIにも、それぞれの利用条件が適用されます。
+
+## 保存データの運用
+
+[セッションの保存・再起動・復旧](docs/DATA_ENGINEERING_PRACTICE.md)を参照してください。

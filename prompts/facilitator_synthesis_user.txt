@@ -1,0 +1,34 @@
+【Decision Brief】
+{brief}
+
+【選択肢】
+{options}
+
+【専門レビュー】
+{evaluations}
+
+【Challenger】
+{challenge}
+
+【現在の論点台帳】
+{issue_ledger}
+
+【Feedback Item】
+{feedback_items}
+
+【現在のResearch Backlog】
+{research_backlog}
+
+【Evidence】
+{evidence}
+
+【検討サイクル】
+{deliberation_cycle}
+
+【調査残り回数】
+{remaining_research_passes}
+
+【人間の指示（最新優先）】
+{feedback}
+
+現在の推奨案と追加調査の要否を統合し、論点台帳と論点設計の監査を更新してください。追加調査は結論を変え得る不足情報だけをresearch_requestsへ登録し、関連するFeedback ID・論点IDを指定してください。回答済みの同じ調査要求を繰り返さないでください。

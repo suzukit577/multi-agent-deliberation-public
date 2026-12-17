@@ -1,0 +1,13 @@
+【Decision Brief】
+{brief}
+
+【今回処理するResearch Backlog】
+{research_requests}
+
+【人間の指示（最新優先）】
+{feedback}
+
+【既存Evidence URL】
+{existing_urls}
+
+調査パス {research_pass} / {max_research_passes} として、Research Backlogの質問だけを検索してください。回答は`## [RQ1]`のように調査要求IDごとの見出しへ分け、該当する重要な事実に引用を付けてください。

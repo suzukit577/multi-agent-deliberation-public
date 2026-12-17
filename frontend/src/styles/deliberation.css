@@ -1,0 +1,219 @@
+.perspective-picker {
+  margin: 0;
+  padding: 18px;
+  border: 0;
+}
+.perspective-picker legend {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+.perspective-picker > div {
+  display: grid;
+  margin-top: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.perspective-picker label {
+  display: flex;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.perspective-picker label.selected {
+  border-color: #4b8c6d;
+  background: var(--green-dark);
+}
+.perspective-picker input {
+  margin-top: 3px;
+  accent-color: var(--green);
+}
+.perspective-picker label span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.perspective-picker strong {
+  font-size: 13px;
+}
+.perspective-picker small {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.option-grid,
+.review-grid,
+.structured-columns,
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.option-grid > article,
+.review-grid > article,
+.structured-columns > section {
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #1a1e1b;
+}
+.option-grid > article.recommended {
+  border-color: #4b8c6d;
+  background: #18231d;
+}
+.option-grid header,
+.review-grid header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.option-grid header > span {
+  color: var(--green);
+  font-family: monospace;
+  font-size: 12px;
+}
+.option-grid h4,
+.review-grid strong {
+  margin: 0;
+  font-size: 14px;
+}
+.option-grid header > strong {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 12px;
+}
+.option-grid p,
+.review-grid p {
+  margin: 9px 0;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+.option-grid section h4,
+.review-grid h4,
+.structured-columns h4 {
+  margin: 10px 0 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.option-grid ul,
+.review-grid ul,
+.structured-columns ul {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 12px;
+}
+.option-grid small {
+  color: var(--text-muted);
+  font-family: monospace;
+}
+.review-grid header span {
+  margin-left: auto;
+  color: var(--green);
+  font-family: monospace;
+  font-size: 12px;
+}
+.evidence-list {
+  display: grid;
+  gap: 7px;
+}
+.evidence-list article {
+  display: grid;
+  padding: 10px;
+  grid-template-columns: 38px minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.evidence-list article > span {
+  color: var(--green);
+  font-family: monospace;
+  font-size: 12px;
+}
+.evidence-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #a9caeb;
+  font-size: 13px;
+}
+.evidence-list p {
+  margin: 5px 0 0;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+.synthesis-content h3 {
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+.decision-snapshot {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+.decision-snapshot > summary,
+.evidence-drawer > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+}
+.decision-snapshot > .option-grid {
+  margin-top: 12px;
+}
+.evidence-drawer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.evidence-drawer .evidence-list {
+  margin-top: 10px;
+}
+.checkpoint-summary {
+  padding: 18px;
+}
+.checkpoint-summary > span {
+  color: var(--amber);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.checkpoint-summary h3 {
+  margin: 7px 0;
+  font-size: 18px;
+}
+.checkpoint-summary p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+.decision-actions {
+  display: grid;
+  padding: 18px 18px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.decision-actions button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  text-align: left;
+}
+.decision-actions button.selected {
+  border-color: var(--amber);
+  background: #29251c;
+}
+.decision-actions button span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.decision-actions small {
+  color: var(--text-muted);
+  font-size: 12px;
+}

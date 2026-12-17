@@ -1,0 +1,37 @@
+【Decision Brief】
+{brief}
+
+【調査サマリー】
+{research_summary}
+
+【Evidence】
+{evidence}
+
+【Research Backlog（未確認優先）】
+{research_backlog}
+
+【同じサイクルの提案】
+{previous_options}
+
+【専門レビュー】
+{evaluations}
+
+【Challengerの反証・修正要求】
+{previous_challenge}
+
+【直接回答が必要なFeedback Item】
+{feedback_items}
+
+【このサイクルの返信対象】
+{relevant_turns}
+
+【現在の論点台帳】
+{issue_ledger}
+
+【前回の統合結果】
+{previous_synthesis}
+
+【人間の指示（最新優先）】
+{feedback}
+
+各Feedback IDへ直接回答してください。妥当な指摘は選択肢・成立条件・暫定推奨へ反映し、変更しない場合は理由をfeedback_responsesへ示してください。修正版の全選択肢を返してください。

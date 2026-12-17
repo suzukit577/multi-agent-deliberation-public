@@ -1,0 +1,168 @@
+.workspace-rail-sticky {
+  position: sticky;
+  top: 82px;
+}
+
+.workspace-control .metrics-panel,
+.guidance-panel,
+.run-quality-warning,
+.workspace-control .intervention-panel,
+.workspace-control .terminal-notice {
+  margin-bottom: 12px;
+}
+
+.guidance-panel {
+  padding: 15px 16px;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.guidance-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.guidance-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--surface-soft);
+}
+
+.guidance-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.guidance-panel h2 {
+  margin: 13px 0 6px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.guidance-panel p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.guidance-active {
+  border-left-color: var(--green);
+}
+
+.guidance-waiting {
+  border-left-color: var(--amber);
+}
+
+.guidance-waiting .guidance-icon {
+  color: var(--amber);
+}
+
+.guidance-complete {
+  border-left-color: var(--blue);
+}
+
+.guidance-failed {
+  border-left-color: var(--coral);
+}
+
+.run-quality-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #674b28;
+  border-radius: 5px;
+  background: #2b2418;
+  color: #f0c77c;
+}
+
+.run-quality-warning svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.run-quality-warning strong {
+  font-size: 13px;
+}
+
+.run-quality-warning p {
+  margin: 3px 0 0;
+  color: #dcbf8b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.workspace-control .metrics-panel > summary {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.workspace-control .metrics-panel > summary span:last-child {
+  margin-left: 24px;
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.workspace-control .metric-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.workspace-control .metric-facts > div:nth-child(2n) {
+  border-right: 0;
+}
+
+.workspace-control .brief-grid,
+.workspace-control .brief-lists,
+.workspace-control .perspective-picker > div,
+.workspace-control .decision-actions {
+  grid-template-columns: 1fr;
+}
+
+.workspace-control .intervention-actions {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.workspace-control .intervention-actions .primary-button {
+  width: 100%;
+}
+
+.workspace-control .checkpoint-summary h3 {
+  font-size: 15px;
+}
+
+@media (max-width: 980px) {
+  .workspace-rail-sticky {
+    position: static;
+    display: grid;
+    padding: 0;
+    grid-template-columns: minmax(280px, 0.7fr) minmax(0, 1.3fr);
+    gap: 12px;
+  }
+
+  .workspace-rail-sticky > .metrics-panel {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .workspace-rail-sticky > .intervention-panel,
+  .workspace-rail-sticky > .terminal-notice,
+  .workspace-rail-sticky > .run-quality-warning {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 800px) {
+  .workspace-rail-sticky {
+    display: block;
+  }
+}
