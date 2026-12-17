@@ -2,7 +2,7 @@
 
 ## 1. Design Goals
 
-Multi-Agent Deliberationは、agent同士の会話を長く見せることではなく、意思決定に必要な情報を構造化して更新することを目的とする。
+Multi-Agent Deliberationでは、選択肢ごとに根拠と異論を記録し、調査や再検討で何が変わったかを追えるようにする。
 
 - 調査、比較、反証、統合を異なる責務へ分離する。
 - Evidence、選択肢、異論、推奨の参照関係を保持する。
@@ -74,7 +74,7 @@ SSEへstate全文を複製しない。ブラウザーは通知後にREST snapsho
 
 HTTP APIは`/api/v1`でversioningする。議論を親resource、人間のBrief提出・最終判断・停止要求をimmutableなintervention resourceとして扱う。状態遷移をURL上の動詞へ分散させず、許可状態とrequest schemaで介入種別を検証する。詳細は[HTTP API仕様](../specs/API_SPEC.md)を参照する。
 
-`DiscussionManager`、worker pool、SQLite connectionはFastAPI lifespanが所有する。route moduleはrequestから依存を受け取り、import時にresourceを生成しない。これによりtest instanceとapplication lifecycleを分離し、停止時の解放責務を起動元へ集約する。
+FastAPIのlifespanで`DiscussionManager`、ワーカープール、SQLite接続を初期化し、停止時に解放する。ルートを定義するモジュールはリクエストから必要な依存先を受け取り、インポート時にリソースを確保しない。これにより、テストごとにアプリケーションの起動と終了を独立して扱える。
 
 ## 5. Dynamic Review Panel
 

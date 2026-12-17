@@ -63,7 +63,7 @@ LangSmith tracingに関する環境変数を有効化すると、LangChain／Lan
 ## 5. Known Risks
 
 - prompt injectionとhallucinationは完全には排除できない。
-- Web引用は出典への導線であり、内容の正確性や適用可能性を保証しない。
+- Webの引用リンクから出典を確認できる。引用した内容が正確か、今回の判断に使えるかは別途確認する必要がある。
 - Web検索と引用先へのアクセスは、外部サービスへのqueryまたはnetwork requestを伴う。
 - session IDを知るlocal clientはsnapshotとartifactへアクセスできる。
 - checkpointとsessionはローカルSQLiteへ残り、暗号化とuser ownershipを持たない。

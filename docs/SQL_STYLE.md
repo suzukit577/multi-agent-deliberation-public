@@ -10,7 +10,7 @@ Python標準`sqlite3`とLangGraph SQLite checkpointerを安全に使い、SQLの
 - `langgraph-checkpoint-sqlite`が管理するcheckpoint。
 - SQLiteの挙動と保存境界を確認するtest。
 
-Applicationが所有する`discussion_sessions`と、外部libraryが所有するcheckpoint schemaを混同しない。LangGraphの内部tableをapplication codeから直接更新しない。
+アプリケーションが管理する`discussion_sessions`と、外部ライブラリが管理するチェックポイントのスキーマを区別する。アプリケーションからLangGraphの内部テーブルを直接更新しない。
 
 ## Parameter binding
 

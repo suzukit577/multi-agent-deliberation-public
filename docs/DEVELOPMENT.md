@@ -91,7 +91,7 @@ npm run dev:demo
 
 各変更で次の順序を守る。
 
-1. 実装前に、変更を所有するdirectory・module、主要caller、関連testを特定する。
+1. 実装前に、変更する処理をどのディレクトリ、どのモジュールに置くかを確認し、主な呼び出し元と関連テストを特定する。
 2. 共通契約の所有module、公開APIと内部stateの分離、長寿命resourceの生成・破棄箇所を確認する。
 3. 既存moduleへ追加するか新規moduleへ分けるかを、変更理由、state ownership、外部I/O、lifecycle、security、test boundaryで判断する。
 4. abstractionが現在の契約や重複を解決しているかを確認し、将来用途だけのinterfaceやwrapperを追加しない。

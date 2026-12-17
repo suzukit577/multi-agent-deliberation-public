@@ -2,7 +2,7 @@
 
 ## 保存するものと所有者
 
-表示用 snapshot は `backend/session_store.py` の `SessionStore`、workflow の checkpoint は LangGraph の SQLite checkpointer が所有する。詳細な状態遷移は [仕様入口](../specs/README.md)、DB と日時は [SQL 規約](SQL_STYLE.md)、起動・保存先は [開発手順](DEVELOPMENT.md)を参照する。
+画面表示用のスナップショットは `backend/session_store.py` の `SessionStore` が保存する。処理の再開に使うチェックポイントは LangGraph の SQLite checkpointer が管理する。詳細な状態遷移は [仕様入口](../specs/README.md)、DB と日時は [SQL 規約](SQL_STYLE.md)、起動・保存先は [開発手順](DEVELOPMENT.md)を参照する。
 
 snapshot の1行は session ID ごとの最新状態である。JSON に schema version、入力、状態、message、介入履歴、次 node、sequence、作成・更新日時を保存し、同じ ID は upsert する。lock、event、生成途中の token 差分は永続化しない。snapshot と checkpoint は別 connection で保存され、両者を一つの transaction として扱わない。
 

@@ -1,22 +1,24 @@
 # Multi-Agent Deliberation
 
-How did a team reach a decision, and which objections remain unresolved?
-This app lets people review a discussion between AI agents at checkpoints, revise assumptions and request more research. The [decision record](docs/examples/decision-record-example.md) keeps the evidence, objections and open questions together.
-[Try the Japanese demo](https://suzukit577.github.io/multi-agent-deliberation-public/) to follow a fictional proposal for evening consultations. The demo uses a scripted example and makes no API calls.
+A team is considering evening appointments for online consultations. What evidence would justify a trial, and when should the team call it off?
 
-Multi-Agent Deliberationは、調査・複数視点・反証・人間の介入を通じて、根拠と未解決事項を追跡できる意思決定記録を作る構成を検証する個人開発のWebアプリです。
+[Try the Japanese demo](https://suzukit577.github.io/multi-agent-deliberation-public/) to follow this fictional case from the first proposal to the final decision. The demo follows a script and makes no API calls.
 
-1つの相談を、前提整理、公開情報の調査、選択肢の比較、専門視点からのレビュー、反証、記録に分けて処理します。途中で人が前提を直したり、追加調査を指示したりできます。AIに処理を分担させ、人の確認を挟むことで、判断材料をどこまで整理できるかを試しています。
+In the full app, AI agents research the options and challenge each other’s assumptions. At each checkpoint, you can revise those assumptions or request more research. The [decision record](docs/examples/decision-record-example.md) shows the evidence, objections, and questions that remain open.
+
+Multi-Agent Deliberationは、複数のAIエージェントと人が一つの相談を検討し、判断の根拠や残った異論を記録する個人開発のWebアプリです。
+
+エージェントは前提を整理し、公開情報を調べ、選択肢を比較します。専門分野ごとのレビューと反証を経て、検討結果を記録します。途中で前提を修正したり、追加調査を指示したりできます。人が確認しながらAIに作業を分担させると、前提の抜けや根拠の不足をどこまで見つけられるかを調べています。
 
 > 生成結果は判断材料です。重要な事実、数値、権限、法務・情報管理上の条件は、権限を持つ人が確認してください。
 
 ![Multi-Agent Deliberationの静的デモ](docs/assets/multi-agent-deliberation-demo.gif)
 
-[研究の問いと説明順](specs/PROJECT_SPEC.md#研究の問いと説明順)では、前提整理から最終記録までの役割を示します。単独方式に対する品質改善は未検証であり、[作業順と完了条件](docs/PROJECT_HANDOFF.md#研究の作業順と完了条件)に沿って比較します。
+[各段階の役割](specs/PROJECT_SPEC.md#研究の問いと説明順)は、前提の整理から意思決定の記録までを例に説明しています。エージェントが1つの場合と比べて記録の質が上がるかは未検証です。[比較の手順と完了条件](docs/PROJECT_HANDOFF.md#研究の作業順と完了条件)に沿って検証します。
 
 ## 出力例
 
-完了時には、推奨案だけでなく、判断根拠、比較した選択肢、異論、前提・リスク、残課題、担当と時期を含む意思決定記録を表示します。[Markdown形式の例](docs/examples/decision-record-example.md)は、公開用の架空シナリオから作成した表示見本であり、実際のモデル実行結果ではありません。
+検討を終えると、推奨案とその根拠、比較した選択肢、異論、前提、リスク、残る課題、担当者と対応時期を確認できます。[Markdown形式の記録例](docs/examples/decision-record-example.md)は、表示形式を示すために架空の事例から作成しました。実際のモデルの出力ではありません。
 
 ![意思決定記録の表示例](docs/assets/multi-agent-deliberation-result.png)
 
@@ -36,7 +38,7 @@ npm --prefix frontend run preview:demo
 
 ## クイックスタート
 
-Python 3.13、Node.js 22.22.2、`uv`、OpenAI API keyを用意します。入力内容と生成途中の成果物はOpenAI APIへ送信されるため、機密情報や個人情報を含むデータは使わないでください。
+Python 3.13、Node.js 22.22.2、`uv`、OpenAI APIキーを用意します。入力内容と検討途中の結果はOpenAI APIに送信されます。機密情報や個人情報は入力しないでください。
 
 ```bash
 git clone https://github.com/suzukit577/multi-agent-deliberation-public.git
@@ -62,24 +64,26 @@ uv run --locked python -m backend
 
 ## 主な実装
 
-- 曖昧な相談を、判断基準と調査質問を持つ検討方針へ整理
-- 調査質問をResearch Backlogで管理し、OpenAI Responses APIのWeb検索結果を質問とEvidenceへひも付け
-- 現状維持や限定導入を含む2〜4案を同じ基準で比較
-- 課題に応じて財務、セキュリティ、運用などの専門視点を選定
-- 専門レビューの取得失敗・不完全出力を「指摘なし」と区別し、未取得視点を最終記録まで保持
-- 反証担当が未検証の前提、重大な反論、失敗シナリオを明示
-- レビューと反証を重要度・修正要否付きのFeedback IDで追跡
-- 修正が必要な重要指摘だけに、選択肢設計が同じ検討サイクル内で回答・修正
-- 重要論点を判断基準とIDにひも付け、未解決・解決・リスク受容を更新
-- 判断基準ごとの抜けと、論点間の重複・曖昧さを進行役が点検
-- 各サイクルで前回案からの変更と論点への対応を表示
-- ライブ画面を議論と判断コンソールの2ペインに分け、返信関係、判断状態、Human Checkpointを同時表示
-- 追加検討では人が重点論点を選び、指示を上書きせず履歴化して全エージェントへ最新優先で反映
-- 進行役が根拠と異論を統合し、推奨案を提示
-- 人間の承認後、根拠・反対意見・リスク・担当・時期に加え、未解決論点・未完了調査・警告を意思決定記録へ保存
-- 実際に送ったプロンプト、構造化出力、token、処理時間を確認
-- MarkdownレポートとJSON実行トレースをダウンロード
-- 確認待ち・完了済みの検討をSQLiteへ保存し、server再起動後に復元
+**調査と比較**
+
+- 相談内容から、何をどの基準で決めるか、何を調べるかを整理します。
+- 調査する質問をResearch Backlogで管理します。OpenAI Responses APIのWeb検索結果を、質問と根拠（Evidence）に関連付けます。
+- 現状維持や限定導入を含む2〜4案を同じ基準で比較します。財務、セキュリティ、運用など、相談内容に合う分野からレビューの担当を選びます。
+
+**反論と修正**
+
+- レビューを取得できなかった場合や出力が不完全だった場合は、「指摘なし」と区別します。どの分野の意見を得られなかったかは最終記録にも残ります。
+- 反証担当は、未検証の前提、重大な反論、失敗しうる状況を挙げます。レビューと反証の指摘にはそれぞれFeedback IDを付け、重要度と修正の要否を記録します。
+- 選択肢の設計担当は、重要な指摘のうち修正を要するものに限り、同じ検討サイクル内で回答し、案を修正します。
+- 重要な論点はIDで判断基準と結び付け、未解決、解決、リスク受容のいずれかを記録します。進行役が判断基準ごとの見落としや、論点の重複・曖昧さを確認します。
+
+**人による確認と記録**
+
+- 画面の左右に議論と判断用のパネルが並びます。発言の返信関係、判断の状況、確認が必要な箇所（Human Checkpoint）、前回案からの変更と各論点への対応を確認できます。
+- 追加で検討する論点は人が選びます。指示は履歴に残り、すべてのエージェントが新しい指示を優先します。
+- 進行役は根拠と異論を整理して推奨案を示します。人が承認すると、根拠、反対意見、リスク、担当、時期に加え、未解決の論点、未完了の調査、警告を意思決定記録に保存します。
+- 送信したプロンプト、構造化出力、トークン数、処理時間を確認できます。レポートはMarkdown、実行履歴はJSONでダウンロードできます。
+- 確認待ちと完了済みの検討はSQLiteに保存し、サーバーの再起動後に復元します。
 
 ## 検討の流れ
 
