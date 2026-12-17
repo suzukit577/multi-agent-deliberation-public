@@ -1,5 +1,9 @@
 # Multi-Agent Deliberation
 
+How did a team reach a decision, and which objections remain unresolved?
+This app lets people review a discussion between AI agents at checkpoints, revise assumptions and request more research. The [decision record](docs/examples/decision-record-example.md) keeps the evidence, objections and open questions together.
+[Try the Japanese demo](https://suzukit577.github.io/multi-agent-deliberation-public/) to follow a fictional proposal for evening consultations. The demo uses a scripted example and makes no API calls.
+
 Multi-Agent Deliberationは、調査・複数視点・反証・人間の介入を通じて、根拠と未解決事項を追跡できる意思決定記録を作る構成を検証する個人開発のWebアプリです。
 
 1つの相談を、前提整理、公開情報の調査、選択肢の比較、専門視点からのレビュー、反証、記録に分けて処理します。途中で人が前提を直したり、追加調査を指示したりできます。AIに処理を分担させ、人の確認を挟むことで、判断材料をどこまで整理できるかを試しています。
