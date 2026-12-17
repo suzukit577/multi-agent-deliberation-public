@@ -1,22 +1,22 @@
-法人向けサービスの新市場参入
-※登場する組織や数値は、すべてデモ用の架空設定です。
+Choosing a new market
+All organizations and figures in this example are fictional.
 
-今回決めたいこと
-法人向け業務管理サービスを、次年度にどの市場へ展開するか決めたい。
+Decision
+Where should we expand our business management service next year?
 
-状況
-架空企業は国内の従業員50〜200名規模の企業を主な顧客としています。既存市場の成長鈍化を見込み、新たな顧客層を開拓する必要があります。
+Background
+We serve mostly Japanese firms with 50–200 employees. We expect slower growth here and need new customers.
 
-候補
-- 国内の大企業向けに機能と販売体制を拡張する
-- 国内の小規模事業者向けに簡易版を提供する
-- 英語圏の中小企業向けに限定地域で試験販売する
+Options
+- Expand our feature set and sales team to serve large companies in Japan.
+- Offer a simpler version to small businesses in Japan.
+- Pilot the service in a limited region for small and midsize businesses in an English-speaking market.
 
-条件
-初年度投資は8,000万円以内、専任チームは最大8名、12か月以内に継続可否を判断します。既存顧客向けの開発速度を大きく落とせません。
+Constraints
+Limit year one to JPY 80 million and eight full-time staff. Decide within 12 months without substantially slowing development for existing customers.
 
-判断のポイント
-市場性、競争優位、立ち上げ速度、必要投資、法務・運用リスク、既存事業との相乗効果。
+Criteria
+Market potential, competitive advantage, launch speed, investment, legal and operational risks, and fit with our existing business.
 
-検討で整理したいこと
-推奨市場だけでなく、採用しない案の理由、重要な未検証前提、90日間の検証計画、撤退基準まで整理したいです。
+Requested output
+Recommend a market. Explain why you ruled out the other options, identify key untested assumptions and propose a 90-day pilot with exit criteria.

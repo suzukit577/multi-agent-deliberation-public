@@ -12,7 +12,7 @@ const runtimeConfig = {
   },
   profiles: {
     standard: {
-      label: "標準",
+      label: "Standard",
       description: "標準実行",
       reviewer_count: 3,
       min_deliberation_cycles: 2,
@@ -21,7 +21,7 @@ const runtimeConfig = {
       max_human_continuations: 2,
     },
     thorough: {
-      label: "詳細",
+      label: "Extended",
       description: "詳細実行",
       reviewer_count: 3,
       min_deliberation_cycles: 3,
@@ -32,15 +32,15 @@ const runtimeConfig = {
   },
   openai_models: {
     "gpt-test": {
-      label: "バランス",
+      label: "Balanced",
       description: "test",
     },
   },
-  reasoning_options: { none: "速度優先", low: "バランス" },
+  reasoning_options: { none: "速度優先", low: "Balanced" },
   perspectives: {
     finance: { label: "Finance", mandate: "投資対効果を検証" },
   },
-  examples: { example: { label: "例題", theme: "検討テーマ" } },
+  examples: { example: { label: "Example", theme: "検討テーマ" } },
   limits: { question: 1200, context: 6000, feedback: 1000 },
 };
 
@@ -64,20 +64,24 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", { name: "何を決めますか？" }),
+      await screen.findByRole("heading", {
+        name: "What do you need to decide?",
+      }),
     ).toBeInTheDocument();
-    const start = screen.getByRole("button", { name: /検討を始める/ });
+    const start = screen.getByRole("button", { name: /Start discussion/ });
     expect(start).toHaveAccessibleDescription(
-      /OpenAI API.*SQLite.*Web検索には料金.*機密情報/,
+      /OpenAI API.*SQLite.*web searches incur charges.*confidential information/,
     );
-    fireEvent.click(screen.getByRole("checkbox", { name: /Web検索/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Web search/ }));
     expect(start).toHaveAccessibleDescription(
-      /OpenAI API.*Web検索をオフにしてもモデルの利用料/,
+      /OpenAI API.*Model calls incur charges even with web search off/,
     );
-    expect(screen.getByText(/Web検索なし/)).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "詳細" })).toBeInTheDocument();
+    expect(screen.getByText(/Web search off/)).toBeInTheDocument();
     expect(
-      screen.getByRole("textbox", { name: "何を決めますか？" }),
+      screen.getByRole("option", { name: "Extended" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: "What do you need to decide?" }),
     ).toBeInTheDocument();
   });
 
@@ -97,10 +101,10 @@ describe("App", () => {
 
     render(<App />);
 
-    expect(await screen.findByLabelText("OpenAIモデル")).toHaveValue(
+    expect(await screen.findByLabelText("OpenAI model")).toHaveValue(
       "__custom__",
     );
-    expect(screen.getByLabelText("モデルID")).toHaveValue("gpt-custom");
+    expect(screen.getByLabelText("Model ID")).toHaveValue("gpt-custom");
   });
 
   it("restores a terminal discussion from the local URL", async () => {
@@ -138,6 +142,6 @@ describe("App", () => {
     expect(
       await screen.findByText("サーバー再起動により実行が中断されました。"),
     ).toBeInTheDocument();
-    expect(screen.getByText("失敗")).toBeInTheDocument();
+    expect(screen.getByText("Failed")).toBeInTheDocument();
   });
 });

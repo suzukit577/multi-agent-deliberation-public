@@ -3,9 +3,9 @@ import { CheckCircle2, CircleDashed, SearchX } from "lucide-react";
 import type { ResearchRequest } from "../domain/deliberation";
 
 const statusLabels: Record<ResearchRequest["status"], string> = {
-  pending: "調査待ち",
-  answered: "確認済み",
-  unresolved: "未確認",
+  pending: "Awaiting research",
+  answered: "Verified",
+  unresolved: "Unverified",
 };
 
 const statusIcons = {
@@ -17,9 +17,9 @@ const statusIcons = {
 /** IDだけでは意味が曖昧なため、参照先の種別を付けて短い表示列へ変換する */
 function relatedReferences(item: ResearchRequest): string[] {
   return [
-    ...item.issue_ids.map((id) => `論点 ${id}`),
-    ...item.feedback_ids.map((id) => `指摘 ${id}`),
-    ...item.evidence_ids.map((id) => `根拠 ${id}`),
+    ...item.issue_ids.map((id) => `Issues ${id}`),
+    ...item.feedback_ids.map((id) => `Finding ${id}`),
+    ...item.evidence_ids.map((id) => `Evidence ${id}`),
   ];
 }
 
@@ -38,9 +38,9 @@ export function ResearchBacklogView({
       <header className="content-section-header">
         <div>
           <CircleDashed size={16} />
-          <h2>調査バックログ</h2>
+          <h2>Research backlog</h2>
         </div>
-        <span>調査待ち {pendingCount}件</span>
+        <span>Awaiting research {pendingCount}</span>
       </header>
       <div className="research-backlog-list">
         {requests.map((item) => {
@@ -64,7 +64,7 @@ export function ResearchBacklogView({
                 </header>
                 {item.reason && <p>{item.reason}</p>}
                 <small>
-                  {relatedReferences(item).join(" · ") || "関連IDなし"}
+                  {relatedReferences(item).join(" · ") || "No related IDs"}
                 </small>
               </div>
             </article>

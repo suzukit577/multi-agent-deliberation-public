@@ -9,8 +9,8 @@ export const publicDemoConfig: RuntimeConfig = {
   },
   profiles: {
     standard: {
-      label: "標準",
-      description: "調査と再設計を含む標準的な検討",
+      label: "Standard",
+      description: "Research and revision",
       reviewer_count: 3,
       min_deliberation_cycles: 2,
       max_deliberation_cycles: 3,
@@ -20,15 +20,21 @@ export const publicDemoConfig: RuntimeConfig = {
   },
   openai_models: {
     "gpt-demo": {
-      label: "公開デモ",
-      description: "固定fixtureの表示用モデル名",
+      label: "Public demo",
+      description: "Display name for the demo model",
     },
   },
-  reasoning_options: { low: "バランス" },
+  reasoning_options: { low: "Balanced" },
   perspectives: {
-    finance: { label: "財務", mandate: "費用対効果と予算条件を検証" },
-    operations: { label: "運用", mandate: "実施体制と継続可能性を検証" },
-    customer: { label: "利用者", mandate: "利用者の到達性と体験を検証" },
+    finance: {
+      label: "Finance",
+      mandate: "Check costs, benefits and budget limits",
+    },
+    operations: {
+      label: "Operations",
+      mandate: "Check staffing and sustainability",
+    },
+    customer: { label: "Users", mandate: "Assess access and user experience" },
   },
   examples: {},
   limits: { question: 1200, context: 6000, feedback: 1000 },

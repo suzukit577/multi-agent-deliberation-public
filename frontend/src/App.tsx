@@ -23,7 +23,7 @@ export default function App() {
         setConfigError(
           reason instanceof Error
             ? reason.message
-            : "設定の取得に失敗しました。",
+            : "Could not retrieve settings.",
         );
       });
   }, []);
@@ -57,8 +57,8 @@ export default function App() {
           <FileText size={22} />
           <span>
             {configError
-              ? "設定を読み込めませんでした"
-              : "Multi-Agent Deliberationを読み込んでいます..."}
+              ? "Could not load settings"
+              : "Loading Multi-Agent Deliberation…"}
           </span>
         </div>
       ) : controls.discussion ? (

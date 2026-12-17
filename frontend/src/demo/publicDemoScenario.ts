@@ -20,10 +20,10 @@ export const publicDemoStageLabels: Array<{
   id: PublicDemoStage;
   label: string;
 }> = [
-  { id: "brief", label: "前提確認" },
-  { id: "deliberation", label: "議論" },
-  { id: "decision", label: "判断" },
-  { id: "record", label: "最終記録" },
+  { id: "brief", label: "Brief" },
+  { id: "deliberation", label: "Discussion" },
+  { id: "decision", label: "Decision" },
+  { id: "record", label: "Final record" },
 ];
 
 const checkpoint: DecisionCheckpoint = {
@@ -80,13 +80,14 @@ export function publicDemoDiscussion(stage: PublicDemoStage): DiscussionView {
     active_prompt:
       stage === "deliberation"
         ? {
-            system: "反証担当として前提と失敗条件を検証する",
-            user: "限定導入案と専門レビューを検証する",
+            system:
+              "Challenge the assumptions and identify conditions under which the proposal would fail.",
+            user: "Assess the pilot proposal and the expert reviews.",
           }
         : {},
     active_output:
       stage === "deliberation"
-        ? "オンライン利用が難しい人を取り残さない条件と、繁忙期に運営負荷が上限を超えた場合の停止条件を確認しています"
+        ? "I am checking how people without reliable internet access can still use the service and when to stop if peak-season work exceeds the cap."
         : "",
     event_cursor:
       publicDemoStageLabels.findIndex((item) => item.id === stage) + 1,

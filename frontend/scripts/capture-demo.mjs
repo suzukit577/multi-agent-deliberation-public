@@ -17,7 +17,7 @@ const frameDirectory = join(
   tmpdir(),
   `multi-agent-deliberation-demo-${process.pid}`,
 );
-const stages = ["前提確認", "議論", "判断", "最終記録"];
+const stages = ["Brief", "Discussion", "Decision", "Final record"];
 
 /** Viteが応答可能になるまでboundedに待ち、起動失敗を無限待機へしない */
 async function waitForServer() {

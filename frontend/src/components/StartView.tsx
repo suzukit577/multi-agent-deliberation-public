@@ -71,8 +71,8 @@ export function StartView({
       <form className="theme-workspace" onSubmit={submit}>
         <div className="section-heading">
           <div>
-            <span className="eyebrow">新しい検討</span>
-            <h1 id="decision-question-label">何を決めますか？</h1>
+            <span className="eyebrow">New discussion</span>
+            <h1 id="decision-question-label">What do you need to decide?</h1>
           </div>
           <span className="char-count">
             {question.length} / {config.limits.question}
@@ -84,48 +84,48 @@ export function StartView({
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           maxLength={config.limits.question}
-          placeholder="例: 新しいサービスをどの市場へ展開するか"
+          placeholder="For example, which market should we enter first?"
           required
           autoFocus
         />
         <label className="field">
-          <span>背景</span>
+          <span>Background</span>
           <textarea
             value={context}
             onChange={(event) => setContext(event.target.value)}
             maxLength={config.limits.context}
             rows={6}
-            placeholder="現状、既に試したこと、判断が必要になった理由"
+            placeholder="Describe the situation, what you have tried and why a decision is needed."
           />
         </label>
         <div className="intake-grid">
           <label className="field">
-            <span>制約</span>
+            <span>Constraints</span>
             <textarea
               value={constraints}
               onChange={(event) => setConstraints(event.target.value)}
               rows={4}
-              placeholder="1行に1件"
+              placeholder="One per line"
             />
           </label>
           <label className="field">
-            <span>関係者</span>
+            <span>Stakeholders</span>
             <textarea
               value={stakeholders}
               onChange={(event) => setStakeholders(event.target.value)}
               rows={4}
-              placeholder="1行に1件"
+              placeholder="One per line"
             />
           </label>
         </div>
         <label className="field compact-field">
-          <span>例題</span>
+          <span>Example</span>
           <span className="select-wrap">
             <select
               value={example}
               onChange={(event) => selectExample(event.target.value)}
             >
-              <option value="">選択してください</option>
+              <option value="">Choose an example</option>
               {Object.entries(config.examples).map(([id, item]) => (
                 <option key={id} value={id}>
                   {item.label}
@@ -136,17 +136,17 @@ export function StartView({
           </span>
         </label>
         <p className="start-notice" id={noticeId}>
-          入力内容と途中の検討結果をOpenAI
-          APIへ送信し、このPCのSQLiteに平文で保存します。
+          Your input and intermediate results go to the OpenAI API and are
+          stored in plain text in SQLite on this computer.{" "}
           {webSearch
-            ? "モデルの利用とWeb検索には料金がかかります。"
-            : "Web検索をオフにしてもモデルの利用料がかかります。"}
-          個人情報や機密情報は入力しないでください。
+            ? "Model calls and web searches incur charges."
+            : "Model calls incur charges even with web search off."}{" "}
+          Do not enter personal or confidential information.
         </p>
         <footer className="start-footer">
           <span>
             {config.profiles[profile]?.label} /{" "}
-            {webSearch ? "Web検索あり" : "Web検索なし"}
+            {webSearch ? "Web search on" : "Web search off"}
           </span>
           <button
             className="primary-button"
@@ -155,7 +155,7 @@ export function StartView({
             type="submit"
           >
             <Sparkles size={17} />
-            {busy ? "開始中..." : "検討を始める"}
+            {busy ? "Starting…" : "Start discussion"}
             <ArrowRight size={17} />
           </button>
         </footer>

@@ -17,7 +17,7 @@ describe("DeliberationContent", () => {
               id: "E1",
               title: "出典",
               url: "https://example.com",
-              claim: "確認済み",
+              claim: "Verified",
               research_pass: 1,
             },
           ],

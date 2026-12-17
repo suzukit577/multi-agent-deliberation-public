@@ -1,22 +1,22 @@
-問い合わせ対応へのAI導入範囲
-※登場する組織や数値は、すべてデモ用の架空設定です。
+AI support for customer inquiries
+All organizations and figures in this example are fictional.
 
-今回決めたいこと
-問い合わせ対応業務で、生成AIを最初にどこまで利用するか決めたい。
+Decision
+Which parts of customer support should use generative AI first?
 
-状況
-架空の会員制サービスには月8,000件の問い合わせがあります。公開FAQと承認済み手順書は利用できますが、個人情報を含む会話本文を外部モデルへ送信することは禁止されています。
+Background
+Our membership service receives 8,000 inquiries each month. Public FAQs and approved manuals are available. Sending conversations containing personal information to external models is prohibited.
 
-候補
-- 担当者向けのFAQ検索支援だけを導入する
-- 検索結果を基に回答案まで作成し、人が承認する
-- 低リスクの質問に限り、自動回答まで行う
+Options
+- Help staff search the FAQ only.
+- Draft answers from search results for a person to approve.
+- Send automatic answers only for low-risk questions.
 
-条件
-試験期間は10週間、対象者は15名、予算は300万円以内です。誤回答時の訂正手順と利用記録を残す必要があります。
+Constraints
+The pilot lasts ten weeks, covers 15 staff and has a budget of up to JPY 3 million. We must log use and have a process for correcting inaccurate answers.
 
-判断のポイント
-処理時間、回答品質、情報管理、誤回答の影響、現場受容性、効果検証のしやすさ。
+Criteria
+Handling time, answer quality, information security, consequences of errors, staff acceptance and ease of evaluation.
 
-検討で整理したいこと
-推奨する導入範囲、対象外とする業務、人による確認方法、試験計画、拡大または中止の判断基準まで整理したいです。
+Requested output
+Recommend the scope and exclusions. Describe human review and the trial plan, including criteria to expand or stop.

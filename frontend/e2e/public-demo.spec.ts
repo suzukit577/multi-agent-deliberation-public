@@ -13,24 +13,32 @@ test("公開デモの主要状態を切り替えられる", async ({ page }) => 
 
   await page.goto("/");
 
-  await expect(page.getByText("完全に架空の固定データ")).toBeVisible();
-  await page.getByRole("button", { name: "議論" }).click();
   await expect(
-    page.getByRole("heading", { name: "エージェントの議論" }),
+    page.getByText("This scripted example uses fictional data"),
   ).toBeVisible();
-  await expect(page.getByText("反証担当が処理中です")).toBeVisible();
+  await page.getByRole("button", { name: "Discussion" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Agent discussion" }),
+  ).toBeVisible();
+  await expect(page.getByText("Critic is working")).toBeVisible();
 
-  await page.getByRole("button", { name: "判断" }).click();
+  await page.getByRole("button", { name: "Decision" }).click();
   await expect(
-    page.getByRole("heading", { name: "推奨案の判断が必要です" }),
+    page.getByRole("heading", { name: "Decide how to proceed" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "最終記録" }).click();
+  await page.getByRole("button", { name: "Final record" }).click();
   await expect(
-    page.getByRole("heading", { name: "夜間オンライン相談枠の導入判断" }),
+    page.getByRole("heading", {
+      name: "Should we offer evening consultations online?",
+    }),
   ).toBeVisible();
   await expect(
-    page.getByText("停止条件付きで8週間の夜間オンライン相談を試行する").first(),
+    page
+      .getByText(
+        "Run an eight-week pilot of evening online consultations with a stopping rule.",
+      )
+      .first(),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Markdown" })).toHaveCount(0);
 
@@ -40,7 +48,7 @@ test("公開デモの主要状態を切り替えられる", async ({ page }) => 
 
 test("公開デモに横方向overflowとWCAG A/AA違反がない", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "最終記録" }).click();
+  await page.getByRole("button", { name: "Final record" }).click();
 
   const hasHorizontalOverflow = await page.evaluate(
     () =>

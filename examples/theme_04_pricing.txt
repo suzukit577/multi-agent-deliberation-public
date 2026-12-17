@@ -1,22 +1,22 @@
-保守サービスの価格体系変更
-※登場する組織や数値は、すべてデモ用の架空設定です。
+Pricing equipment maintenance
+All organizations and figures in this example are fictional.
 
-今回決めたいこと
-法人向け設備保守サービスの次年度価格体系を決めたい。
+Decision
+How should we price our business maintenance contracts next year?
 
-状況
-架空企業は一律の年額契約を提供していますが、利用頻度の差が大きく、高頻度顧客の対応原価が契約額を上回る場合があります。一方、値上げによる解約も懸念されています。
+Background
+We charge a flat annual fee. Some customers use the service so often that support costs exceed their payments. Raising prices could increase cancellations.
 
-候補
-- 全顧客の基本料金を一律に改定する
-- 対応回数と応答時間で3段階のプランを設ける
-- 基本料金を抑え、訪問対応を従量課金にする
+Options
+- Change the base fee by the same amount for everyone.
+- Offer three plans based on service frequency and response time.
+- Keep a low base fee and charge separately for visits.
 
-条件
-既存契約は更新時まで変更できません。平均粗利率を2年で8ポイント改善しつつ、年間解約率を10%未満に抑える必要があります。
+Constraints
+Contracts can change only at renewal. We need to raise the average gross margin by eight percentage points in two years while keeping annual churn below 10%.
 
-判断のポイント
-収益性、顧客の理解しやすさ、公平性、解約リスク、請求運用、営業現場の移行負荷。
+Criteria
+Profitability, clarity for customers, fairness, churn risk, billing operations and the sales team’s transition workload.
 
-検討で整理したいこと
-推奨する価格体系に加え、対象顧客の分け方、移行措置、検証すべき価格感応度、導入後の見直し条件まで整理したいです。
+Requested output
+Recommend a pricing model and customer segments. Describe transition arrangements, how to test price sensitivity and when to revisit the plan.

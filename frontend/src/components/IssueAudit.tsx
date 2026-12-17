@@ -3,9 +3,9 @@ import { CheckCircle2, ListChecks, TriangleAlert } from "lucide-react";
 import type { IssueAudit } from "../domain/deliberation";
 
 const coverageLabels = {
-  tracked: "論点あり",
-  clear: "重要論点なし",
-  uncertain: "要確認",
+  tracked: "Issues found",
+  clear: "No material issues",
+  uncertain: "Review needed",
 };
 
 /** 警告がある種類だけを表示し、問題のない監査結果を冗長にしない */
@@ -33,11 +33,11 @@ export function IssueAuditView({ audit }: { audit?: IssueAudit }) {
       <summary>
         <span>
           <ListChecks size={15} />
-          論点の抜け・重複チェック
+          Missing or overlapping issues
         </span>
         <strong className={ready ? "audit-ready" : "audit-review"}>
           <StatusIcon size={13} />
-          {ready ? "監査上の懸念なし" : "要確認"}
+          {ready ? "No audit concerns" : "Review needed"}
         </strong>
       </summary>
       <div className="issue-audit-body">
@@ -52,13 +52,16 @@ export function IssueAuditView({ audit }: { audit?: IssueAudit }) {
               </div>
               {item.assessment && <p>{item.assessment}</p>}
               {!!item.issue_ids.length && (
-                <small>関連論点: {item.issue_ids.join(", ")}</small>
+                <small>Related issues: {item.issue_ids.join(", ")}</small>
               )}
             </article>
           ))}
         </div>
-        <WarningList title="重複の可能性" values={audit.overlap_warnings} />
-        <WarningList title="記述の曖昧さ" values={audit.clarity_warnings} />
+        <WarningList title="Possible overlap" values={audit.overlap_warnings} />
+        <WarningList
+          title="Ambiguous wording"
+          values={audit.clarity_warnings}
+        />
       </div>
     </details>
   );

@@ -14,7 +14,7 @@ _ROLE_ORDER = (
     "challenger",
     "decision_editor",
 )
-_ISSUE_STATUS_LABELS = {"open": "未解決", "resolved": "解決", "accepted_risk": "リスク受容"}
+_ISSUE_STATUS_LABELS = {"open": "Open", "resolved": "Resolved", "accepted_risk": "Risk accepted"}
 
 
 def summarize_metrics(agent_metrics: dict[str, list[dict]]) -> dict:
@@ -72,35 +72,35 @@ def build_markdown_report(state: Mapping[str, Any], messages: list[dict]) -> str
     lines = [
         "# Decision Record",
         "",
-        "## 実行情報",
+        "## Run settings",
         "",
-        f"- モデル: {markdown_text(state.get('model', ''))}",
-        f"- 推論強度: {markdown_text(state.get('reasoning_effort', ''))}",
-        f"- 実行モード: {markdown_text(state.get('run_profile', ''))}",
-        f"- Web検索: {'有効' if state.get('web_search_enabled') else '無効'}",
+        f"- Model: {markdown_text(state.get('model', ''))}",
+        f"- Reasoning effort: {markdown_text(state.get('reasoning_effort', ''))}",
+        f"- Profile: {markdown_text(state.get('run_profile', ''))}",
+        f"- Web search: {'On' if state.get('web_search_enabled') else 'Off'}",
         "",
-        "## 決めたいこと",
+        "## Question",
         "",
         markdown_text(state.get("question", "")),
     ]
     if context := state.get("context"):
-        lines.extend(["", "## 背景", "", markdown_text(context)])
+        lines.extend(["", "## Background", "", markdown_text(context)])
 
     brief = state.get("brief") or {}
     lines.extend(["", "## Decision Brief", ""])
     for key, label in (
-        ("decision_statement", "意思決定"),
-        ("scope", "範囲"),
-        ("desired_output", "成果物"),
-        ("success_state", "成功状態"),
+        ("decision_statement", "Decision"),
+        ("scope", "Scope"),
+        ("desired_output", "Deliverables"),
+        ("success_state", "Success criteria"),
     ):
         if value := brief.get(key):
             lines.append(f"- {label}: {markdown_text(value)}")
     for key, label in (
-        ("decision_criteria", "判断基準"),
-        ("constraints", "制約"),
-        ("research_questions", "調査質問"),
-        ("selected_perspectives", "専門視点"),
+        ("decision_criteria", "Decision criteria"),
+        ("constraints", "Constraints"),
+        ("research_questions", "Research questions"),
+        ("selected_perspectives", "Review perspectives"),
     ):
         if values := brief.get(key):
             lines.append(f"- {label}: {' / '.join(markdown_text(item) for item in values)}")
@@ -114,7 +114,7 @@ def build_markdown_report(state: Mapping[str, Any], messages: list[dict]) -> str
                 f"{markdown_text(item.get('priority'))}**: {markdown_text(item.get('question'))}"
             )
             if reason := item.get("reason"):
-                lines.append(f"  - 理由: {markdown_text(reason)}")
+                lines.append(f"  - Reason: {markdown_text(reason)}")
             if evidence_ids := item.get("evidence_ids"):
                 lines.append(f"  - Evidence: {', '.join(markdown_text(value) for value in evidence_ids)}")
 
@@ -137,57 +137,57 @@ def build_markdown_report(state: Mapping[str, Any], messages: list[dict]) -> str
                 markdown_text(item.get("summary", "")),
                 "",
             ])
-            _append_list(lines, "利点", item.get("advantages", []))
-            _append_list(lines, "欠点", item.get("drawbacks", []))
-            _append_list(lines, "成立条件", item.get("conditions", []))
+            _append_list(lines, "Advantages", item.get("advantages", []))
+            _append_list(lines, "Drawbacks", item.get("drawbacks", []))
+            _append_list(lines, "Conditions", item.get("conditions", []))
 
     issues = state.get("issue_ledger") or []
     if issues:
         lines.extend(["", "## Issue Ledger", ""])
         for item in issues:
             status = _ISSUE_STATUS_LABELS.get(str(item.get("status")), str(item.get("status", "")))
-            criterion = item.get("criterion", "未分類")
+            criterion = item.get("criterion", "Unclassified")
             lines.append(
                 f"- [{markdown_text(item.get('id'))}] **{markdown_text(status)} / "
                 f"{markdown_text(item.get('priority', ''))}** ({markdown_text(criterion)}): "
                 f"{markdown_text(item.get('issue', ''))}"
             )
             if resolution := item.get("resolution"):
-                lines.append(f"  - 対応: {markdown_text(resolution)}")
+                lines.append(f"  - Response: {markdown_text(resolution)}")
 
     audit = state.get("issue_audit") or {}
     if coverage := audit.get("criterion_coverage"):
         lines.extend(["", "## Issue Design Check", ""])
-        lines.append(f"- 監査状態: {markdown_text(audit.get('status', 'needs_review'))}")
+        lines.append(f"- Audit status: {markdown_text(audit.get('status', 'needs_review'))}")
         for item in coverage:
-            linked = ", ".join(markdown_text(value) for value in item.get("issue_ids", [])) or "なし"
+            linked = ", ".join(markdown_text(value) for value in item.get("issue_ids", [])) or "none"
             lines.append(
                 f"- {markdown_text(item.get('criterion', ''))}: {markdown_text(item.get('status', ''))} "
-                f"(関連論点: {linked}) — {markdown_text(item.get('assessment', ''))}"
+                f"(Related issues: {linked}) — {markdown_text(item.get('assessment', ''))}"
             )
-        _append_list(lines, "重複の可能性", audit.get("overlap_warnings", []))
-        _append_list(lines, "記述の曖昧さ", audit.get("clarity_warnings", []))
+        _append_list(lines, "Possible overlap", audit.get("overlap_warnings", []))
+        _append_list(lines, "Unclear wording", audit.get("clarity_warnings", []))
 
     report = state.get("final_report") or {}
     lines.extend(["", "## Final Decision", ""])
     if recommendation := report.get("recommendation"):
-        lines.extend(["### 推奨", "", markdown_text(recommendation), ""])
+        lines.extend(["### Recommendation", "", markdown_text(recommendation), ""])
     if rationale := report.get("rationale"):
-        lines.extend(["### 判断根拠", "", markdown_text(rationale), ""])
-    _append_list(lines, "異論", report.get("dissenting_views", []))
-    _append_list(lines, "前提・リスク", report.get("assumptions_and_risks", []))
-    _append_list(lines, "残課題", report.get("remaining_questions", []))
-    _append_list(lines, "未解決論点ID", report.get("open_issue_ids", []))
-    _append_list(lines, "未完了調査ID", report.get("unresolved_research_request_ids", []))
-    _append_list(lines, "実行時の警告", report.get("warnings", []))
-    _append_list(lines, "未取得レビュー視点", report.get("missing_review_perspective_ids", []))
+        lines.extend(["### Rationale", "", markdown_text(rationale), ""])
+    _append_list(lines, "Dissenting views", report.get("dissenting_views", []))
+    _append_list(lines, "Assumptions and risks", report.get("assumptions_and_risks", []))
+    _append_list(lines, "Open questions", report.get("remaining_questions", []))
+    _append_list(lines, "Open issue IDs", report.get("open_issue_ids", []))
+    _append_list(lines, "Unfinished research request IDs", report.get("unresolved_research_request_ids", []))
+    _append_list(lines, "Run warnings", report.get("warnings", []))
+    _append_list(lines, "Missing review perspectives", report.get("missing_review_perspective_ids", []))
     actions = report.get("action_items") or []
     if actions:
-        lines.extend(["### 次アクション", ""])
+        lines.extend(["### Next steps", ""])
         for index, item in enumerate(actions, 1):
             lines.append(
-                f"{index}. {markdown_text(item.get('action', ''))}（担当: "
-                f"{markdown_text(item.get('owner', ''))} / 時期: {markdown_text(item.get('timing', ''))}）"
+                f"{index}. {markdown_text(item.get('action', ''))} (Owner: "
+                f"{markdown_text(item.get('owner', ''))} / Timing: {markdown_text(item.get('timing', ''))})"
             )
     return "\n".join(lines).strip() + "\n"
 

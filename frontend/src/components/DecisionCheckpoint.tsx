@@ -50,14 +50,15 @@ export function DecisionCheckpoint({
           <CheckCircle2 size={19} />
         </span>
         <div>
-          <span className="eyebrow">確認 2 / 2</span>
-          <h2>推奨案を確認</h2>
+          <span className="eyebrow">Review 2 of 2</span>
+          <h2>Review the recommendation</h2>
         </div>
       </header>
       <div className="checkpoint-summary">
-        <span>まとめた推奨案</span>
+        <span>Proposed recommendation</span>
         <h3>
-          {checkpoint.synthesis.recommendation || "推奨案を確認してください"}
+          {checkpoint.synthesis.recommendation ||
+            "Review the proposed decision"}
         </h3>
         {checkpoint.synthesis.rationale && (
           <p>{checkpoint.synthesis.rationale}</p>
@@ -70,7 +71,7 @@ export function DecisionCheckpoint({
           ))}
         </div>
       )}
-      <div className="decision-actions" role="group" aria-label="次の操作">
+      <div className="decision-actions" role="group" aria-label="Next step">
         <button
           aria-pressed={action === "accept"}
           className={action === "accept" ? "selected" : ""}
@@ -79,8 +80,8 @@ export function DecisionCheckpoint({
         >
           <CheckCircle2 size={18} />
           <span>
-            <strong>承認して記録する</strong>
-            <small>意思決定記録を作成</small>
+            <strong>Approve and record</strong>
+            <small>Create a decision record</small>
           </span>
         </button>
         <button
@@ -92,14 +93,14 @@ export function DecisionCheckpoint({
         >
           <RefreshCw size={18} />
           <span>
-            <strong>追加検討する</strong>
-            <small>残り{checkpoint.remaining_continuations}回</small>
+            <strong>Request another round</strong>
+            <small>Rounds left: {checkpoint.remaining_continuations}</small>
           </span>
         </button>
       </div>
       {action === "continue" && !!checkpoint.issues?.length && (
         <fieldset className="checkpoint-issue-picker">
-          <legend>重点的に再検討する論点（任意）</legend>
+          <legend>Issues to revisit (optional)</legend>
           {checkpoint.issues.map((issue) => (
             <label key={issue.id}>
               <input
@@ -118,23 +119,25 @@ export function DecisionCheckpoint({
       <textarea
         className="correction-input"
         aria-label={
-          action === "continue" ? "追加検討の指示" : "最終記録への補足"
+          action === "continue"
+            ? "Instructions for the next round"
+            : "Note for the record"
         }
         value={feedback}
         onChange={(event) => setFeedback(event.target.value)}
         maxLength={maxLength}
         placeholder={
           action === "continue"
-            ? "追加で調べること、重視する条件、修正してほしい点"
-            : "最終記録へ残す補足（任意）"
+            ? "What needs more research, greater weight or correction?"
+            : "Add a note to the record (optional)"
         }
         rows={4}
       />
       <footer className="intervention-actions">
         <span>
           {action === "continue"
-            ? "追加の条件を反映して、もう一度検討します。"
-            : "推奨案と異論を意思決定記録へ残します。"}
+            ? "The next round will use your additional instructions."
+            : "The record will include the recommendation and objections."}
         </span>
         <button
           className="primary-button"
@@ -143,10 +146,10 @@ export function DecisionCheckpoint({
         >
           <Send size={17} />
           {busy
-            ? "送信中..."
+            ? "Sending…"
             : action === "continue"
-              ? "追加検討を開始"
-              : "記録を作成"}
+              ? "Start another round"
+              : "Create record"}
         </button>
       </footer>
     </form>

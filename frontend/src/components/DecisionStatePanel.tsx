@@ -13,7 +13,7 @@ function DecisionSnapshot({ discussion }: { discussion: DiscussionView }) {
   if (!state?.options?.length) return null;
   return (
     <details className="decision-snapshot state-disclosure">
-      <summary>現在の選択肢 ({state.options.length})</summary>
+      <summary>Current options ({state.options.length})</summary>
       <OptionGrid
         options={state.options}
         recommendedId={state.synthesis?.recommendation_id}
@@ -30,15 +30,15 @@ function DecisionPulse({ discussion }: { discussion: DiscussionView }) {
   if (!synthesis?.recommendation) return null;
   return (
     <section className="decision-pulse">
-      <span className="eyebrow">現在の推奨</span>
+      <span className="eyebrow">Current recommendation</span>
       <h3>{synthesis.recommendation}</h3>
       {synthesis.rationale && <p>{synthesis.rationale}</p>}
       <div className="decision-pulse-facts">
-        <span>選択肢 {state?.options?.length || 0}件</span>
+        <span>Options {state?.options?.length || 0}</span>
         <span>
-          未解決 {issues.filter((item) => item.status === "open").length}件
+          Open {issues.filter((item) => item.status === "open").length}
         </span>
-        <span>Evidence {state?.evidence?.length || 0}件</span>
+        <span>Evidence {state?.evidence?.length || 0}</span>
       </div>
     </section>
   );
@@ -69,9 +69,9 @@ export function DecisionStatePanel({
       <header className="workspace-column-header">
         <div>
           <BookOpenCheck size={18} />
-          <h2>判断状態</h2>
+          <h2>Decision status</h2>
         </div>
-        <span>未解決 {openCount}件</span>
+        <span>Open {openCount}</span>
       </header>
       <div className="workspace-column-body">
         <DecisionPulse discussion={discussion} />
@@ -82,9 +82,9 @@ export function DecisionStatePanel({
             <summary>
               <span>
                 <CircleHelp size={16} />
-                論点と監査
+                Issues and audit
               </span>
-              <small>未解決 {openCount}件</small>
+              <small>Open {openCount}</small>
             </summary>
             <IssueLedgerView issues={issues} audit={state?.issue_audit} />
           </details>
@@ -94,9 +94,9 @@ export function DecisionStatePanel({
             <summary>
               <span>
                 <FileSearch size={16} />
-                調査と根拠
+                Research and evidence
               </span>
-              <small>Evidence {state?.evidence?.length || 0}件</small>
+              <small>Evidence {state?.evidence?.length || 0}</small>
             </summary>
             <ResearchBacklogView requests={state?.research_backlog || []} />
             {!!state?.evidence?.length && (
@@ -111,7 +111,7 @@ export function DecisionStatePanel({
         )}
         {!hasState && (
           <div className="workspace-empty-state">
-            前提の確定後、論点と選択肢がここに表示されます。
+            Confirm the brief to see issues and options here.
           </div>
         )}
       </div>

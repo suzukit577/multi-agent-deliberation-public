@@ -37,11 +37,11 @@ export function RunSettings({
   );
 
   return (
-    <aside className="run-settings" aria-label="実行設定">
+    <aside className="run-settings" aria-label="Run settings">
       <div className="section-heading settings-heading">
         <div>
-          <span className="eyebrow">設定</span>
-          <h2>実行設定</h2>
+          <span className="eyebrow">Settings</span>
+          <h2>Run settings</h2>
         </div>
         <SlidersHorizontal size={18} />
       </div>
@@ -49,8 +49,8 @@ export function RunSettings({
         <span>
           <Search size={16} />
           <span>
-            <strong>Web検索</strong>
-            <small>最新情報と引用可能な出典を収集</small>
+            <strong>Web search</strong>
+            <small>Find current information and sources to cite</small>
           </span>
         </span>
         <input
@@ -60,7 +60,7 @@ export function RunSettings({
         />
       </label>
       <label className="field">
-        <span>実行モード</span>
+        <span>Mode</span>
         <span className="select-wrap">
           <select
             value={profile}
@@ -77,7 +77,7 @@ export function RunSettings({
         <small>{config.profiles[profile]?.description}</small>
       </label>
       <label className="field">
-        <span>OpenAIモデル</span>
+        <span>OpenAI model</span>
         <span className="select-wrap">
           <select
             value={modelChoice}
@@ -88,14 +88,14 @@ export function RunSettings({
                 {option.label}
               </option>
             ))}
-            <option value={CUSTOM_MODEL}>任意のモデルID</option>
+            <option value={CUSTOM_MODEL}>Custom model ID</option>
           </select>
           <ChevronDown size={15} />
         </span>
       </label>
       {modelChoice === CUSTOM_MODEL && (
         <label className="field">
-          <span>モデルID</span>
+          <span>Model ID</span>
           <input
             value={customModel}
             onChange={(event) => onCustomModelChange(event.target.value)}
@@ -104,7 +104,7 @@ export function RunSettings({
         </label>
       )}
       <fieldset className="field-group">
-        <legend>推論強度</legend>
+        <legend>Reasoning effort</legend>
         <div className="segmented-control three-options">
           {Object.entries(config.reasoning_options).map(([id, label]) => (
             <button

@@ -46,16 +46,17 @@ export function PublicDemo() {
 
   return (
     <div className="app-shell public-demo">
-      <AppHeader badge="公開デモ" />
-      <section className="demo-controls" aria-label="公開デモの再生操作">
+      <AppHeader badge="Public demo" />
+      <section className="demo-controls" aria-label="Demo playback">
         <div className="demo-disclosure">
           <ShieldCheck size={17} />
           <span>
-            完全に架空の固定データを表示しています。API・Web検索・保存先には接続しません。
+            This scripted example uses fictional data. It makes no API calls,
+            runs no searches and saves nothing.
           </span>
         </div>
         <div className="demo-stage-controls">
-          <div className="demo-segments" role="group" aria-label="表示する段階">
+          <div className="demo-segments" role="group" aria-label="Stage">
             {publicDemoStageLabels.map((item) => (
               <button
                 key={item.id}
@@ -75,7 +76,7 @@ export function PublicDemo() {
             onClick={() => setPlaying((current) => !current)}
           >
             {playing ? <Pause size={15} /> : <Play size={15} />}
-            {playing ? "一時停止" : "自動再生"}
+            {playing ? "Pause" : "Autoplay"}
           </button>
         </div>
       </section>
@@ -96,7 +97,7 @@ export function PublicDemo() {
             selectStage(action === "accept" ? "record" : "deliberation")
           }
           artifactsEnabled={false}
-          connectionLabel="固定データ"
+          connectionLabel="Sample data"
         />
       </div>
     </div>

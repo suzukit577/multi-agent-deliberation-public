@@ -56,13 +56,17 @@ describe("PublicDemo", () => {
     vi.stubGlobal("fetch", fetch);
     render(<PublicDemo />);
 
-    expect(screen.getByText(/完全に架空の固定データ/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "議論" }));
-    expect(screen.getByText("反証担当が処理中です")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "最終記録" }));
     expect(
-      screen.getByRole("heading", { name: "夜間オンライン相談枠の導入判断" }),
+      screen.getByText(/This scripted example uses fictional data/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Discussion" }));
+    expect(screen.getByText("Critic is working")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Final record" }));
+    expect(
+      screen.getByRole("heading", {
+        name: "Should we offer evening consultations online?",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Markdown" }),

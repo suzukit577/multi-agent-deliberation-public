@@ -1,22 +1,22 @@
-社会人向け学習サービスの提供方式
-※登場する組織や数値は、すべてデモ用の架空設定です。
+Teaching data analysis to working adults
+All organizations and figures in this example are fictional.
 
-今回決めたいこと
-社会人向けデータ分析講座の次期提供方式を決めたい。
+Decision
+How should we deliver the next edition of our data analysis course?
 
-状況
-架空の教育事業者は録画講座を提供しています。受講開始者の修了率は42%という仮定で、演習へのフィードバック不足が主な課題と想定されています。
+Background
+Our courses use recorded lessons. Assume a completion rate of 42% among those who start. We suspect that insufficient feedback on exercises is the main problem.
 
-候補
-- 録画講座を改善し、自動採点演習を追加する
-- 少人数のライブ演習を毎週実施する
-- 企業単位の伴走型プログラムへ転換する
+Options
+- Improve the recordings and add automatically graded exercises.
+- Hold weekly live workshops in small groups.
+- Offer a coached program for each participating company.
 
-条件
-開発・運営予算は年間2,000万円、講師は常勤4名です。半年以内に提供を開始し、受講料の大幅な値上げは避けます。
+Constraints
+We have JPY 20 million a year for development and operations and four full-time instructors. We must launch within six months and avoid a large tuition increase.
 
-判断のポイント
-学習効果、修了率、提供規模、講師負荷、収益性、受講者間の公平性。
+Criteria
+Learning outcomes, completion rate, capacity, instructor workload, profitability and fairness to learners.
 
-検討で整理したいこと
-推奨方式、対象受講者、必要な運営体制、半年間の試行計画、継続判断の指標まで整理したいです。
+Requested output
+Recommend a format and target learners. Specify the staffing and operations, a six-month trial and the measures for deciding whether to continue.

@@ -29,7 +29,7 @@ function list(title: string, values: unknown) {
 export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
   /** Web検索の引用をタイトル・主張・URLの組で表示し、出典へ直接遷移可能にする */
   if (!evidence.length)
-    return <p className="muted">引用可能な根拠資料はありません。</p>;
+    return <p className="muted">No sources are available to cite.</p>;
   return (
     <div className="evidence-list">
       {evidence.map((item) => (
@@ -73,14 +73,14 @@ export function OptionGrid({
           <header>
             <span>{option.id}</span>
             <h4>{option.name}</h4>
-            {option.id === recommendedId && <strong>推奨</strong>}
+            {option.id === recommendedId && <strong>Recommended</strong>}
           </header>
           <p>{option.summary}</p>
-          {list("利点", option.advantages)}
-          {list("欠点", option.drawbacks)}
-          {list("成立条件", option.conditions)}
+          {list("Benefits", option.advantages)}
+          {list("Drawbacks", option.drawbacks)}
+          {list("Conditions", option.conditions)}
           {!!option.evidence_ids.length && (
-            <small>根拠: {option.evidence_ids.join(", ")}</small>
+            <small>Evidence: {option.evidence_ids.join(", ")}</small>
           )}
         </article>
       ))}
@@ -113,7 +113,7 @@ function ResearchContent({ content }: { content: Record<string, unknown> }) {
         {String(content.summary || "")}
       </Markdown>
       <EvidenceList evidence={evidence} />
-      {list("調査時の注意", content.warnings)}
+      {list("Research warnings", content.warnings)}
     </>
   );
 }
@@ -132,7 +132,7 @@ function StrategyContent({ content }: { content: Record<string, unknown> }) {
     <>
       {content.status === "fallback" && (
         <p className="agent-output-warning">
-          構造化出力を取得できなかったため、代替の選択肢を表示しています。
+          Structured output was unavailable. Showing fallback options.
         </p>
       )}
       <OptionGrid
@@ -168,12 +168,12 @@ function ReviewContent({
             <p>{String(review.assessment || "")}</p>
           ) : (
             <p className="agent-output-warning">
-              この専門レビューを完全には取得できませんでした。
+              This expert review is incomplete.
             </p>
           )}
-          {list("懸念", review.concerns)}
-          {list("成立条件", review.conditions)}
-          {list("Evidence不足", review.evidence_gaps)}
+          {list("Concerns", review.concerns)}
+          {list("Conditions", review.conditions)}
+          {list("Evidence gaps", review.evidence_gaps)}
         </article>
       ))}
     </div>

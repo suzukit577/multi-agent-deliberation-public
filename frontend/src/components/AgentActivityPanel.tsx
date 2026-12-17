@@ -10,12 +10,12 @@ function CycleHistory({ messages }: { messages: AgentMessage[] }) {
   const cycles = messagesByRound(messages);
   if (!cycles.size) return null;
   return (
-    <section className="history-section" aria-label="確定済みの検討ログ">
+    <section className="history-section" aria-label="Completed discussion">
       {[...cycles.entries()].map(([cycle, items]) => (
         <section className="round-block" key={cycle}>
           <header className="round-header">
-            <span>検討 {cycle}</span>
-            <span>{items.length}件</span>
+            <span>Review {cycle}</span>
+            <span>{items.length}</span>
           </header>
           {items.map((message, index) => (
             <AgentMessageView
@@ -50,12 +50,12 @@ export function AgentActivityPanel({
       <header className="workspace-column-header">
         <div>
           <Activity size={18} />
-          <h2>エージェントの議論</h2>
+          <h2>Agent discussion</h2>
         </div>
         {isRunning && (
           <span className="workspace-live-label">
             <Radio size={13} />
-            実行中
+            Running
           </span>
         )}
       </header>
@@ -72,7 +72,7 @@ export function AgentActivityPanel({
         ) : null}
         <DeliberationThread turns={turns} feedbackItems={feedbackItems} />
         <details className="agent-history" open={!turns.length}>
-          <summary>Agent出力と監査ログ</summary>
+          <summary>Agent output and audit log</summary>
           <div className="agent-history-body">
             {briefMessage && (
               <AgentMessageView message={briefMessage} hideContent />

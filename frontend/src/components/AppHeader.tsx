@@ -4,14 +4,14 @@ import type { SessionStatus } from "../domain/runtime";
 import { terminalStatuses } from "../utils";
 
 const statusLabels: Record<SessionStatus, string> = {
-  starting: "開始中",
-  running: "実行中",
-  waiting_brief: "前提の確認待ち",
-  waiting_decision: "最終判断待ち",
-  stopping: "停止処理中",
-  stopped: "停止済み",
-  complete: "完了",
-  failed: "失敗",
+  starting: "Starting",
+  running: "Running",
+  waiting_brief: "Awaiting brief review",
+  waiting_decision: "Awaiting final decision",
+  stopping: "Stopping",
+  stopped: "Stopped",
+  complete: "Complete",
+  failed: "Failed",
 };
 
 /** アプリ名、実行状態、session操作を全画面で一貫して表示する */
@@ -38,7 +38,7 @@ export function AppHeader({
         </span>
         <span>
           <strong>Multi-Agent Deliberation</strong>
-          <small>根拠と異論を整理する意思決定支援</small>
+          <small>Review evidence and objections before deciding</small>
         </span>
       </div>
       <div className="header-actions">
@@ -54,24 +54,24 @@ export function AppHeader({
             className="icon-text-button danger-button"
             onClick={onStop}
             disabled={busy}
-            title="現在のagent完了後に停止"
+            title="Stop after the current agent finishes"
           >
             <CircleStop size={16} />
-            停止
+            Stop
           </button>
         )}
         {status && onReset && (
           <button
             className="icon-text-button"
             onClick={onReset}
-            title="現在の議論を閉じて新規作成"
+            title="Close this discussion and start another"
           >
             {terminalStatuses.has(status) ? (
               <Plus size={16} />
             ) : (
               <RotateCcw size={16} />
             )}
-            新しい検討
+            New discussion
           </button>
         )}
       </div>

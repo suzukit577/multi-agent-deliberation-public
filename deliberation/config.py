@@ -20,8 +20,8 @@ class RunProfile:
 
 RUN_PROFILES = {
     "focused": RunProfile(
-        label="短時間",
-        description="2つの専門視点で1回比較し、短時間で判断材料を作ります。",
+        label="Quick",
+        description="One round with two expert perspectives.",
         reviewer_count=2,
         min_deliberation_cycles=1,
         max_deliberation_cycles=1,
@@ -29,8 +29,8 @@ RUN_PROFILES = {
         max_human_continuations=1,
     ),
     "standard": RunProfile(
-        label="標準",
-        description="2回検討し、重大論点や論点の抜け・重複が残れば3回目を行います。",
+        label="Standard",
+        description="Two rounds, plus a third if major issues, omissions or overlaps remain.",
         reviewer_count=3,
         min_deliberation_cycles=2,
         max_deliberation_cycles=3,
@@ -38,8 +38,8 @@ RUN_PROFILES = {
         max_human_continuations=2,
     ),
     "thorough": RunProfile(
-        label="詳細",
-        description="3回検討し、重大論点や論点の抜け・重複が残れば4回目を行います。",
+        label="Extended",
+        description="Three rounds, plus a fourth if major issues, omissions or overlaps remain.",
         reviewer_count=3,
         min_deliberation_cycles=3,
         max_deliberation_cycles=4,

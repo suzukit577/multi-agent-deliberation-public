@@ -53,12 +53,14 @@ export function PromptInspector({
       <details className="inspector">
         <summary>
           <TerminalSquare size={15} />
-          送信プロンプト
+          Prompt sent
         </summary>
         <div className="prompt-parts">
           {Object.entries(prompt).map(([name, content]) => (
             <section key={name} className="prompt-part">
-              <span>{name === "system" ? "システム指示" : "ユーザー入力"}</span>
+              <span>
+                {name === "system" ? "System instructions" : "User input"}
+              </span>
               <pre>{content}</pre>
             </section>
           ))}
@@ -67,13 +69,13 @@ export function PromptInspector({
       <details className="inspector">
         <summary>
           <Braces size={15} />
-          構造化出力ログ
+          Structured output
         </summary>
         <pre className="raw-output">
           {rawOutput ||
             (generating
-              ? "構造化出力を生成しています..."
-              : "記録された出力はありません。")}
+              ? "Generating structured output…"
+              : "No output recorded.")}
         </pre>
       </details>
     </div>
@@ -97,10 +99,10 @@ export function AgentMessageView({
           <RoleMark role={message.role} />
           <span className="agent-name">{roleLabels[message.role]}</span>
           {message.round > 0 && (
-            <span className="round-label">検討 {message.round}</span>
+            <span className="round-label">Review {message.round}</span>
           )}
         </div>
-        <span className="elapsed">{message.elapsed.toFixed(1)}秒</span>
+        <span className="elapsed">{message.elapsed.toFixed(1)} s</span>
       </header>
       <PromptInspector
         prompt={message.input_prompt}
@@ -111,8 +113,8 @@ export function AgentMessageView({
           <TriangleAlert size={16} />
           <span>
             {incomplete
-              ? "生成上限に達したため、完全な構造化出力を取得できませんでした。代替結果を表示しています。"
-              : "構造化出力を解釈できなかったため、代替結果を表示しています。"}
+              ? "The model reached its output limit before finishing the structured response. Showing a fallback result."
+              : "Could not parse the structured response. Showing a fallback result."}
           </span>
         </div>
       )}
@@ -143,20 +145,20 @@ export function ActiveAgent({
         <div>
           <RoleMark role={role} />
           <span className="agent-name">{roleLabels[role]}</span>
-          {round > 0 && <span className="round-label">検討 {round}</span>}
+          {round > 0 && <span className="round-label">Review {round}</span>}
         </div>
         <span className="generating" role="status" aria-live="polite">
           <span className="pulse-dot" />
-          生成中
+          Generating
         </span>
       </header>
       <div className="live-response">
         <div className="live-response-header">
-          <span>生成中の応答</span>
-          <small>{output.length.toLocaleString()}文字</small>
+          <span>Response in progress</span>
+          <small>{output.length.toLocaleString()} characters</small>
         </div>
-        <pre aria-label="生成中のエージェント応答">
-          {output || "応答を待っています..."}
+        <pre aria-label="Live agent response">
+          {output || "Waiting for a response…"}
         </pre>
       </div>
       <PromptInspector prompt={prompt} rawOutput={output} generating />
@@ -169,7 +171,7 @@ export function EmptyRunState() {
   return (
     <div className="pending-run" aria-live="polite">
       <ScrollText size={18} />
-      <span>検討の準備をしています...</span>
+      <span>Preparing the discussion…</span>
     </div>
   );
 }

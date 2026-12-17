@@ -41,8 +41,8 @@ export function DecisionRecordView({
             <CheckCircle2 size={21} />
           </span>
           <div>
-            <span className="eyebrow">意思決定記録</span>
-            <h2>{report.title || "意思決定記録"}</h2>
+            <span className="eyebrow">Decision record</span>
+            <h2>{report.title || "Decision record"}</h2>
           </div>
         </div>
         {import.meta.env.MODE !== "demo" && artifactsEnabled && (
@@ -50,7 +50,7 @@ export function DecisionRecordView({
             <a
               className="icon-text-button"
               href={`/api/v1/discussions/${discussionId}/report`}
-              title="Markdownをダウンロード"
+              title="Download Markdown"
             >
               <Download size={16} />
               Markdown
@@ -58,28 +58,28 @@ export function DecisionRecordView({
             <a
               className="icon-text-button"
               href={`/api/v1/discussions/${discussionId}/trace`}
-              title="実行トレースをダウンロード"
+              title="Download run trace"
             >
               <FileJson2 size={16} />
-              実行記録
+              Run log
             </a>
           </div>
         )}
       </header>
       <div className="conclusion-block">
-        <span>推奨案</span>
-        <p>{report.recommendation || "推奨案は生成されませんでした。"}</p>
+        <span>Recommendation</span>
+        <p>{report.recommendation || "No recommendation was generated."}</p>
         {report.executive_summary && <small>{report.executive_summary}</small>}
       </div>
       {report.rationale && (
         <section className="rationale-block">
-          <h3>判断根拠</h3>
+          <h3>Rationale</h3>
           <p>{report.rationale}</p>
         </section>
       )}
       {!!report.criteria_assessment?.length && (
         <section className="record-table-section">
-          <h3>判断基準への適合</h3>
+          <h3>Fit with decision criteria</h3>
           <table className="record-table">
             <tbody>
               {report.criteria_assessment.map((item) => (
@@ -93,21 +93,27 @@ export function DecisionRecordView({
         </section>
       )}
       <div className="record-grid">
-        <TextList title="異論・少数意見" items={report.dissenting_views} />
-        <TextList title="前提・リスク" items={report.assumptions_and_risks} />
-        <TextList title="残課題" items={report.remaining_questions} />
-        <TextList title="実行時の注意" items={report.warnings} />
         <TextList
-          title="未取得の専門レビュー"
+          title="Objections and minority views"
+          items={report.dissenting_views}
+        />
+        <TextList
+          title="Assumptions and risks"
+          items={report.assumptions_and_risks}
+        />
+        <TextList title="Open questions" items={report.remaining_questions} />
+        <TextList title="Run warnings" items={report.warnings} />
+        <TextList
+          title="Missing expert reviews"
           items={report.missing_review_perspective_ids}
         />
         <TextList
-          title="未完了の調査要求"
+          title="Unfinished research requests"
           items={report.unresolved_research_request_ids}
         />
         {!!supporting.length && (
           <section className="record-section">
-            <h3>参照した根拠</h3>
+            <h3>Evidence cited</h3>
             <ul className="record-evidence">
               {supporting.map((item) => (
                 <li key={item.id}>
@@ -122,7 +128,7 @@ export function DecisionRecordView({
       </div>
       {!!report.options_considered?.length && (
         <section className="record-table-section">
-          <h3>選択肢の扱い</h3>
+          <h3>Options considered</h3>
           <table className="record-table">
             <tbody>
               {report.options_considered.map((item) => (
@@ -139,13 +145,13 @@ export function DecisionRecordView({
       )}
       {!!report.action_items?.length && (
         <section className="record-table-section action-table">
-          <h3>次に行うこと</h3>
+          <h3>Next steps</h3>
           <table className="record-table">
             <thead>
               <tr>
-                <th>実施内容</th>
-                <th>担当</th>
-                <th>時期</th>
+                <th>Action</th>
+                <th>Owner</th>
+                <th>When</th>
               </tr>
             </thead>
             <tbody>

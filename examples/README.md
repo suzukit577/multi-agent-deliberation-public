@@ -1,9 +1,7 @@
-# Example Inputs
+# Example inputs
 
-このディレクトリの入力例は、Multi-Agent Deliberationの動作確認用にゼロから作成したデモ専用シナリオです。組織、人物、案件、数値、期限はすべて創作であり、実在する組織の状況や非公開情報を加工したものではありません。
+[日本語の入力例](../docs/ja/examples/README.md)
 
-各例には、判断対象、背景、比較する選択肢、制約、評価基準、求める出力を含めています。市場参入、公共サービス、調達、価格設計、AI導入、拠点戦略、環境対応、教育サービスという異なる意思決定で、調査・比較・反証・Human Checkpointを確認できます。
+The eight scenarios are fictional. Each contains a decision, background, options, constraints, criteria and a request for a specific output. The first line supplies the label. The web app and `cli.py --example <name>` use the remaining lines as the question.
 
-`cli.py --example <name>`または開始画面のsampleとして利用できます。ファイルの1行目は画面表示名、2行目以降はLLMへ渡す入力です。
-
-入力内容はOpenAI APIへ送信されます。例を編集するときも、実在する顧客名、従業員情報、契約条件、認証情報などを含めないでください。
+A live run sends the question to the OpenAI API. Do not include customer or staff information, confidential terms or credentials in edited examples.

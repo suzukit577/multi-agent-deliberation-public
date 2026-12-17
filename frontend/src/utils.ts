@@ -9,15 +9,15 @@ import type {
 export const terminalStatuses = new Set(["stopped", "complete", "failed"]);
 
 export const roleLabels: Record<AgentRole | string, string> = {
-  facilitator: "進行役",
-  facilitator_brief: "進行役",
-  researcher: "調査担当",
-  strategist: "選択肢設計",
-  strategist_response: "選択肢設計（応答）",
-  review_panel: "専門レビュー",
-  challenger: "反証担当",
-  facilitator_synthesis: "進行役",
-  decision_editor: "記録担当",
+  facilitator: "Facilitator",
+  facilitator_brief: "Facilitator",
+  researcher: "Researcher",
+  strategist: "Options analyst",
+  strategist_response: "Options analyst (reply)",
+  review_panel: "Expert reviews",
+  challenger: "Critic",
+  facilitator_synthesis: "Facilitator",
+  decision_editor: "Recorder",
 };
 
 export function messagesByRound(
@@ -55,23 +55,23 @@ export function progressFor(view: DiscussionView): number {
 }
 
 export function formatDuration(milliseconds: number | undefined): string {
-  if (!milliseconds) return "0.0秒";
-  return `${(milliseconds / 1000).toFixed(1)}秒`;
+  if (!milliseconds) return "0.0 s";
+  return `${(milliseconds / 1000).toFixed(1)} s`;
 }
 
 export function metricFacts(
   metrics: MetricsSummary,
 ): Array<{ label: string; value: string }> {
   return [
-    { label: "LLM呼び出し", value: String(metrics.calls ?? 0) },
+    { label: "Model calls", value: String(metrics.calls ?? 0) },
     {
-      label: "入力トークン",
+      label: "Input tokens",
       value: (metrics.prompt_tokens ?? 0).toLocaleString(),
     },
     {
-      label: "生成トークン",
+      label: "Output tokens",
       value: (metrics.eval_tokens ?? 0).toLocaleString(),
     },
-    { label: "LLM処理時間", value: formatDuration(metrics.llm_ms) },
+    { label: "Model time", value: formatDuration(metrics.llm_ms) },
   ];
 }

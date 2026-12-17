@@ -13,7 +13,7 @@ const config: RuntimeConfig = {
   },
   profiles: {
     standard: {
-      label: "標準",
+      label: "Standard",
       description: "標準実行",
       reviewer_count: 2,
       min_deliberation_cycles: 2,
@@ -28,9 +28,9 @@ const config: RuntimeConfig = {
       description: "テスト用",
     },
   },
-  reasoning_options: { low: "バランス" },
+  reasoning_options: { low: "Balanced" },
   perspectives: {
-    finance: { label: "財務", mandate: "投資対効果を検証" },
+    finance: { label: "Finance", mandate: "投資対効果を検証" },
   },
   examples: {},
   limits: { question: 1200, context: 6000, feedback: 1000 },
@@ -74,7 +74,7 @@ function discussion(overrides: Partial<DiscussionView> = {}): DiscussionView {
           id: "T1",
           cycle: 1,
           speaker: "strategist",
-          speaker_label: "選択肢設計",
+          speaker_label: "Options analyst",
           recipients: ["challenger"],
           kind: "proposal",
           reply_to_ids: [],
@@ -87,7 +87,7 @@ function discussion(overrides: Partial<DiscussionView> = {}): DiscussionView {
           id: "T2",
           cycle: 1,
           speaker: "challenger",
-          speaker_label: "反証担当",
+          speaker_label: "Critic",
           recipients: ["strategist"],
           kind: "challenge",
           reply_to_ids: ["T1"],
@@ -100,7 +100,7 @@ function discussion(overrides: Partial<DiscussionView> = {}): DiscussionView {
           id: "T3",
           cycle: 1,
           speaker: "human",
-          speaker_label: "あなた",
+          speaker_label: "You",
           recipients: ["strategist", "facilitator"],
           kind: "human",
           reply_to_ids: ["T2"],
@@ -117,7 +117,7 @@ function discussion(overrides: Partial<DiscussionView> = {}): DiscussionView {
     interrupt_value: null,
     active_role: "strategist",
     active_round: 1,
-    active_prompt: { system: "役割", user: "入力" },
+    active_prompt: { system: "役割", user: "Input" },
     active_output: '{"options":[',
     event_cursor: 1,
     error: "",
@@ -140,30 +140,31 @@ describe("DiscussionWorkspace", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "エージェントの議論" }),
+      screen.getByRole("heading", { name: "Agent discussion" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "判断状態" }),
+      screen.getByRole("heading", { name: "Decision status" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("complementary", { name: "現在の操作" }),
+      screen.getByRole("complementary", { name: "Current action" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("選択肢設計が処理中です")).toBeInTheDocument();
+    expect(screen.getByText("Options analyst is working")).toBeInTheDocument();
     expect(
-      screen.getByText(/入力は不要です。生成中の応答と確定結果/),
+      screen.getByText(/You can follow live responses and completed results/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "T1 選択肢設計" })).toHaveAttribute(
-      "href",
-      "#turn-T1",
-    );
-    expect(screen.getByText("実行メトリクス")).toBeInTheDocument();
-    expect(screen.getByText("調査バックログ")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "T1 Options analyst" }),
+    ).toHaveAttribute("href", "#turn-T1");
+    expect(screen.getByText("Run metrics")).toBeInTheDocument();
+    expect(screen.getByText("Research backlog")).toBeInTheDocument();
     expect(screen.getByText("市場規模を確認できるか")).toBeInTheDocument();
-    expect(screen.getByText("論点 I1")).toBeInTheDocument();
-    expect(screen.getByText("人間の指示履歴")).toBeInTheDocument();
+    expect(screen.getByText("Issues I1")).toBeInTheDocument();
+    expect(
+      screen.getByText("Instructions from the reviewer"),
+    ).toBeInTheDocument();
     expect(screen.getAllByText(/費用上限を維持した案に絞る/)).toHaveLength(2);
-    expect(screen.getByText("対象論点 I1")).toBeInTheDocument();
-    expect(screen.getByLabelText("生成中のエージェント応答")).toHaveTextContent(
+    expect(screen.getByText("Selected issues I1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Live agent response")).toHaveTextContent(
       '{"options":[',
     );
   });
@@ -213,18 +214,18 @@ describe("DiscussionWorkspace", () => {
       />,
     );
 
-    expect(screen.getByText("操作が必要")).toBeInTheDocument();
+    expect(screen.getByText("Action required")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "推奨案の判断が必要です" }),
+      screen.getByRole("heading", { name: "Decide how to proceed" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /承認して記録する/ }),
+      screen.getByRole("button", { name: /Approve and record/ }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
-      screen.getByRole("button", { name: /追加検討する/ }),
+      screen.getByRole("button", { name: /Request another round/ }),
     ).toHaveAttribute("aria-pressed", "false");
     expect(
-      screen.getByRole("textbox", { name: "最終記録への補足" }),
+      screen.getByRole("textbox", { name: "Note for the record" }),
     ).toBeInTheDocument();
   });
 });

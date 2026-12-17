@@ -6,8 +6,8 @@ const frontendDirectory = fileURLToPath(new URL("..", import.meta.url));
 const liveDirectory = join(frontendDirectory, "dist");
 const demoDirectory = join(frontendDirectory, "dist-demo");
 const demoMarkers = [
-  "完全に架空の固定データ",
-  "夜間オンライン相談枠の導入判断",
+  "This scripted example uses fictional data",
+  "Should we offer evening consultations online?",
 ];
 const textExtensions = new Set([
   ".css",

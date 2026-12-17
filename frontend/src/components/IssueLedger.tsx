@@ -14,9 +14,9 @@ import type {
 import { IssueAuditView } from "./IssueAudit";
 
 const statusLabels: Record<IssueStatus, string> = {
-  open: "未解決",
-  resolved: "解決",
-  accepted_risk: "リスク受容",
+  open: "Open",
+  resolved: "Resolved",
+  accepted_risk: "Risk accepted",
 };
 
 const statusIcons = {
@@ -36,13 +36,13 @@ export function IssueLedgerView({
   if (!issues.length && !audit) return null;
   const openCount = issues.filter((item) => item.status === "open").length;
   return (
-    <section className="issue-ledger" aria-label="論点台帳">
+    <section className="issue-ledger" aria-label="Issue log">
       <header className="content-section-header">
         <div>
           <AlertCircle size={18} />
-          <h2>論点台帳</h2>
+          <h2>Issue log</h2>
         </div>
-        <span>未解決 {openCount}件</span>
+        <span>Open {openCount}</span>
       </header>
       {!!issues.length && (
         <div className="issue-ledger-list">
@@ -70,16 +70,16 @@ export function IssueLedgerView({
                   </header>
                   {item.criterion && (
                     <small className="issue-criterion">
-                      判断基準: {item.criterion}
+                      Criteria: {item.criterion}
                     </small>
                   )}
                   {item.decision_impact && <p>{item.decision_impact}</p>}
                   {!!item.affected_option_ids?.length && (
-                    <small>対象案: {item.affected_option_ids.join(", ")}</small>
+                    <small>Option: {item.affected_option_ids.join(", ")}</small>
                   )}
                   {item.resolution && (
                     <div className="issue-resolution">
-                      対応: {item.resolution}
+                      Response: {item.resolution}
                     </div>
                   )}
                 </div>
@@ -106,7 +106,7 @@ export function RevisionSummary({
     <section className="revision-summary">
       <header>
         <GitCompareArrows size={16} />
-        <h4>前回からの変更</h4>
+        <h4>Changes since the last round</h4>
       </header>
       {!!revisions.length && (
         <ul>
@@ -120,7 +120,7 @@ export function RevisionSummary({
           <strong>{item.issue_id}</strong>
           <div>
             <p>{item.response}</p>
-            {item.change && <small>変更: {item.change}</small>}
+            {item.change && <small>Change: {item.change}</small>}
           </div>
         </article>
       ))}
@@ -141,7 +141,7 @@ export function IssueAssessments({
   if (!assessments.length) return null;
   return (
     <section className="issue-assessments">
-      <h4>論点の検証結果</h4>
+      <h4>Issue review</h4>
       {assessments.map((item) => (
         <article key={item.issue_id}>
           <strong>{item.issue_id}</strong>

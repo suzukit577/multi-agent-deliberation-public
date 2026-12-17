@@ -10,12 +10,12 @@ interface WorkflowStep {
 }
 
 const steps: WorkflowStep[] = [
-  { key: "brief", label: "前提整理", roles: ["facilitator_brief"] },
-  { key: "research", label: "調査", roles: ["researcher"] },
-  { key: "options", label: "選択肢", roles: ["strategist"] },
+  { key: "brief", label: "Brief", roles: ["facilitator_brief"] },
+  { key: "research", label: "Research", roles: ["researcher"] },
+  { key: "options", label: "Options", roles: ["strategist"] },
   {
     key: "review",
-    label: "検証",
+    label: "Review",
     roles: [
       "review_panel",
       "challenger",
@@ -23,15 +23,15 @@ const steps: WorkflowStep[] = [
       "facilitator_synthesis",
     ],
   },
-  { key: "decision", label: "確認", roles: [] },
-  { key: "record", label: "記録", roles: ["decision_editor"] },
+  { key: "decision", label: "Decision", roles: [] },
+  { key: "record", label: "Record", roles: ["decision_editor"] },
 ];
 
 export function WorkflowBar({ discussion }: { discussion: DiscussionView }) {
   /** 再調査cycleの回数ではなく、意思決定工程の現在地を安定した段階で示す */
   const completed = new Set(discussion.messages.map((message) => message.role));
   return (
-    <section className="workflow-bar" aria-label="検討の進行状況">
+    <section className="workflow-bar" aria-label="Progress">
       <div
         className="workflow-progress"
         style={{ width: `${progressFor(discussion)}%` }}

@@ -17,24 +17,24 @@ class OpenAIModelPreset:
 # 候補外のモデルIDも許可するが、用途を比較しやすい既知モデルだけを開始画面へ並べる
 OPENAI_MODEL_PRESETS = {
     "gpt-6.1-sol": OpenAIModelPreset(
-        label="バランス",
-        description="高い推論品質とコストのバランスを重視する既定候補です。",
+        label="Balanced",
+        description="The default for balancing reasoning quality and cost.",
     ),
     "gpt-6-luna": OpenAIModelPreset(
-        label="速度・コスト優先",
-        description="焦点を絞った大量処理向けの効率的な候補です。",
+        label="Speed and cost",
+        description="For high volumes of focused tasks.",
     ),
     "gpt-5.6-terra": OpenAIModelPreset(
-        label="互換・コスト重視",
-        description="GPT-5.6世代で品質とコストを両立する候補です。",
+        label="Compatibility and cost",
+        description="A GPT-5.6 option for balancing quality and cost.",
     ),
     "gpt-6-astra": OpenAIModelPreset(
-        label="最高品質",
-        description="複雑な調査・比較向けです。応答時間とAPI利用料を確認してください。",
+        label="Quality",
+        description="For complex research and comparisons. Check latency and API charges.",
     ),
 }
 OPENAI_CUSTOM_MODEL = "__custom__"
-OPENAI_REASONING_OPTIONS = {"none": "速度優先", "low": "バランス", "medium": "品質優先"}
+OPENAI_REASONING_OPTIONS = {"none": "Speed", "low": "Balanced", "medium": "Quality"}
 
 
 def normalize_reasoning_effort(value: str | None) -> ReasoningEffort:

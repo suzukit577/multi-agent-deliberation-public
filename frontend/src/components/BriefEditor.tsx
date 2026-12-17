@@ -85,17 +85,17 @@ export function BriefEditor({
           <ClipboardCheck size={19} />
         </span>
         <div>
-          <span className="eyebrow">確認 1 / 2</span>
-          <h2>判断の前提を確認</h2>
+          <span className="eyebrow">Review 1 of 2</span>
+          <h2>Review the brief</h2>
         </div>
       </header>
       <div className="brief-grid">
         {(
           [
-            ["decision_statement", "意思決定"],
-            ["scope", "検討範囲"],
-            ["desired_output", "成果物"],
-            ["success_state", "成功状態"],
+            ["decision_statement", "Decision"],
+            ["scope", "Scope"],
+            ["desired_output", "Deliverable"],
+            ["success_state", "Success criteria"],
           ] as const
         ).map(([key, label]) => (
           <label className="field" key={key}>
@@ -116,7 +116,7 @@ export function BriefEditor({
       </div>
       <div className="brief-grid brief-lists">
         <label className="field">
-          <span>判断基準</span>
+          <span>Decision criteria</span>
           <textarea
             value={criteria}
             onChange={(event) => setCriteria(event.target.value)}
@@ -124,7 +124,7 @@ export function BriefEditor({
           />
         </label>
         <label className="field">
-          <span>制約・対象外</span>
+          <span>Constraints and exclusions</span>
           <textarea
             value={constraints}
             onChange={(event) => setConstraints(event.target.value)}
@@ -132,7 +132,7 @@ export function BriefEditor({
           />
         </label>
         <label className="field">
-          <span>調査質問</span>
+          <span>Research questions</span>
           <textarea
             value={questions}
             onChange={(event) => setQuestions(event.target.value)}
@@ -141,7 +141,7 @@ export function BriefEditor({
         </label>
       </div>
       <fieldset className="perspective-picker">
-        <legend>専門レビュー（最大{reviewerCount}視点）</legend>
+        <legend>Expert reviews (up to {reviewerCount} perspectives)</legend>
         <div>
           {Object.entries(config.perspectives).map(([id, item]) => (
             <label
@@ -164,14 +164,14 @@ export function BriefEditor({
         </div>
       </fieldset>
       <footer className="intervention-actions">
-        <span>確定後、公開情報の調査へ進みます。</span>
+        <span>Confirm the brief to begin researching public sources.</span>
         <button
           className="primary-button"
           disabled={busy || !brief.selected_perspectives.length}
           type="submit"
         >
           <Check size={17} />
-          {busy ? "反映中..." : "この内容で進める"}
+          {busy ? "Saving…" : "Confirm and continue"}
           <ArrowRight size={17} />
         </button>
       </footer>

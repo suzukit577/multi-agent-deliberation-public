@@ -9,7 +9,7 @@ export function MetricsView({ metrics }: { metrics: MetricsSummary }) {
     <details className="metrics-panel">
       <summary>
         <Gauge size={17} />
-        <span>実行メトリクス</span>
+        <span>Run metrics</span>
         <span>
           {formatDuration(metrics.llm_ms)} /{" "}
           {metrics.eval_tokens?.toLocaleString()} tokens
@@ -28,11 +28,11 @@ export function MetricsView({ metrics }: { metrics: MetricsSummary }) {
           <table className="metrics-table">
             <thead>
               <tr>
-                <th>担当</th>
-                <th>回数</th>
-                <th>入力</th>
-                <th>出力</th>
-                <th>処理時間</th>
+                <th>Owner</th>
+                <th>Calls</th>
+                <th>Input</th>
+                <th>Output</th>
+                <th>Elapsed time</th>
               </tr>
             </thead>
             <tbody>
@@ -52,9 +52,9 @@ export function MetricsView({ metrics }: { metrics: MetricsSummary }) {
       {!!metrics.structured_failures && (
         <p className="metric-warning">
           <AlertTriangle size={16} />
-          構造化出力の代替結果: {metrics.structured_failures}回
+          Structured output fallbacks: {metrics.structured_failures}
           {!!metrics.incomplete_outputs &&
-            `（生成上限到達 ${metrics.incomplete_outputs}回）`}
+            ` (output limit reached: ${metrics.incomplete_outputs})`}
         </p>
       )}
     </details>
@@ -73,12 +73,12 @@ export function StoppedNotice({
     <div className={`terminal-notice ${failed ? "failed" : ""}`}>
       {failed ? <AlertTriangle size={19} /> : <ListChecks size={19} />}
       <div>
-        <strong>{failed ? "実行に失敗しました" : "検討を停止しました"}</strong>
+        <strong>{failed ? "Run failed" : "Discussion stopped"}</strong>
         <p>
           {message ||
             (failed
-              ? "サーバーログを確認してください。"
-              : "意思決定記録は生成されていません。")}
+              ? "Check the server log."
+              : "No decision record was generated.")}
         </p>
       </div>
     </div>

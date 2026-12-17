@@ -51,7 +51,9 @@ export function useDiscussion() {
       // 保持上限や別databaseでIDが消えた場合は、新規開始画面へ静かに戻す
       if (reason instanceof ApiError && reason.status === 404) return;
       setError(
-        reason instanceof Error ? reason.message : "議論の復元に失敗しました。",
+        reason instanceof Error
+          ? reason.message
+          : "Could not restore the discussion.",
       );
     });
   }, [refresh]);
@@ -75,7 +77,7 @@ export function useDiscussion() {
         setError(
           reason instanceof Error
             ? reason.message
-            : "状態の更新に失敗しました。",
+            : "Could not update the status.",
         );
       });
     };
@@ -129,7 +131,7 @@ export function useDiscussion() {
         return await action();
       } catch (reason) {
         setError(
-          reason instanceof Error ? reason.message : "操作に失敗しました。",
+          reason instanceof Error ? reason.message : "The action failed.",
         );
         return undefined;
       } finally {

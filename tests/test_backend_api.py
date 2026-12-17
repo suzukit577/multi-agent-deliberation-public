@@ -43,7 +43,7 @@ class BackendApiTest(unittest.TestCase):
         payload = response.json()
         self.assertIn("gpt-6.1-sol", payload["openai_models"])
         self.assertIn("standard", payload["profiles"])
-        self.assertEqual(payload["profiles"]["standard"]["label"], "標準")
+        self.assertEqual(payload["profiles"]["standard"]["label"], "Standard")
         self.assertEqual(payload["profiles"]["standard"]["min_deliberation_cycles"], 2)
         self.assertEqual(payload["profiles"]["standard"]["max_deliberation_cycles"], 3)
         self.assertEqual(payload["profiles"]["thorough"]["min_deliberation_cycles"], 3)

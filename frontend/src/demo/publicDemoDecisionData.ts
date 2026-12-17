@@ -10,16 +10,21 @@ import type {
 
 export const publicDemoBrief: DecisionBrief = {
   decision_statement:
-    "架空の地域学習センターで夜間オンライン相談枠を本導入するか",
-  scope: "次年度前半の学習相談。対面窓口の廃止は対象外",
-  desired_output: "導入方針、運営条件、評価指標を含む実施判断",
+    "Should a fictional community learning center offer evening consultations online on a permanent basis?",
+  scope:
+    "Learning consultations in the first half of the next fiscal year. Closing the in-person desk is outside the scope.",
+  desired_output:
+    "A decision covering the rollout, operating conditions and evaluation measures",
   success_state:
-    "利用者到達性を高めつつ、担当者の追加負荷を週6時間以内に抑える",
-  decision_criteria: ["利用者到達性", "運営負荷", "費用対効果", "公平性"],
-  constraints: ["追加予算は年120万円以内", "個人の相談内容を外部保存しない"],
+    "Reach more people while keeping extra work within six hours per week",
+  decision_criteria: ["Access", "Workload", "Value for money", "Equity"],
+  constraints: [
+    "Cap additional spending at ¥1.2 million per year",
+    "Keep personal consultation details out of external storage",
+  ],
   research_questions: [
-    "夜間帯を希望する利用者はどの程度いるか",
-    "相談担当者1人あたりの対応可能件数はどの程度か",
+    "How many people want evening appointments?",
+    "How many consultations can each adviser handle?",
   ],
   selected_perspectives: ["finance", "operations", "customer"],
 };
@@ -27,9 +32,10 @@ export const publicDemoBrief: DecisionBrief = {
 export const publicDemoEvidence: Evidence[] = [
   {
     id: "E1",
-    title: "公開デモ用の架空利用調査",
+    title: "Fictional user survey",
     url: "https://example.com/demo/learning-support-survey",
-    claim: "架空調査では回答者の34%が平日19時以降の相談枠を希望した",
+    claim:
+      "In the fictional survey, 34% of respondents preferred weekday appointments after 7 p.m.",
     research_pass: 1,
     research_question_ids: ["RQ1"],
     source_domain: "example.com",
@@ -37,10 +43,10 @@ export const publicDemoEvidence: Evidence[] = [
   },
   {
     id: "E2",
-    title: "公開デモ用の架空運営試算",
+    title: "Fictional staffing estimate",
     url: "https://example.com/demo/learning-support-capacity",
     claim:
-      "担当者2人で週8枠を運営した場合、準備を含む追加負荷は週5時間と試算した",
+      "Two advisers covering eight weekly slots would need an estimated five extra hours a week, including preparation.",
     research_pass: 1,
     research_question_ids: ["RQ2"],
     source_domain: "example.com",
@@ -51,29 +57,38 @@ export const publicDemoEvidence: Evidence[] = [
 export const publicDemoOptions: DecisionOption[] = [
   {
     id: "O1",
-    name: "8週間の限定導入",
-    summary: "週2日・各4枠で開始し、利用率と運営負荷を検証して本導入を判断する",
-    advantages: ["需要を実測できる", "撤退条件を設定しやすい"],
-    drawbacks: ["短期間では季節差を捉えにくい"],
-    conditions: ["予約率50%以上", "追加負荷を週6時間以内に維持"],
+    name: "Eight-week pilot",
+    summary:
+      "Offer four slots on each of two evenings a week. Measure use and workload before deciding whether to expand.",
+    advantages: ["Measures actual demand", "Easy to define when to stop"],
+    drawbacks: ["Eight weeks may miss seasonal variation"],
+    conditions: [
+      "Book at least 50% of available slots",
+      "Keep extra work within six hours a week",
+    ],
     evidence_ids: ["E1", "E2"],
   },
   {
     id: "O2",
-    name: "次年度から全面導入",
-    summary: "平日すべてに夜間枠を設け、対面とオンラインを並行運営する",
-    advantages: ["対象者への到達範囲が広い"],
-    drawbacks: ["需要未確認のまま固定費が増える", "担当者配置の余裕が少ない"],
-    conditions: ["追加採用または業務削減が必要"],
+    name: "Full rollout next fiscal year",
+    summary:
+      "Offer online appointments every weekday evening while keeping in-person sessions.",
+    advantages: ["Reaches more people"],
+    drawbacks: [
+      "Increases fixed costs before demand is known",
+      "Little flexibility in staffing",
+    ],
+    conditions: ["Hire more staff or reduce other work"],
     evidence_ids: ["E1"],
   },
   {
     id: "O3",
-    name: "現状維持",
-    summary: "昼間の対面相談を維持し、案内方法だけを改善する",
-    advantages: ["追加運営負荷が小さい"],
-    drawbacks: ["夜間希望者の利用障壁が残る"],
-    conditions: ["夜間需要への代替導線を用意"],
+    name: "Keep current hours",
+    summary:
+      "Keep daytime in-person sessions and improve how people hear about them.",
+    advantages: ["Little extra work"],
+    drawbacks: ["People who need evening access still face barriers"],
+    conditions: ["Provide another way to get help in the evening"],
     evidence_ids: ["E1"],
   },
 ];
@@ -81,23 +96,24 @@ export const publicDemoOptions: DecisionOption[] = [
 export const publicDemoIssues: DeliberationIssue[] = [
   {
     id: "I1",
-    criterion: "利用者到達性",
-    issue: "夜間枠が新規利用者へ届くか",
-    decision_impact: "需要が弱ければ追加運営の根拠が成立しない",
+    criterion: "Access",
+    issue: "Will evening appointments reach new users?",
+    decision_impact: "Weak demand would undermine the case for extra hours.",
     priority: "high",
     status: "resolved",
     raised_by: "customer",
     affected_option_ids: ["O1", "O2"],
-    resolution: "8週間の予約率と新規利用者比率を本導入条件に設定した",
+    resolution:
+      "Use the booking rate and share of first-time users over eight weeks to decide whether to expand.",
     evidence_ids: ["E1"],
     created_cycle: 1,
     updated_cycle: 2,
   },
   {
     id: "I2",
-    criterion: "運営負荷",
-    issue: "繁忙期にも週6時間以内で運営できるか",
-    decision_impact: "上限を超える場合は通常業務を圧迫する",
+    criterion: "Workload",
+    issue: "Can staff stay within six extra hours a week during peak season?",
+    decision_impact: "Exceeding the cap would disrupt regular work.",
     priority: "high",
     status: "open",
     raised_by: "operations",
@@ -109,14 +125,16 @@ export const publicDemoIssues: DeliberationIssue[] = [
   },
   {
     id: "I3",
-    criterion: "公平性",
-    issue: "オンラインを利用しにくい人への代替手段をどう保つか",
-    decision_impact: "利用手段による支援格差が生じる可能性がある",
+    criterion: "Equity",
+    issue: "How can people who struggle with online access still get help?",
+    decision_impact:
+      "Access to support may depend on the technology available to a user.",
     priority: "medium",
     status: "accepted_risk",
     raised_by: "challenger",
     affected_option_ids: ["O1", "O2"],
-    resolution: "対面枠を維持し、電話予約も受け付ける条件でリスクを受容した",
+    resolution:
+      "Accept the risk on condition that in-person sessions and phone booking remain available.",
     evidence_ids: [],
     created_cycle: 1,
     updated_cycle: 2,
@@ -128,11 +146,11 @@ const issueAudit = {
   criterion_coverage: publicDemoBrief.decision_criteria.map((criterion) => ({
     criterion,
     status:
-      criterion === "運営負荷" ? ("uncertain" as const) : ("tracked" as const),
+      criterion === "Workload" ? ("uncertain" as const) : ("tracked" as const),
     assessment:
-      criterion === "運営負荷"
-        ? "通常期の試算はあるが繁忙期は未検証"
-        : "判断条件またはリスク受容として追跡済み",
+      criterion === "Workload"
+        ? "We have estimates for ordinary weeks only. Peak-season demand on staff is unknown."
+        : "Tracked as a decision condition or an accepted risk",
     issue_ids: publicDemoIssues
       .filter((item) => item.criterion === criterion)
       .map((item) => item.id),
@@ -143,13 +161,19 @@ const issueAudit = {
 
 export const publicDemoSynthesis: Synthesis = {
   recommendation_id: "O1",
-  recommendation: "停止条件付きで8週間の夜間オンライン相談を試行する",
+  recommendation:
+    "Run an eight-week pilot of evening online consultations with a stopping rule.",
   rationale:
-    "需要を実測しながら運営負荷を制御でき、現状維持より到達性を検証しやすいため",
+    "The pilot measures demand while limiting extra work and reveals more about access than current hours can.",
   evidence_ids: ["E1", "E2"],
-  agreements: ["対面枠を維持する", "予約率と新規利用者比率を測る"],
-  tradeoffs: ["検証速度と繁忙期データの不足"],
-  open_questions: ["繁忙期にも追加負荷を週6時間以内へ抑えられるか"],
+  agreements: [
+    "Keep in-person appointments",
+    "Measure bookings and the share of first-time users",
+  ],
+  tradeoffs: ["Faster feedback at the cost of missing peak-season data"],
+  open_questions: [
+    "Can staff keep extra work within six hours a week during peak season?",
+  ],
   needs_more_research: false,
   research_questions: [],
   issue_ledger: publicDemoIssues,
@@ -157,11 +181,12 @@ export const publicDemoSynthesis: Synthesis = {
 };
 
 export const publicDemoBaseState: AgentState = {
-  question: "架空の地域学習センターで夜間オンライン相談枠を本導入するか",
+  question:
+    "Should a fictional community learning center offer evening consultations online on a permanent basis?",
   context:
-    "星見市にある架空の学習センターでは、平日日中の対面相談だけを提供しています。仕事や介護で昼間に来られない人向けに、夜間オンライン枠の導入を検討します。",
+    "The fictional Hoshimi Learning Center currently offers in-person consultations during weekday business hours. It is considering online evening appointments for people who work or care for others during the day.",
   input_constraints: publicDemoBrief.constraints,
-  stakeholders: ["相談利用者", "相談担当者", "センター運営責任者"],
+  stakeholders: ["People seeking advice", "Advisers", "Center manager"],
   model: "gpt-demo",
   reasoning_effort: "low",
   run_profile: "standard",
@@ -180,7 +205,7 @@ export const publicDemoBaseState: AgentState = {
     {
       id: "RQ1",
       question: publicDemoBrief.research_questions[0],
-      reason: "夜間枠の需要を確認するため",
+      reason: "Estimate demand for evening sessions",
       priority: "high",
       status: "answered",
       issue_ids: ["I1"],
@@ -192,7 +217,7 @@ export const publicDemoBaseState: AgentState = {
     {
       id: "RQ2",
       question: publicDemoBrief.research_questions[1],
-      reason: "運営負荷の上限を確認するため",
+      reason: "Check the workload cap",
       priority: "high",
       status: "answered",
       issue_ids: ["I2"],
@@ -203,8 +228,9 @@ export const publicDemoBaseState: AgentState = {
     },
   ],
   evidence: publicDemoEvidence,
-  research_summary: "夜間需要は確認できたが、繁忙期の運営負荷は未検証",
-  research_warnings: ["公開デモ用の完全な架空データ"],
+  research_summary:
+    "The survey suggests evening demand. Peak-season workload is untested.",
+  research_warnings: ["Fictional data created for the public demo"],
   options: publicDemoOptions,
   issue_ledger: publicDemoIssues,
   issue_audit: issueAudit,
@@ -212,63 +238,77 @@ export const publicDemoBaseState: AgentState = {
 };
 
 export const publicDemoFinalReport: DecisionRecord = {
-  title: "夜間オンライン相談枠の導入判断",
-  recommendation: "停止条件付きで8週間の夜間オンライン相談を試行する",
+  title: "Should we offer evening consultations online?",
+  recommendation:
+    "Run an eight-week pilot of evening online consultations with a stopping rule.",
   executive_summary:
-    "週2日・各4枠で始め、予約率、新規利用者比率、追加負荷を毎週確認する。対面枠と電話予約は維持する。",
+    "Start with four appointments on each of two evenings a week. Track bookings, first-time users and extra staff hours weekly. Keep in-person sessions and phone booking.",
   rationale:
-    "全面導入より負荷を制御しやすく、現状維持では確認できない夜間需要を実測できるため",
+    "A pilot limits workload more effectively than a full rollout and measures evening demand that daytime appointments cannot reveal.",
   recommended_option_id: "O1",
   criteria_assessment: [
     {
-      criterion: "利用者到達性",
-      assessment: "予約率と新規利用者比率で検証可能",
+      criterion: "Access",
+      assessment: "Track the booking rate and the share of first-time users.",
     },
     {
-      criterion: "運営負荷",
-      assessment: "週6時間を停止条件とし、繁忙期は残課題",
+      criterion: "Workload",
+      assessment:
+        "Set a six-hour weekly stopping threshold. Peak-season workload is still unknown.",
     },
-    { criterion: "費用対効果", assessment: "年120万円の上限内で試行可能" },
-    { criterion: "公平性", assessment: "対面枠と電話予約を維持" },
+    {
+      criterion: "Value for money",
+      assessment: "The pilot fits within the annual ¥1.2 million limit.",
+    },
+    {
+      criterion: "Equity",
+      assessment: "Keep in-person sessions and phone booking.",
+    },
   ],
   options_considered: [
     {
       option_id: "O1",
-      disposition: "採用",
-      reason: "需要と負荷を限定条件で検証できる",
+      disposition: "Selected",
+      reason: "Measures demand and workload on a limited scale.",
     },
     {
       option_id: "O2",
-      disposition: "見送り",
-      reason: "需要未確認のまま固定費と負荷が増える",
+      disposition: "Deferred",
+      reason: "Increases fixed costs and workload before demand is known.",
     },
     {
       option_id: "O3",
-      disposition: "見送り",
-      reason: "夜間希望者の利用障壁が残る",
+      disposition: "Deferred",
+      reason: "People who need evening access still face barriers",
     },
   ],
   supporting_evidence_ids: ["E1", "E2"],
-  dissenting_views: ["繁忙期データを取得してから試行すべきという慎重意見"],
-  assumptions_and_risks: [
-    "通常期の運営試算を前提としており、繁忙期の負荷は未検証",
+  dissenting_views: [
+    "One reviewer would wait for peak-season data before starting.",
   ],
-  remaining_questions: ["繁忙期にも追加負荷を週6時間以内へ抑えられるか"],
+  assumptions_and_risks: [
+    "The estimate assumes a normal week. Peak-season workload is untested.",
+  ],
+  remaining_questions: [
+    "Can staff keep extra work within six hours a week during peak season?",
+  ],
   action_items: [
     {
-      action: "週2日・各4枠の予約ページを準備する",
-      owner: "運営担当",
-      timing: "開始2週間前",
+      action: "Set up booking for four slots on each of two evenings per week.",
+      owner: "Operations team",
+      timing: "Two weeks before launch",
     },
     {
-      action: "予約率、新規利用者比率、対応時間を毎週集計する",
-      owner: "分析担当",
-      timing: "試行中",
+      action:
+        "Report booking rates, the share of first-time users and staff hours each week.",
+      owner: "Analyst",
+      timing: "During the pilot",
     },
     {
-      action: "8週終了時に本導入または停止を判断する",
-      owner: "運営責任者",
-      timing: "試行終了週",
+      action:
+        "Decide after eight weeks whether to roll out the service or stop.",
+      owner: "Center manager",
+      timing: "Final week of the pilot",
     },
   ],
 };

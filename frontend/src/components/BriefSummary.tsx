@@ -12,32 +12,32 @@ export function BriefSummary({
 }) {
   /** 承認済みBriefを折りたたみ表示し、後続agentの判断境界を参照可能にする */
   const lists = [
-    ["判断基準", brief.decision_criteria],
-    ["制約・対象外", brief.constraints],
-    ["調査質問", brief.research_questions],
+    ["Decision criteria", brief.decision_criteria],
+    ["Constraints and exclusions", brief.constraints],
+    ["Research questions", brief.research_questions],
   ] as const;
   return (
     <details className="framework-summary">
       <summary>
         <Target size={17} />
-        <span>判断の前提</span>
+        <span>Decision brief</span>
         <span>{brief.decision_statement}</span>
       </summary>
       <div className="framework-core">
         <div>
-          <span>意思決定</span>
+          <span>Decision</span>
           <p>{brief.decision_statement}</p>
         </div>
         <div>
-          <span>範囲</span>
+          <span>Scope</span>
           <p>{brief.scope}</p>
         </div>
         <div>
-          <span>成果物</span>
+          <span>Deliverable</span>
           <p>{brief.desired_output}</p>
         </div>
         <div>
-          <span>成功状態</span>
+          <span>Success criteria</span>
           <p>{brief.success_state}</p>
         </div>
       </div>
@@ -54,7 +54,7 @@ export function BriefSummary({
         ))}
       </div>
       <div className="brief-perspectives">
-        <span>専門レビュー</span>
+        <span>Expert reviews</span>
         {brief.selected_perspectives.map((id) => (
           <strong key={id}>{config.perspectives[id]?.label || id}</strong>
         ))}

@@ -40,8 +40,8 @@ export function DiscussionWorkspace({
     <main className="discussion-page">
       <section className="run-context">
         <div className="theme-summary">
-          <span className="eyebrow">今回の議題</span>
-          <h1>{state?.question || "準備しています"}</h1>
+          <span className="eyebrow">Current question</span>
+          <h1>{state?.question || "Preparing"}</h1>
         </div>
         <div className="run-facts">
           <span>
@@ -54,7 +54,7 @@ export function DiscussionWorkspace({
           </span>
           <span>
             <Search size={14} />
-            Web検索 {state?.web_search_enabled ? "あり" : "なし"}
+            Web search {state?.web_search_enabled ? "On" : "Off"}
           </span>
           <span
             className={connected && !connectionLabel ? "connection-live" : ""}
@@ -62,10 +62,10 @@ export function DiscussionWorkspace({
             <span className="connection-dot" />
             {connectionLabel ||
               (connected
-                ? "接続済み"
+                ? "Connected"
                 : terminalStatuses.has(discussion.status)
-                  ? "終了"
-                  : "接続中")}
+                  ? "Ended"
+                  : "Connecting")}
           </span>
         </div>
       </section>

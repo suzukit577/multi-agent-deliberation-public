@@ -31,62 +31,64 @@ interface Guidance {
 function guidanceFor(discussion: DiscussionView): Guidance {
   const active = discussion.active_role
     ? roleLabels[discussion.active_role]
-    : "エージェント";
+    : "Agents";
   const guidance: Record<SessionStatus, Guidance> = {
     starting: {
-      title: "検討を準備しています",
-      detail: "入力は不要です。最初の前提案を待っています。",
-      label: "待機中",
+      title: "Preparing the discussion",
+      detail: "Wait for the initial brief. No action is needed yet.",
+      label: "Waiting",
       tone: "active",
       icon: LoaderCircle,
     },
     running: {
-      title: `${active}が処理中です`,
+      title: `${active} is working`,
       detail:
-        "入力は不要です。生成中の応答と確定結果は議論領域へ反映されます。",
-      label: "待機中",
+        "You can follow live responses and completed results in the discussion.",
+      label: "Waiting",
       tone: "active",
       icon: CircleDotDashed,
     },
     waiting_brief: {
-      title: "判断の前提を確認してください",
-      detail: "判断基準と調査範囲を修正し、内容を確定してください。",
-      label: "操作が必要",
+      title: "Review the decision brief",
+      detail: "Edit the criteria and research scope, then confirm the brief.",
+      label: "Action required",
       tone: "waiting",
       icon: Hand,
     },
     waiting_decision: {
-      title: "推奨案の判断が必要です",
-      detail: "承認して記録するか、追加検討の指示を入力してください。",
-      label: "操作が必要",
+      title: "Decide how to proceed",
+      detail:
+        "Approve the recommendation or provide instructions for another round.",
+      label: "Action required",
       tone: "waiting",
       icon: Hand,
     },
     stopping: {
-      title: "停止処理を待っています",
-      detail: "実行中の処理が終わり次第、安全に停止します。",
-      label: "停止中",
+      title: "Waiting for the run to stop",
+      detail: "The run will stop when the current operation finishes.",
+      label: "Stopping",
       tone: "active",
       icon: LoaderCircle,
     },
     stopped: {
-      title: "検討を停止しました",
-      detail: "必要であれば新しい検討を開始してください。",
-      label: "停止済み",
+      title: "Discussion stopped",
+      detail: "Start another discussion if needed.",
+      label: "Stopped",
       tone: "complete",
       icon: Square,
     },
     complete: {
-      title: "意思決定記録を作成しました",
-      detail: "推奨、異論、残課題と次のアクションを確認できます。",
-      label: "完了",
+      title: "Decision record complete",
+      detail:
+        "Review the recommendation, objections, open questions and next steps.",
+      label: "Complete",
       tone: "complete",
       icon: CheckCircle2,
     },
     failed: {
-      title: "実行を完了できませんでした",
-      detail: "エラー内容を確認し、必要であれば新しい検討を開始してください。",
-      label: "要確認",
+      title: "The run could not finish",
+      detail: "Review the error and start a new discussion if needed.",
+      label: "Review needed",
       tone: "failed",
       icon: AlertTriangle,
     },
@@ -112,7 +114,7 @@ export function WorkspaceRail({
   const guidance = guidanceFor(discussion);
   const Icon = guidance.icon;
   return (
-    <aside className="workspace-control" aria-label="現在の操作">
+    <aside className="workspace-control" aria-label="Current action">
       <div className="workspace-rail-sticky">
         <section
           className={`guidance-panel guidance-${guidance.tone}`}
@@ -138,11 +140,11 @@ export function WorkspaceRail({
           <section className="run-quality-warning" role="status">
             <AlertTriangle size={17} />
             <div>
-              <strong>代替結果を含みます</strong>
+              <strong>Includes fallback results</strong>
               <p>
                 {discussion.metrics_summary.incomplete_outputs
-                  ? `生成上限に達した応答が${discussion.metrics_summary.incomplete_outputs}件あります。承認前に該当ログを確認してください。`
-                  : "解釈できなかった構造化出力があります。承認前に該当ログを確認してください。"}
+                  ? `Responses that hit the output limit: ${discussion.metrics_summary.incomplete_outputs}. Review the affected logs before approval.`
+                  : "A structured response could not be parsed. Review its log before approval."}
               </p>
             </div>
           </section>

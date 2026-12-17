@@ -1,22 +1,22 @@
-物流拠点の運営方式選択
-※登場する組織や数値は、すべてデモ用の架空設定です。
+Planning warehouse capacity
+All organizations and figures in this example are fictional.
 
-今回決めたいこと
-事業拡大に備え、3年後までの物流拠点の運営方式を決めたい。
+Decision
+How should we run our distribution facilities over the next three years?
 
-状況
-架空の通販事業では、現在の倉庫が繁忙期に処理能力の90%へ達します。受注量は今後3年間で年15%ずつ増える想定ですが、需要予測には幅があります。
+Background
+Our online store’s warehouse reaches 90% of capacity at peak times. We expect orders to grow by 15% annually for three years, but demand is uncertain.
 
-候補
-- 現拠点を拡張して自社運営を続ける
-- 第二拠点を新設し、2拠点を自社運営する
-- 繁忙分を外部物流会社へ委託する
+Options
+- Expand the current warehouse and keep running it ourselves.
+- Build a second warehouse and run both ourselves.
+- Outsource peak demand to a logistics provider.
 
-条件
-初期投資は3億円以内、サービス停止を伴う移行はできません。翌日配送率95%と在庫精度99.5%を維持する必要があります。
+Constraints
+Initial investment cannot exceed JPY 300 million. We must avoid downtime and maintain a 95% next-day delivery rate and 99.5% inventory accuracy.
 
-判断のポイント
-需要変動への柔軟性、総費用、配送品質、立ち上げ期間、運営統制、事業継続性。
+Criteria
+Flexibility under demand changes, total cost, delivery quality, lead time, operational control and continuity.
 
-検討で整理したいこと
-推奨方式だけでなく、需要予測が外れた場合の影響、段階的な実行計画、契約または投資の判断時期まで整理したいです。
+Requested output
+Recommend an approach. Test how forecast errors would affect it, give a phased plan and identify when to commit to contracts or investment.

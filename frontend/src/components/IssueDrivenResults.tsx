@@ -33,12 +33,12 @@ export function ChallengeContent({
     <>
       <IssueAssessments assessments={assessments} />
       <div className="structured-columns">
-        {list("妥当な点", content.valid_points)}
-        {list("重大な反論", content.critical_challenges)}
-        {list("未検証前提", content.unverified_assumptions)}
-        {list("根拠不足", content.missing_evidence)}
-        {list("失敗シナリオ", content.failure_scenarios)}
-        {list("修正要求", content.revision_requests)}
+        {list("Points of agreement", content.valid_points)}
+        {list("Major objections", content.critical_challenges)}
+        {list("Untested assumptions", content.unverified_assumptions)}
+        {list("Missing evidence", content.missing_evidence)}
+        {list("Failure scenarios", content.failure_scenarios)}
+        {list("Requested revisions", content.revision_requests)}
       </div>
     </>
   );
@@ -49,13 +49,15 @@ export function SynthesisContent({ content }: { content: unknown }) {
   const synthesis = content as Synthesis;
   return (
     <div className="synthesis-content">
-      <span className="eyebrow">推奨案 {synthesis.recommendation_id}</span>
+      <span className="eyebrow">
+        Recommendation {synthesis.recommendation_id}
+      </span>
       <h3>{synthesis.recommendation}</h3>
       <p>{synthesis.rationale}</p>
       <div className="structured-columns">
-        {list("合意", synthesis.agreements)}
-        {list("トレードオフ", synthesis.tradeoffs)}
-        {list("未解決事項", synthesis.open_questions)}
+        {list("Agreement", synthesis.agreements)}
+        {list("Trade-offs", synthesis.tradeoffs)}
+        {list("Open questions", synthesis.open_questions)}
       </div>
       <IssueLedgerView
         issues={synthesis.issue_ledger || []}

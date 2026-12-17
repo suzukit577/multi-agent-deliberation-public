@@ -71,7 +71,7 @@
 ## Repository Conventions
 
 - コメントとdocstringの規約は[AGENTS.md](../AGENTS.md)を正とする。
-- 各実装で[開発ガイド](DEVELOPMENT.md#実装時のセルフレビュー)のmodule境界セルフレビューを行い、具体的な問題がある場合だけ同じ作業内で再構成する。
+- 各実装で[開発ガイド](ja/DEVELOPMENT.md#実装時のセルフレビュー)のmodule境界セルフレビューを行い、具体的な問題がある場合だけ同じ作業内で再構成する。
 - Source module の行数は複雑性を調べる弱い signal とし、Agent role、orchestration、外部 I/O、persistence、state transition、表示、dependency、lifecycle、security boundary、test boundary 等、説明可能な変更理由で分割する。関連する workflow は局所化する。
 - Python変更後はRuff、Pyright、unittestを実行する。
 - Frontend変更後はPrettier、ESLint、TypeScript、Vitest、buildを実行する。

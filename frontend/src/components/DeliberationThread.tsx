@@ -5,18 +5,18 @@ import type { DeliberationTurn, FeedbackItem } from "../domain/deliberation";
 import { roleLabels } from "../utils";
 
 const kindLabels: Record<DeliberationTurn["kind"], string> = {
-  evidence: "根拠共有",
-  proposal: "提案",
-  review: "専門レビュー",
-  challenge: "反証",
-  response: "回答・修正",
-  synthesis: "統合",
-  human: "追加指示",
+  evidence: "Evidence",
+  proposal: "Proposal",
+  review: "Expert reviews",
+  challenge: "Challenge",
+  response: "Response and revision",
+  synthesis: "Synthesis",
+  human: "Additional instructions",
 };
 
 /** 内部role IDを宛先として読める短い表示名へ変換する */
 function recipientLabel(value: string): string {
-  if (value === "human") return "あなた";
+  if (value === "human") return "You";
   return roleLabels[value] || value;
 }
 
@@ -63,12 +63,12 @@ export function DeliberationThread({
   }
 
   return (
-    <section className="deliberation-thread" aria-label="エージェントの議論">
+    <section className="deliberation-thread" aria-label="Agent discussion">
       {[...cycles.entries()].map(([cycle, items]) => (
         <section className="conversation-cycle" key={cycle}>
           <header className="conversation-cycle-header">
             <MessageSquareReply size={15} />
-            <span>議論 {cycle}</span>
+            <span>Discussion {cycle}</span>
           </header>
           {items.map((turn) => {
             const parentIds = turn.reply_to_ids || [];
@@ -89,6 +89,7 @@ export function DeliberationThread({
                 {!!parents.length && (
                   <div className="conversation-reply">
                     <CornerDownRight size={13} />
+                    In reply to{" "}
                     {parents.map((parent, index) => (
                       <span key={parent.id}>
                         {index > 0 && " / "}
@@ -97,7 +98,6 @@ export function DeliberationThread({
                         </a>
                       </span>
                     ))}
-                    への返信
                   </div>
                 )}
                 <p>{turn.content}</p>
@@ -105,7 +105,7 @@ export function DeliberationThread({
                   {!!turn.recipients.length && (
                     <span className="conversation-recipients">
                       <ArrowRight size={12} />
-                      {turn.recipients.map(recipientLabel).join("・")}
+                      {turn.recipients.map(recipientLabel).join(", ")}
                     </span>
                   )}
                   {turn.research_request_ids?.map((id) => (

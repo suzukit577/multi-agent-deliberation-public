@@ -24,19 +24,19 @@ class CliContractTest(unittest.TestCase):
         """公開用例題が8件揃い、創作表記と意思決定に必要な構造を維持する"""
         examples = load_examples()
         required_sections = (
-            "今回決めたいこと",
-            "状況",
-            "候補",
-            "条件",
-            "判断のポイント",
-            "検討で整理したいこと",
+            "Decision",
+            "Background",
+            "Options",
+            "Constraints",
+            "Criteria",
+            "Requested output",
         )
 
         self.assertEqual(len(examples), 8)
         for example_id, (label, text) in examples.items():
             with self.subTest(example_id=example_id):
                 self.assertTrue(label)
-                self.assertIn("デモ用の架空設定", text)
+                self.assertIn("All organizations and figures in this example are fictional.", text)
                 self.assertNotIn("XXX", text)
                 self.assertLessEqual(len(text), settings.max_question_length)
                 for section in required_sections:
