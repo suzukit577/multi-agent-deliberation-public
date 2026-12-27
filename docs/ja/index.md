@@ -17,6 +17,7 @@
 | [SQL コーディング規約](SQL_STYLE.md) | [SQLite conventions](../SQL_STYLE.md) |
 | [セッションの保存と復旧](DATA_ENGINEERING_PRACTICE.md) | [Storage and recovery](../DATA_ENGINEERING_PRACTICE.md) |
 | [評価基準](evaluation/README.md) | [Evaluation rubric](../../evaluation/README.md) |
+| [実測結果と限界](reports/fixed-information-v1.md) | [Run results and limitations](../reports/fixed-information-v1.md) |
 | [基準比較の手順](evaluation/baseline-protocol.md) | [Baseline protocol](../../evaluation/baseline-protocol.md) |
 | [引き継ぎと研究計画](PROJECT_HANDOFF.md) | [Project handoff](../PROJECT_HANDOFF.md) |
 | [検証レポート](reports/README.md) | [Verification reports](../reports/README.md) |

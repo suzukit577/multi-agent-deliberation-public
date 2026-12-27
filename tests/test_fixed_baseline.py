@@ -8,14 +8,17 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 import httpx
+import httpx2
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_openai import ChatOpenAI
+from openai import RateLimitError
 from pydantic import SecretStr
 
 from evaluation.fixed_inputs import MODEL, PANEL, SINGLE, fixed_text, load_cases, schedule
 from evaluation.fixed_provider import CALLS, TOKENS, MeasuredModel, Meter, StopRun
 from evaluation.fixed_workflow import Option, SingleOutput, initial, inspect_record
-from evaluation.run_baseline import execute
+from evaluation.run_baseline import ROOT, execute, manifest, revision
+from evaluation.summarize_baseline import summarize
 
 
 class FixtureProvider:
@@ -82,6 +85,23 @@ class FixtureProvider:
 class ComparisonTest(TestCase):
     """同一条件と停止判定に関する回帰を検出する"""
 
+    def test_revision_requires_a_clean_checkout_and_system_git(self):
+        """変更があれば版を採用せず、固定の引数と実行先でだけ版を確認する"""
+        with (
+            patch("evaluation.run_baseline.shutil.which", return_value="git") as which,
+            patch("evaluation.run_baseline.subprocess.check_output") as command,
+        ):
+            with self.assertRaises(ValueError):
+                revision()
+            command.assert_not_called()
+            which.return_value = "/usr/bin/git"
+            command.side_effect = [b"?? changed", b"", b"revision-id\n"]
+            with self.assertRaises(ValueError):
+                revision()
+            command.assert_called_once_with(["/usr/bin/git", "status", "--porcelain"], cwd=ROOT, shell=False)
+            self.assertEqual(revision(), "revision-id")
+            command.assert_called_with(["/usr/bin/git", "rev-parse", "HEAD"], cwd=ROOT, shell=False)
+
     def test_schedule_and_both_workflows(self):
         """すべての生成に同じ全文を渡し、回数と履歴を方式別に記録する"""
         cases = load_cases()
@@ -115,6 +135,27 @@ class ComparisonTest(TestCase):
             for message in fixture.sent:
                 self.assertTrue(message.endswith(fixed_text(case)))
 
+    def test_all_planned_trials_produce_distinct_review_packets_offline(self):
+        """3事例の全反復を混ぜず、方式や使用量を伏せた採点資料と集計へ対応付ける"""
+        cases = load_cases()
+        with patch("evaluation.run_baseline.revision", return_value="a" * 40):
+            plan = manifest(cases)
+        with TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "review").mkdir()
+            (root / "audit").mkdir()
+            rows = []
+            for (case, _, _), trial in zip(schedule(cases), plan["trials"], strict=True):
+                with patch("evaluation.fixed_provider.ChatOpenAI", return_value=FixtureProvider(case)):
+                    rows.append(execute(case, trial, root))
+                packet = json.loads((root / trial["packet"]).read_text())
+                self.assertEqual(packet["artifact_id"], trial["artifact_id"])
+                self.assertEqual(packet["input"], case["original"])
+                self.assertTrue({"method", "model", "calls", "estimated_usd"}.isdisjoint(packet))
+            result = summarize(plan, rows)
+            self.assertEqual(result["counts"], {SINGLE: {"complete": 9}, PANEL: {"complete": 9}})
+            self.assertCountEqual(plan["review_order"], [row["artifact_id"] for row in rows])
+
     def test_limits_unknown_usage_and_incomplete(self):
         """上限に収まらない並列要求と使用量不明後の追加要求を禁止する"""
         meter = Meter("case")
@@ -137,6 +178,26 @@ class ComparisonTest(TestCase):
         with self.assertRaises(StopRun):
             meter.invoke(chain, [], {}, 100, SingleOutput)
         chain.invoke.assert_called_once()
+
+    def test_rate_limit_does_not_imply_insufficient_quota(self):
+        """明示的な残高不足と通常の利用制限を区別し、どちらも次の生成を止める"""
+        response = httpx2.Response(429, request=httpx2.Request("POST", "https://example.invalid"))
+        for code, flag in (
+            ("insufficient_quota", "insufficient_quota"),
+            ("rate_limit_exceeded", "rate_limited"),
+            (None, "rate_limited"),
+        ):
+            with self.subTest(code=code):
+                meter = Meter("fixture")
+                chain = Mock()
+                chain.invoke.side_effect = RateLimitError("sensitive message", response=response, body={"code": code})
+                with self.assertRaises(RateLimitError):
+                    meter.invoke(chain, [], {}, 100, SingleOutput)
+                with self.assertRaises(StopRun):
+                    meter.invoke(chain, [], {}, 100, SingleOutput)
+                self.assertEqual(meter.flags, {"usage_unknown", "provider_failure", flag})
+                self.assertNotIn("sensitive message", str(meter.calls))
+                chain.invoke.assert_called_once()
 
     def test_sdk_retains_tokens_for_invalid_json_with_the_same_strict_schema(self):
         """自動パース時の送信形式を保ち、途中で切れた応答の使用量も記録する"""

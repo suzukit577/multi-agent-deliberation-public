@@ -2,8 +2,10 @@
 
 import argparse
 import json
+import os
 import random
-import subprocess
+import shutil
+import subprocess  # nosec B404 版と変更の有無の確認だけに使う
 from datetime import UTC, datetime
 from pathlib import Path
 from time import monotonic
@@ -25,9 +27,14 @@ def save(path: Path, payload: dict) -> None:
 
 def revision() -> str:
     """試行間でコードを混ぜないよう、未記録の変更があるときは実行しない"""
-    if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
+    # 作業ディレクトリ内の同名ファイルや利用者の入力を実行しない
+    git = shutil.which("git", path=os.defpath)
+    if not git or not Path(git).is_absolute():
+        raise ValueError("Git is required on the system search path")
+    if subprocess.check_output([git, "status", "--porcelain"], cwd=ROOT, shell=False):  # nosec B603 固定引数のみ
         raise ValueError("A clean checkout is required")
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    sha = subprocess.check_output([git, "rev-parse", "HEAD"], cwd=ROOT, shell=False)  # nosec B603 固定引数のみ
+    return sha.decode("ascii").strip()
 
 
 def manifest(cases: list[dict]) -> dict:

@@ -21,6 +21,8 @@ Start with a question, the available evidence and your constraints. A facilitato
 
 The [sample Markdown record](docs/examples/decision-record-example.md) uses a different fictional case about market entry. Both examples illustrate the format. Whether a group of agents improves decision quality over one agent remains an open research question. A person with the relevant authority must verify facts, figures, permissions and legal or data handling requirements before acting.
 
+In a [live comparison with the same fictional documents](docs/reports/fixed-information-v1.md), a single generation finished a record in 57.4 seconds. Standard deliberation passed the 200,000-token limit before it produced one. The next trial stopped on an API error. The incomplete comparison tells us where the workflow ran out of budget. It cannot tell us which recommendation was better.
+
 ## Run the scripted demo locally
 
 With Node.js 22.22.2 and npm, run these commands from the repository root. No Python environment or API key is needed.
