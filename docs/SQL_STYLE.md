@@ -1,71 +1,73 @@
-# SQLコーディング規約
+# SQLite conventions
 
-## 目的
+[日本語](ja/SQL_STYLE.md) · [Documentation](README.md)
 
-Python標準`sqlite3`とLangGraph SQLite checkpointerを安全に使い、SQLの構造、実行時の値、session snapshot、日時、transaction、機密区分をreviewできる状態に保つ。この文書をMulti-Agent Deliberationのproject-local SQL profileとする。
+## Purpose
 
-## 適用範囲
+This guide defines the SQL conventions for Multi-Agent Deliberation. It covers safe use of Python’s standard `sqlite3` module and the LangGraph SQLite checkpointer. A reviewer should be able to inspect SQL structure, runtime values, snapshots, timestamps, transactions and sensitivity.
 
-- `backend/session_store.py`のsession snapshot用SQLite。
-- `langgraph-checkpoint-sqlite`が管理するcheckpoint。
-- SQLiteの挙動と保存境界を確認するtest。
+## Scope
 
-アプリケーションが管理する`discussion_sessions`と、外部ライブラリが管理するチェックポイントのスキーマを区別する。アプリケーションからLangGraphの内部テーブルを直接更新しない。
+- The SQLite session snapshots in `backend/session_store.py`
+- Checkpoints managed by `langgraph-checkpoint-sqlite`
+- Tests for SQLite behavior and persistence boundaries
+
+The application owns `discussion_sessions`. LangGraph owns the checkpoint schema. Application code must never update LangGraph’s internal tables directly.
 
 ## Parameter binding
 
-実行時に決まる値はSQL文字列へ補間せず、`?`placeholderとparameter sequenceを使う。
+Pass runtime values as a sequence for `?` placeholders.
 
 ```python
 query_delete_session = "DELETE FROM discussion_sessions WHERE id = ?;"
 connection.execute(query_delete_session, (session_id,))
 ```
 
-- f-string、`str.format()`、文字列結合、`%`演算で値をSQLへ埋め込まない。
-- Table名、column名、sort direction、operatorはplaceholderへbindできない。固定SQLを選ぶか、code内のallowlistから写像する。
-- 複数行または再利用するSQLは、役割が分かる`query_<動作>_<対象>`へ格納する。
-- 固定した短い`PRAGMA`とtransaction制御文は直接実行できるが、実行時dataを含めない。
-- SQL全文やparameterをlogへ出さない。Session IDだけでも他の情報と結合できる場合は必要最小限にする。
+- Do not interpolate values using f-strings, `str.format()`, concatenation or `%`.
+- Placeholders cannot bind table or column names, sort directions or operators. Choose fixed SQL or map through an allowlist in code.
+- Store multiline or reusable statements under descriptive names such as `query_<action>_<target>`.
+- Short fixed `PRAGMA` and transaction statements may run directly if they contain no runtime data.
+- Keep full SQL and parameters out of logs. Minimize even session IDs when they can be linked to other information.
 
-`tests/test_sql_policy.py`は、`execute()`、`executemany()`、`executescript()`へf-string、連結、format call等で作ったSQLを渡す変更と、parameterのない`?`placeholderを検出する。Identifier、row grain、transactionの意味はreviewでも確認する。
+`tests/test_sql_policy.py` flags SQL constructed with f-strings, concatenation, formatting calls or similar expressions passed to `execute()`, `executemany()` or `executescript()`. It also detects `?` without parameters. Review identifiers, row granularity and transaction semantics manually.
 
-## Schemaと保存単位
+## Schema and row granularity
 
-`discussion_sessions`の一行は一つのdiscussion session snapshotを表し、`id`をprimary keyとする。`payload`は表示と再開判断に必要なJSON snapshotであり、eventごとの正規化tableではない。
+One row of `discussion_sessions` holds one discussion snapshot, keyed by `id`. The JSON `payload` supports display and decisions about resuming. Events are not normalized into individual rows.
 
-- `updated_at`はUTCのtimezone-aware `datetime`をISO 8601文字列として保存する。
-- `payload`内の`schema_version`を検査し、未知versionを推測して復元しない。
-- 実行途中のsessionはserver再起動後に自動再開せず、保存内容を残したまま失敗状態へ移す。
-- Schema変更では既存snapshotの扱い、migrationまたは明示的な破棄条件、restart testを同時に定める。
-- `SELECT *`を新規SQLへ追加せず、復元contractに必要なcolumnを明示する。
+- Store `updated_at` as an ISO 8601 string from a timezone-aware UTC `datetime`.
+- Check `schema_version` inside `payload`. Do not guess how to restore an unknown version.
+- After a server restart, retain saved content and mark interrupted sessions as failed without resuming them automatically.
+- When changing the schema, specify how to treat existing snapshots, define a migration or explicit discard conditions and add restart tests.
+- List the columns the restore contract needs. Do not introduce `SELECT *`.
 
-## Transaction、connection、concurrency
+## Transactions, connections and concurrency
 
-- Saveとdeleteはapplication invariantに対応する短いtransactionとする。
-- Transaction中にOpenAI API、Web検索、長時間処理を行わない。
-- Shared connectionは`RLock`の境界内で使用する。Lockの外へcursorや未確定transactionを持ち出さない。
-- Session storeとLangGraph checkpointerは別connectionを使うため、WALと30秒timeoutを前提とする。複数processまたはmulti-userへ拡張するときはSQLite前提を再評価する。
-- Close後に新しいI/Oを開始しない。Error時に一部だけ更新された状態を成功として返さない。
+- Keep save and delete transactions short and align them with application invariants.
+- Keep OpenAI calls, web searches and lengthy operations outside transactions.
+- Use shared connections inside an `RLock`. Keep cursors and pending transactions inside the lock.
+- The session store and LangGraph checkpointer use separate connections with WAL and a 30-second timeout. Reassess SQLite assumptions before moving to multiple processes or users.
+- Do not start new I/O after close. Never report a partial update as successful after an error.
 
-## SecurityとGit境界
+## Security and Git
 
-SQLiteには質問、背景、prompt、agent output、人間の指示、checkpointが含まれる。Database fileと`-wal`／`-shm`には入力と同じ機密区分、保持期間、共有範囲を適用する。
+SQLite stores questions, background, prompts, agent outputs, human instructions and checkpoints. Apply the same sensitivity, retention and sharing rules to the database, `-wal` and `-shm` files as to the input.
 
-- 保存先はserver側の`APP_DB_PATH`だけで決め、browser inputからpathを受け取らない。
-- POSIXではdatabase fileを`0600`へ制限する。
-- `.data/`をGit管理へ追加しない。
-- API key、Authorization header、未加工provider objectを保存しない。
+- Only the server-side `APP_DB_PATH` sets the path. Never accept a browser-supplied path.
+- Restrict the database to `0600` on POSIX.
+- Keep `.data/` out of Git.
+- Do not store API keys, Authorization headers or raw provider objects.
 
 ## Review checklist
 
-1. SQLと実行時の値が分離されているか。
-2. Session snapshotとLangGraph checkpointのownershipが分かれているか。
-3. Transactionとlockが同じapplication invariantを保護するか。
-4. 日時とschema versionを復元時に検証するか。
-5. SQLite、trace、logから入力やpromptを公開しないか。
-6. Restart、破損row、unknown version、concurrent accessをtestしているか。
+1. Are SQL statements separate from runtime values?
+2. Do different components own session snapshots and LangGraph checkpoints?
+3. Do transactions and locks protect the same invariant?
+4. Does restoration validate timestamps and schema versions?
+5. Could SQLite, traces or logs expose inputs or prompts?
+6. Do tests cover restart, corrupt rows, unknown versions and concurrent access?
 
-## 参考仕様
+## References
 
 - [Python `sqlite3`](https://docs.python.org/3/library/sqlite3.html)
 - [Python Database API Specification v2.0](https://peps.python.org/pep-0249/)

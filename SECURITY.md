@@ -1,13 +1,15 @@
-# セキュリティポリシー
+# Security policy
 
-## 脆弱性の報告
+[日本語](docs/ja/SECURITY_POLICY.md) · [Documentation](docs/README.md)
 
-GitHubの**Security**タブに**Report a vulnerability**が表示される場合は、そのprivate reporting flowを使用してください。表示されない場合は、詳細を書かずにprivateな連絡手段を求めるIssueだけを作成してください。公開Issueには、脆弱性の詳細、実行可能なexploit、API key、非公開prompt、個人情報、機密入力、取得したtraceを記載しないでください。
+## Reporting a vulnerability
 
-報告には、影響するrevision、影響範囲、架空データによる最小再現手順、提案する緩和策を含めてください。内容を確認し、再現と修正が可能になった段階で公開方法を調整します。
+If the **Security** tab on GitHub offers **Report a vulnerability**, use that private reporting form. Otherwise, open an issue asking only for a private contact channel. Never include vulnerability details, working exploits, API keys, private prompts, personal information, confidential inputs or captured traces in a public issue.
 
-## 対象範囲
+In the private report, include the affected revision, scope of impact, minimal steps to reproduce with fictional data and a proposed mitigation. After reviewing the report, we will coordinate disclosure once we can reproduce and fix the problem.
 
-Security修正は現在の`main` branchを対象とします。このrepositoryはlocalhost上の単一利用者を前提としています。静的デモは架空の固定データだけを含み、FastAPI applicationを公開しません。
+## Scope
 
-Trust model、実装済み対策、既知risk、監査command、共有環境へ移す前の要件は[セキュリティ設計](docs/SECURITY.md)に記載しています。
+Security fixes target the current `main` branch. The application assumes a single user on localhost. The static demo contains only fixed fictional data and does not expose the FastAPI application.
+
+See the [security guide](docs/SECURITY.md) for the trust model, controls in place, known risks, audit commands and requirements for shared deployment.

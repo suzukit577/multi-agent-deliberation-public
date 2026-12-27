@@ -122,7 +122,7 @@ class DiscussionWorker:
             session.active_role = None
             session.active_prompt = {}
             session.active_output = ""
-        # messageとstateはGET snapshotが正本であり、SSEには再取得の契機だけを残す
+        # 完了イベントでは役割とラウンドだけを通知し、メッセージと状態は GET で再取得する
         session.publish("agent.completed", {"role": prepared.role, "round": prepared.round_number})
 
     @staticmethod

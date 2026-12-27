@@ -64,7 +64,7 @@ def append_turn(
         "evidence_ids": [value for value in clean_items(list(evidence_ids), 8, 32) if value in known_evidence],
         "content": body,
     }
-    # 構造化stateが正本なので、表示用turnだけを上限からあふれた順に破棄できる
+    # 熟議の構造化データはそのままに、表示用の発言だけを直近の _MAX_TURNS 件まで残す
     return (current + [turn])[-_MAX_TURNS:]
 
 

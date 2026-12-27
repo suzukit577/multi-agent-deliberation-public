@@ -54,7 +54,7 @@ def _reference_integrity(
     evidence: list[dict],
     research: list[dict],
 ) -> dict[str, Any]:
-    """Feedback・論点・Evidence参照が正本に存在する割合を測る"""
+    """発言が参照する ID のうち、対応するフィードバック、調査依頼、論点、根拠の一覧にある割合を測る"""
     valid = {
         "feedback_ids": {str(item.get("id")) for item in feedback},
         "research_request_ids": {str(item.get("id")) for item in research},

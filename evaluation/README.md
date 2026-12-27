@@ -1,49 +1,51 @@
 # Evaluation
 
-生成物の評価を、機械的な整合性と人が判断する意味品質へ分ける。
+[日本語](../docs/ja/evaluation/README.md) · [Documentation](../docs/README.md)
 
-## 構造品質
+Assess mechanical consistency and the substance of generated artifacts separately.
 
-`trace_quality.py`は保存済みtraceに対して、返信先、Feedback、論点、Evidenceの参照整合性とDecision Recordの必須fieldを検査する。追加のLLM呼び出しは行わない。
+## Structural quality
+
+`trace_quality.py` checks reply targets and references to feedback, issues and evidence in a saved trace, along with required fields in the Decision Record. It makes no further model calls.
 
 ```bash
 uv run --locked python -m evaluation.trace_quality trace.json
 ```
 
-## 意味品質
+## Semantic quality
 
-`semantic_rubric.py`は、人が採点したscorecardを検証・集計する。推奨の正しさを自動判定せず、次の8軸を1〜5点で比較する。
+`semantic_rubric.py` validates and aggregates scorecards completed by people. It cannot determine whether a recommendation is correct. Compare eight dimensions on a 1–5 scale.
 
-| 評価軸 | 見る内容 |
+| Dimension | What to look for |
 | :--- | :--- |
-| `framing_clarity` | 何を決めるか、範囲、成功状態が明確か |
-| `issue_mece` | 重要論点の抜けと重複が抑えられているか |
-| `evidence_quality` | 主張と根拠が対応し、不足が明示されているか |
-| `option_distinctness` | 選択肢が実質的に異なり、同じ基準で比較されているか |
-| `counterargument_strength` | 強い反論、失敗条件、反対意見を扱っているか |
-| `recommendation_traceability` | 推奨が基準、Evidence、異論から追跡できるか |
-| `actionability` | 担当、時期、停止・再判断条件が実行可能か |
-| `uncertainty_calibration` | 未確認事項とリスクを断定せず残しているか |
+| `framing_clarity` | Are the decision, scope and desired outcome clear? |
+| `issue_mece` | Are there material omissions or overlapping issues? |
+| `evidence_quality` | Does the evidence support the claims? Are gaps explicit? |
+| `option_distinctness` | Are the options materially different and compared on the same criteria? |
+| `counterargument_strength` | Does the record address strong objections, failure conditions and dissent? |
+| `recommendation_traceability` | Can the reader trace the recommendation back to criteria, evidence and objections? |
+| `actionability` | Are responsibilities, timing and conditions for stopping or reconsidering workable? |
+| `uncertainty_calibration` | Does the record acknowledge uncertainty and risk without overstating confidence? |
 
-採点対象は[`cases.json`](cases.json)から選び、[`semantic-scorecard.schema.json`](semantic-scorecard.schema.json)に従う。各点数には、出力中の具体的な記載を`notes`へ残す。同じtraceを2人以上が独立採点すると、promptやmodel変更前後の比較で主観の偏りを抑えやすい。
+Select a case from [`cases.json`](cases.json) and use [`semantic-scorecard.schema.json`](semantic-scorecard.schema.json). For each score, cite a specific passage in `notes`. Having at least two people score the same trace independently can reduce subjective bias in comparisons before and after prompt or model changes.
 
 ```bash
 uv run --locked python -m evaluation.semantic_rubric scorecard-a.json scorecard-b.json
 ```
 
-実OpenAI APIによるtrace生成は費用と外部送信を伴うため、CIには含めない。比較時はmodel ID、profile、reasoning effort、検索設定、実行日を固定して記録する。
+Generating traces through the live OpenAI API costs money and sends data externally. CI excludes these runs. Fix and record the model ID, profile, reasoning effort, search settings and run date for each comparison.
 
-## 比較研究の設計方針
+## Comparative study design
 
-以下は今後の比較方針であり、比較実行済みの結果や追加済みの実行モードではない。調査、反証、人間の介入が [中心の問い](../specs/PROJECT_SPEC.md#研究の問いと説明順) に寄与する条件を調べる。
+The study will examine when research, challenge and human intervention help answer the [research question](../specs/PROJECT_SPEC.md#research-question-and-sequence). This section describes planned comparisons. No comparative results or new run mode are available yet.
 
-D1の具体的な条件は[固定情報による基準比較 v1](baseline-protocol.md)、原入力のhashと共通の架空資料は[固定資料](baseline-materials.json)に定める。3ケース、2方式、各3反復の比較を設計済みだが、共通資料を投入する実行経路、実API評価、人手採点は未完了である。初回は共通の資源上限下で構成全体を比べ、実消費量を等しくした分業の効果とは区別する。
+The [fixed-information baseline protocol v1](baseline-protocol.md) defines D1 conditions. The [materials](baseline-materials.json) contain the original input hashes and shared fictional documents. The design covers three cases, two approaches and three repetitions per pairing. The shared input path, live evaluation and human scoring remain unfinished. The initial study compares whole configurations under common resource ceilings. Actual consumption can differ, so this cannot isolate the effect of dividing work at equal cost.
 
-1. 既存の架空ケースから評価対象を固定し、入力、判断基準、要求する出力項目、モデル条件、反復数、停止条件、予算を事前に記録する。ケースを見て変更した条件と、後続の確認用ケースを区別する。
-2. まず同じ情報を使う単独方式と現行構成を比較する。双方へ固定した出典一式を渡せる評価経路を先に設計し、検索結果の違いと分業の効果を混同しない。この基準比較の実装と実行は未完了である。
-3. 構造品質と意味品質を別々に採点する。参照IDが整合していても、そのEvidenceが主張を支持するか、異論への回答が妥当かは人が確認する。回答の長さ、発言数、役割数だけを改善の根拠にしない。
-4. 意味品質は既存8軸を使い、可能な範囲で方式名を伏せ、同じ評価者が同じ基準で採点する。点数には具体的な記載を対応付け、評価者間の不一致と失敗・不完全runも残す。
-5. 比較時は総token、外部呼び出し数、処理時間、人の確認負担を併記する。同程度の予算での比較と、現行profileごとの品質・費用の比較を区別し、予算差がある結果を構成だけの効果としない。
-6. 基準比較の後に、反証の有無、人間の追加条件、Web検索による情報追加を一つずつ検討する。人間の介入比較では、追加する条件とタイミングも固定する。既存workflowを変更する比較は実装前に仕様化する。
+1. Select existing fictional cases and record inputs, criteria, requested output fields, model conditions, repetitions, stopping rules and budget in advance. Distinguish conditions tuned after seeing cases from later holdout cases.
+2. First compare one agent with the current workflow using the same information. Design a path that supplies the same fixed sources to both approaches, so search variation cannot be confused with the effect of dividing work. Implementation and execution of this baseline remain incomplete.
+3. Score structure and substance separately. Even if IDs match, people must verify whether evidence supports a claim and whether a reply addresses an objection. Longer answers, more turns or more roles alone do not establish improvement.
+4. Use the eight existing dimensions. Mask approach names where feasible and have the same reviewers apply the same standards. Cite concrete passages for scores. Retain disagreements, failures and incomplete runs.
+5. Report total tokens, external calls, processing time and human review effort. Separate comparisons at similar budgets from quality and cost comparisons across current profiles. Budget differences prevent attributing the entire effect to architecture.
+6. After the baseline, vary challenge, extra human constraints and additional web information one at a time. Fix both the content and timing of human interventions. Specify any workflow changes before implementation.
 
-出力の品質差が判定できない場合や費用増に見合う改善がない場合も結果として残す。推奨の実行後に生じる業務成果や、重要な意思決定の正しさまではこの固定ケース評価で保証しない。実APIの実行、採点、結果公開は未実施の作業として [引き継ぎ](../docs/PROJECT_HANDOFF.md#研究の作業順と完了条件) で管理する。
+Report inconclusive differences and improvements too small to justify additional cost. These fixed cases cannot establish real business outcomes after adoption or the correctness of consequential decisions. The [handoff](../docs/PROJECT_HANDOFF.md#research-sequence-and-completion-criteria) tracks outstanding live runs, scoring and publication.

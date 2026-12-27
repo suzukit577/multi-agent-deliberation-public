@@ -1,26 +1,28 @@
-# セッションの保存・再起動・復旧
+# Session storage, restart and recovery
 
-## 保存するものと所有者
+[日本語](ja/DATA_ENGINEERING_PRACTICE.md) · [Documentation](README.md)
 
-画面表示用のスナップショットは `backend/session_store.py` の `SessionStore` が保存する。処理の再開に使うチェックポイントは LangGraph の SQLite checkpointer が管理する。詳細な状態遷移は [仕様入口](../specs/README.md)、DB と日時は [SQL 規約](SQL_STYLE.md)、起動・保存先は [開発手順](DEVELOPMENT.md)を参照する。
+## What the application saves
 
-snapshot の1行は session ID ごとの最新状態である。JSON に schema version、入力、状態、message、介入履歴、次 node、sequence、作成・更新日時を保存し、同じ ID は upsert する。lock、event、生成途中の token 差分は永続化しない。snapshot と checkpoint は別 connection で保存され、両者を一つの transaction として扱わない。
+`SessionStore` in `backend/session_store.py` saves snapshots for display. The LangGraph SQLite checkpointer manages checkpoints for resuming execution. See the [specifications](../specs/README.md) for state transitions, the [SQL guide](SQL_STYLE.md) for storage and timestamps, and the [development guide](DEVELOPMENT.md) for startup and file locations.
 
-入力や prompt を含むため DB は入力と同じ機密区分で扱う。[セキュリティ](SECURITY.md)の loopback・権限・外部送信境界を維持し、破損調査でも payload を公開ログへ貼らない。
+Each snapshot row holds the latest state for one session ID. The JSON contains the schema version, input, state, messages, intervention history, next node, sequence and creation and update times. Saving the same ID performs an upsert. Locks, events and partial token deltas are transient. Snapshots and checkpoints use separate connections and do not share a transaction.
 
-## 再保存と復元の条件
+The database contains input and prompts. Give it the same sensitivity classification as the input. Follow the [security guide](SECURITY.md) for loopback access, permissions and external transfers. Never paste payloads into public logs, even when investigating corruption.
 
-- 同じ session を再保存しても行数は増えず、最新の snapshot を読み戻す。更新順序の競合解決や履歴版管理を提供する契約ではない。
-- JSON 化に失敗した保存は DB の更新前に停止し、保存済み状態を保持する。再試行できることと未保存状態が残ることを区別する。
-- 確認待ち・終了状態は復元する。実行途中の状態は再起動時に `failed` として保存し、自動でモデルを再呼出ししない。
-- 壊れた JSON・未知 schema 等は該当行を保全して読み飛ばし、ほかの session の復元を続ける。画面にないことを削除済みと解釈しない。
+## Saving again and restoring
 
-## 復旧と検証
+- Saving a session again leaves the row count unchanged. Reads return the latest snapshot. The contract provides neither write-order conflict resolution nor version history.
+- JSON serialization errors stop the save before the database update, preserving the saved state. A retry is possible, but unsaved changes may be lost.
+- Restore waiting and terminal sessions. On restart, save interrupted runs as `failed` without calling the model again.
+- Preserve and skip rows with malformed JSON, unknown schemas or similar problems. Continue restoring other sessions. A row absent from the interface may still exist.
 
-1. 対象 session ID と状態を確認する。snapshot と checkpoint の対応を調べるまで、どちらか片方だけを削除・編集しない。
-2. 書込みを停止して DB を保全する。WAL を含め整合した SQLite backup を取得し、原本上で障害実験をしない。
-3. コピーで schema・JSON・checkpoint の読取りを確認する。未知版の自動変換や部分 snapshot からの強制再開は行わない。
-4. 正常な確認待ち session の復元と、失敗した session の表示を確認する。再実行は別のモデル呼出しになり得るため、既存の結果と費用を確認する。
+## Recovery and verification
+
+1. Check the affected session ID and state. Before editing or deleting either the snapshot or the checkpoint alone, establish how the two correspond.
+2. Stop writes and preserve the database. Take a consistent SQLite backup including the WAL. Do not test failures on the original.
+3. Check that the schema, JSON and checkpoints are readable on a copy. Do not convert unknown versions automatically or force a resume from a partial snapshot.
+4. Verify that valid waiting sessions return and failed sessions appear. Check existing results and costs before rerunning, since a new model call may follow.
 
 ```sh
 uv run --locked python -m unittest tests.test_session_store -v
@@ -30,6 +32,6 @@ uv run --locked pyright
 uv run --locked python -m unittest discover -v
 ```
 
-一時 DB で同一 ID の更新、保存前の例外、破損行の分離、再起動時の状態変換、checkpoint の再接続を検証する。電源断や複数利用者の同時更新、実 API による再開は対象外である。
+Tests use a temporary database to check updates to one ID, exceptions before saving, isolation of corrupt rows, state transitions on restart and checkpoint reconnection. They omit power loss, concurrent updates by multiple users and resumption with a live API.
 
-理解確認では「表示用 snapshot と checkpoint の違い」「画面に復元されない行の扱い」「実行途中を自動再開しない条件」を説明する。本人の回答を得るまでは理解確認済みと記録しない。
+For a comprehension check, ask the participant to explain how display snapshots differ from checkpoints, what happens to rows missing from the restored interface and when execution cannot resume automatically. Wait for their answer before recording that they understand.

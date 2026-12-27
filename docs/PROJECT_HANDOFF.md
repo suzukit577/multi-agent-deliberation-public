@@ -1,140 +1,137 @@
-# Project Handoff
+# Project handoff
+
+[日本語](ja/PROJECT_HANDOFF.md) · [Documentation](README.md)
 
 ## Project
 
-- App name: `Multi-Agent Deliberation`
-- Repository / Python project / virtual environment prompt: `multi-agent-deliberation`
-- Type: OpenAI APIとマルチエージェント構成を試す個人開発のWebアプリ
-- Purpose: 調査、比較、反証、人間の確認を分担し、意思決定記録まで作る構成を検証する
-- Runtime: OpenAI Responses API only
-- Web search: 既定有効
+| Item | Description |
+| --- | --- |
+| Application | `Multi-Agent Deliberation` |
+| Repository, Python project and virtual environment prompt | `multi-agent-deliberation` |
+| Type | Personal web application exploring the OpenAI API and multi-agent workflows |
+| Purpose | Test a division of research, comparison, challenge and human review that produces a decision record |
+| Runtime | OpenAI Responses API only |
+| Web search | Enabled by default |
 
-## Source of Truth
+## Specifications and implementation references
 
-1. [Project Specification](../specs/PROJECT_SPEC.md)
-2. [Workflow Specification](../specs/WORKFLOW_SPEC.md)
-3. [Acceptance Criteria](../specs/ACCEPTANCE_CRITERIA.md)
+1. [Project specification](../specs/PROJECT_SPEC.md)
+2. [Workflow specification](../specs/WORKFLOW_SPEC.md)
+3. [Acceptance criteria](../specs/ACCEPTANCE_CRITERIA.md)
 4. [Architecture](ARCHITECTURE.md)
-5. implementation and tests
+5. Implementation and tests
 
-仕様と実装が競合する場合は、仕様変更を明示してからコードとテストを更新する。
+If a specification and the implementation disagree, make the specification change explicit before updating code and tests.
 
-## Current Implementation
+## Current implementation
 
-- React / TypeScript UIとFastAPI APIを分離
-- LangGraphで2つのHuman Checkpointを実装
-- Facilitator、Researcher、Strategist、Review Panel、Challenger、Decision Editorへ責務を再編
-- 発言ID・複数返信先・Feedback／論点／Evidence参照を持つboundedな議論スレッド
-- 重要度と修正要否付きFeedback Item、Feedback ID単位のStrategist直接回答、未回答監査
-- 登録済み専門視点からboundedなReview Panelを動的選定
-- Hosted Web SearchのURL citationをEvidenceへ変換
-- 調査要求を安定IDで管理し、Feedback・論点・Evidenceとの関係と確認状態を表示するResearch Backlog
-- 対象論点を選べるHuman追加指示、Human Turn、介入履歴、budget上限
-- 追加指示を上書きせず履歴化し、最新指示を最優先として全agentへ反映
-- 判断基準とIDにひも付く論点台帳、論点別の提案修正・解消判定
-- 判断基準別の網羅状況と、論点間の重複・明瞭性を確認する論点設計監査
-- 標準2〜3回、詳細3〜4回の範囲で重大論点または論点設計の要確認に応じた再設計
-- Decision Record、Markdown、JSON trace
-- SSE通知とREST snapshotによる再接続
-- `/api/v1`でversioningしたREST resource、型付きstate read model、intervention監査履歴
-- FastAPI lifespanがworker poolとSQLiteを含むDiscussion Managerの生成・終了を所有
-- OpenAIモデル候補と任意model ID
-- 候補外の既定model IDを任意モデル欄へ復元し、モデル非対応の推論強度をrun開始時に全agent共通値へ補正
-- 公開用に完全創作した8件の架空シナリオ
-- UI上の役割名と操作文言を、業務利用者向けの自然な日本語へ統一
-- ライブ画面をagentの議論と判断コンソールの2ペインへ整理し、Human Checkpointと状態案内を優先表示
-- 生成中の本文を主領域へ逐次表示し、出力上限到達と構造化fallbackを監査ログ・メトリクスで識別
-- 専門レビューごとの`ok`／`fallback`／`incomplete`を保持し、取得失敗を「指摘なし」と区別
-- Review Panelのcallback context、視点別stream、cycle単位の集約メトリクス
-- Decision Recordへ未解決論点ID、未完了調査ID、検索warning、未取得レビュー視点IDを件数上限と独立して保存
-- Evidence上限時に参照中の根拠を保護し、保存不能な新規Evidenceをwarningへ記録
-- OpenAIモデル設定を`llm/model_config.py`へ集約し、熟議budgetとprovider設定の所有境界を分離
-- Strategy、Review、Challenge、metrics、runtime configを型付きOpenAPI read modelとして公開
-- LLM由来Markdownのlinkを保存済みEvidence URLだけに制限し、Markdown成果物の動的文字列をescape
-- session IDをURL queryとlocalStorageへ保存し、内容をURLへ出さずに確認待ち画面を復元
-- SQLiteへsession snapshotとLangGraph checkpointを保存し、確認待ち・terminal状態を再起動後に復元
-- JSON traceの返信・参照・判断基準・最終記録を決定論的に採点する品質評価
-- 主要な補助文字を12px以上とし、開始入力とHuman Checkpointの操作名を支援技術へ公開
-- READMEへ架空固定データによる完了画面とMarkdown形式の意思決定記録例を掲載
-- ローカルとGitHub Pagesで架空の固定事例を再生する静的デモ。公開先にはバックエンドを含めない
-- 通常版は検討の開始前に、OpenAI APIへの送信、利用料、平文保存、機密情報・個人情報の入力禁止を示す。Web検索を無効にしてもモデルへの送信は続く
-- APIへ接続しないローカルpreviewとbrowser検証
-- FastAPI用`dist`と静的デモ用`dist-demo`を分離し、build順序による配信内容の混在を防止
-- localhost APIのHost検証、回復不能なprovider errorの失敗遷移、Markdown画像抑止を追加
-- `.env`の`APP_PORT`をFastAPIとVite proxyへ反映し、Node.js要件をlock済み依存へ同期
-- Playwrightによるdesktop/mobile E2E、横方向overflow検査、axe-coreによるWCAG A/AA検査
-- 実画面から再生成できるREADME用アニメーションGIF
-- 意味品質をMECE、根拠、反証、追跡可能性、実行可能性など8軸で人手評価するrubric
-- 独立したCI security jobとlocal共通scriptによるpip-audit、npm audit、Bandit
-- Dependabot、issue form、pull request template、contribution／security policy
+### Discussion and human decisions
 
-## Repository Conventions
+- React and TypeScript provide the interface separately from the FastAPI backend. LangGraph implements two human checkpoints.
+- Responsibilities are divided among the Facilitator, Researcher, Strategist, Review Panel, Challenger and Decision Editor.
+- A bounded discussion thread preserves turn IDs, multiple reply targets and references to feedback, issues and evidence.
+- Feedback Items include severity and a revision flag. The Strategist answers individual IDs directly. An audit reports unanswered items.
+- The Facilitator dynamically selects a bounded Review Panel from registered specialist perspectives.
+- Hosted web search citations become Evidence. The Research Backlog tracks requests by stable ID, links them to feedback, issues and evidence and displays progress.
+- A person can target issues in additional instructions. The application keeps Human Turns, intervention history and budget limits. All agents receive the instruction history with the latest entry taking precedence.
+- The Issue Ledger links issues to criteria and IDs. It records proposal changes and resolutions per issue. The audit checks coverage by criterion, overlap and clarity.
+- Major issues or an audit requiring attention trigger redesign within two to three cycles for standard and three to four for thorough.
+- Outputs include a Decision Record, Markdown and a JSON trace.
 
-- コメントとdocstringの規約は[AGENTS.md](../AGENTS.md)を正とする。
-- 各実装で[開発ガイド](ja/DEVELOPMENT.md#実装時のセルフレビュー)のmodule境界セルフレビューを行い、具体的な問題がある場合だけ同じ作業内で再構成する。
-- Source module の行数は複雑性を調べる弱い signal とし、Agent role、orchestration、外部 I/O、persistence、state transition、表示、dependency、lifecycle、security boundary、test boundary 等、説明可能な変更理由で分割する。関連する workflow は局所化する。
-- Python変更後はRuff、Pyright、unittestを実行する。
-- Frontend変更後はPrettier、ESLint、TypeScript、Vitest、buildを実行する。
-- UI変更後はdesktop/mobileの実browserを確認する。
-- dependency変更後は`./scripts/check_security.sh`でPython／Node依存とPython sourceを監査する。
+### Runtime and inspection
 
-## Current Checklist
+- SSE notifications and REST snapshots support reconnection. Versioned `/api/v1` resources expose a typed view of state and intervention audit history.
+- FastAPI lifespan owns creation and shutdown of the Discussion Manager, worker pool and SQLite resources.
+- Users can choose predefined OpenAI models or enter an arbitrary ID. A default outside the list appears in the custom field. At run start, unsupported reasoning effort is adjusted to one value shared by all agents.
+- A previous interface revision standardized role and action labels in natural Japanese for business users. The current [project overview](ja/README.md) describes the English interface and selectable examples.
+- The live workspace separates agent discussion from the decision console and prioritizes checkpoints and status. The main pane streams text. Audit logs and metrics distinguish output limits and structured fallbacks.
+- Each specialist assessment retains `ok`, `fallback` or `incomplete`. Retrieval failure is distinct from a review with no findings. The panel preserves callback context, per-perspective streams and cycle-level metrics.
+- The Decision Record retains unresolved issue IDs, unfinished research IDs, search warnings and missing perspective IDs independently of count limits.
+- At capacity, the system protects cited evidence and reports new evidence it cannot store.
+- `llm/model_config.py` centralizes OpenAI model settings separately from deliberation budgets.
+- Typed OpenAPI read models expose Strategy, Review, Challenge, metrics and runtime configuration.
+- Model-generated Markdown links work only for stored Evidence URLs. Markdown exports escape dynamic content.
+- The URL query and localStorage hold the session ID so a waiting screen can be restored without embedding content in the URL. SQLite stores snapshots and LangGraph checkpoints to restore waiting and terminal sessions after restart.
+- Deterministic trace scoring checks replies, references, criteria and the final record. A separate eight-dimension human rubric covers MECE, evidence, challenge, traceability, actionability and other aspects of substance.
 
-- [x] Python／Frontend依存をOpenAI専用に限定する
-- [x] 公開用例題を完全に創作した意思決定ケースにする
-- [x] 論点を判断基準へ分類し、抜け・重複・明瞭性の監査を再検討条件へ接続する
-- [x] ライブ画面で現在の処理と必要なユーザー操作を分離し、desktop/mobile表示を検証する
-- [x] 返信関係を持つ議論スレッドとStrategist直接回答をdesktop/mobileで検証する
-- [x] Research BacklogとHuman指示履歴をdesktop/mobileで検証する
-- [x] REST snapshotを型付きread modelへ投影し、manager lifecycleをFastAPI起動元へ集約する
-- [x] 確定した画面でREADME画像を撮り直す
-- [x] 完了後の意思決定記録をREADME画像と固定Markdown例で確認できるようにする
-- [x] API非接続の静的デモ、E2E、accessibility検査を追加する
-- [x] 意味品質の人手評価rubricとscorecard契約を追加する
-- [x] 現在の変更でlint、typecheck、test、build、security検査を完了する
-- [x] 独立レビューの成立した指摘を、provenance、監査field、型付きAPI、出力境界へ反映する
-- [ ] ユーザーが実アプリ、静的デモ、README画像を目視確認する
-- [x] 非公開の履歴を移さず、末尾に `-public` を付けた別リポジトリで公開する
-- [ ] 公開候補commitを対象にsecurity／dependency／publication reportを再生成する
-- [ ] ユーザーの明示指示を受けてからrepositoryをpublicへ変更する
+### Examples, deployment and checks
 
-## 研究の作業順と完了条件
+- Eight wholly fictional scenarios were written for publication. The README includes a completed screen and sample Markdown decision record based on fixed fictional data.
+- A static demo replays a fictional case locally and on GitHub Pages. No backend is deployed. Local preview and browser checks require no API connection.
+- Before a live discussion, the interface explains transmission to OpenAI, charges and plaintext storage and prohibits confidential and personal data. Turning off search still sends input to the model.
+- Separate `dist` and `dist-demo` directories prevent build order from mixing FastAPI assets with demo assets.
+- The localhost API validates Host. Unrecoverable provider errors fail the session. Generated Markdown images are suppressed.
+- FastAPI and the Vite proxy read `APP_PORT` from `.env`. Node.js requirements match the locked dependencies.
+- Key supporting text is at least 12px. Assistive technology can identify start form and checkpoint controls.
+- Playwright runs desktop and mobile tests, checks horizontal overflow and uses axe-core for WCAG A/AA checks. The README animation can be regenerated from the rendered interface.
+- A separate security job in CI and a shared local script run pip-audit, npm audit and Bandit.
+- The repository includes Dependabot, issue forms, a pull request template, contribution guidelines and a security policy.
 
-2026-11-15に、[研究の問いと説明順](../specs/PROJECT_SPEC.md#研究の問いと説明順)を定めた。以下は品質比較を進める順序であり、既存の実装・公開確認checklistとは別の進捗である。
+## Repository conventions
 
-| 作業 | 依存関係 | 現状 | 完了条件 |
+- Follow [AGENTS.md](../AGENTS.md) for comments and docstrings.
+- Apply the [module review procedure](DEVELOPMENT.md#module-review) with each implementation. Restructure within that task only for a concrete problem.
+- Treat line counts as a weak signal. Split modules for distinct reasons to change, such as agent roles, orchestration, external I/O, persistence, transitions, presentation, dependencies, lifecycles, security or test boundaries. Keep related workflows together.
+- After Python changes run Ruff, Pyright and unittest. After frontend changes run Prettier, ESLint, TypeScript checks, Vitest and the build.
+- Check the actual interface in desktop and mobile browsers after UI changes.
+- After dependency updates run `./scripts/check_security.sh` for Python and Node dependencies and Python source.
+
+## Implementation and publication checklist
+
+- [x] Restrict Python and frontend provider dependencies to OpenAI.
+- [x] Create wholly fictional public decision cases.
+- [x] Classify issues by criterion and connect omissions, overlap and clarity checks to reconsideration.
+- [x] Distinguish active work from required user actions and verify the live layout on desktop and mobile.
+- [x] Verify threaded replies and direct Strategist responses on desktop and mobile.
+- [x] Verify the Research Backlog and human instruction history on desktop and mobile.
+- [x] Project REST snapshots into a typed read model and centralize manager lifecycle at FastAPI startup.
+- [x] Recapture README images with the finalized interface.
+- [x] Show a completed record in a README screenshot and a fixed Markdown example.
+- [x] Add an offline static demo, end-to-end tests and accessibility checks.
+- [x] Add the human rubric and scorecard contract.
+- [x] Complete lint, type checks, tests, builds and security checks for the changes recorded here.
+- [x] Apply verified independent review findings to provenance, audit fields, typed API and output boundaries.
+- [ ] Have the user inspect the live application, static demo and README images visually.
+- [x] Publish in a separate repository ending in `-public` without transferring private history.
+- [ ] Regenerate the security, dependency and publication report for the candidate commit.
+- [ ] Change repository visibility to public only after explicit user instruction.
+
+## Research sequence and completion criteria
+
+The [research question and sequence](../specs/PROJECT_SPEC.md#research-question-and-sequence) were defined on 2026-11-15. Research progress is tracked separately from the implementation and publication checklist.
+
+| Task | Dependencies | Status | Completion criteria |
 | --- | --- | --- | --- |
-| D1. ケースと比較契約を固定 | 既存ケース、8軸rubric、予算と情報条件 | 契約作成完了。[基準比較 v1](../evaluation/baseline-protocol.md)で3ケースの固定資料、2方式、出力、予算、3反復、人手採点と失敗の扱いを定義。実行・採点は未実施 | 同じ情報、出力契約、予算条件と、人が採点する項目を固定する |
-| D2. 記録経路の整合性を確認 | D1、現行traceと構造検査 | 次の作業。[受け入れ条件](../evaluation/baseline-protocol.md#d2への受け入れ条件)に沿う共通資料の投入、単独方式、比較用traceと停止の検証は未実装 | 根拠、異論、修正、未解決事項を最終記録まで追え、不完全runを正常な無指摘と区別する |
-| D3. 単独方式と現行構成を比較 | D1・D2、比較用実行経路 | 比較経路の追加と意味品質の基準値取得は未完了 | 独立した人手採点、具体的な根拠、評価者間の差、費用・時間・確認負担を報告する |
-| D4. 寄与する工程を絞る | D3の失敗と費用の診断 | 未実施 | 反証、介入、検索の変更を分けて比較し、改善・悪化・判定不能と適用条件を記録する |
+| D1. Fix the cases and comparison protocol | Existing cases, eight-dimension rubric, budget and information conditions | Protocol complete. [Baseline v1](../evaluation/baseline-protocol.md) defines fixed materials for three cases, two approaches, outputs, budget, three repetitions, human scoring and treatment of failures. No runs or scores yet. | Fix information, outputs, budget conditions and the items people will score. |
+| D2. Check record integrity | D1, current traces and structural checks | Next. Shared inputs, single-pass generation, comparison traces and stopping checks under the [acceptance criteria](../evaluation/baseline-protocol.md#d2-acceptance-criteria) remain unimplemented. | Trace evidence, objections, revisions and open issues to the final record. Distinguish incomplete runs from successful reviews with no findings. |
+| D3. Compare one agent with the current workflow | D1, D2 and a comparison execution path | The comparison path and baseline semantic scores remain unfinished. | Report independent human scores, concrete evidence, reviewer differences, cost, time and review effort. |
+| D4. Identify which steps contribute | Diagnosis of D3 failures and costs | Pending | Vary challenge, intervention and search separately. Record improvement, deterioration or inconclusive results and applicable conditions. |
 
-本編は、記録の追跡可能性と意味品質を区別し、追加の検討が役立つ条件と限界を説明できたところでまとめる。全profileの優越や新しいroleの追加を完了条件にしない。結果は対象revisionと条件を付けて `docs/reports/` へ保存し、この表から参照する。共有利用、認証、外部資料接続は、比較で必要性を確認してから独立した仕様として扱う。
+Conclude the main study once it can distinguish traceability from substantive quality and explain when extra deliberation helps and where it falls short. Completion requires neither superiority in every profile nor a new role. Save findings under `docs/reports/` with the revision and conditions and link them from the table. Treat shared use, authentication and external documents as separate specifications if the comparison establishes a need.
 
-D1は評価文書と架空資料の追加に限定し、既存のworkflow・API・採点schemaは変更していない。次回はD2のstate・資料参照契約を先に仕様化する。検索無効化だけでは固定資料をEvidenceへ投入できず、既存の構造総合点を方式間で比べると空の履歴を過大評価するため、この2点を実装・検証で扱う。実APIの利用、独立した人手採点、結果公開は引き続き未実施である。
+D1 added evaluation documents and fictional materials only. It left the workflow, API and scorecard schema unchanged. Specify D2 state and source references first. Disabling search alone cannot inject fixed documents as Evidence, and comparing current aggregate structure scores could overrate empty histories. Address both in implementation and tests. Live API use, independent human scoring and publication of results remain pending.
 
-D1の検証では、原入力3件のhash、判断基準18件、架空資料9件のIDと必須項目、関連文書の相対リンク・見出しを確認した。既存の意味品質集計テスト3件と、対象を明示したRuff検査・整形確認は成功した。共通整形scriptは読み取り権限の制約で完走せず、npm経由のPrettierも終了コード255となったが、同じFrontend対象へのPrettier直接実行は成功し、変更はなかった。D1開始時の未コミット変更を保持し、アプリ実装の責務境界は維持した。
+D1 verification covered three original input hashes, 18 criteria, IDs and required fields for nine fictional documents, relative links and headings. Three existing semantic aggregation tests and targeted Ruff lint and format checks passed. Read permissions prevented the shared formatting script from finishing. Prettier via npm exited with code 255. Running Prettier directly on the same frontend targets succeeded without changes. Pre-existing uncommitted work and application boundaries were preserved.
 
-## Possible Next Steps
+## Possible next steps
 
-- session ownershipと共有database
-- 認証・認可、rate limit、監査log
-- 組織内File SearchまたはMCP接続
-- 同一traceを複数reviewerで採点した意味品質baseline
-- provider利用料のrun前見積もりとrun後集計
-- OpenAPI schemaからFrontend型を生成し、手書き型との二重管理を解消
+- Session ownership and a shared database
+- Authentication, authorization, rate limiting and audit logs
+- Internal File Search or MCP integration
+- A baseline with multiple reviewers scoring the same trace
+- Provider cost estimates before runs and totals afterward
+- Frontend types generated from OpenAPI to avoid maintaining duplicate handwritten types
 
-これらは現在のlocalhost向け仕様へ混在させず、追加仕様とacceptance criteriaを作ってから実装する。
+Keep these separate from the current localhost specification. Define additional specifications and acceptance criteria before implementation.
 
+## Dependency integration on 2026-11-16
 
-## 2026-11-16 の依存更新統合
+Existing dependency branches were merged except for TypeScript 7.0.2. Version 6.0.3 was retained because the stable `typescript-eslint` 8.72.2 at integration required `typescript >=4.8.4 <6.1.0`, excluding 7.x. Do not disable checks with `--force` or `--legacy-peer-deps`. When a compatible stable release becomes available, verify the lockfile, lint, type checks, tests and build together.
 
-既存の依存更新ブランチを統合した。TypeScript 7.0.2 への更新だけは保留し、6.0.3 を維持する。統合時点の安定版 `typescript-eslint` 8.72.2 の peer dependency は `typescript >=4.8.4 <6.1.0` であり、7 系とは両立しない。`--force` や `--legacy-peer-deps` で検査を無効化しない。対応する安定版が公開された後に、lockfile、lint、型検査、テストと build を一緒に検証して更新する。
+Updates addressed Python findings and high-severity frontend findings. Seven moderate frontend findings counting dependency paths remained for `minimatch` used by `typescript-eslint` (GHSA-g3hv-75wg-m249). They concern development lint glob processing. The existing security gate still stops on high severity or above. Wait for a stable upstream fix without unverified overrides or forced downgrades.
 
-依存監査では Python 側の指摘と Frontend の high 指摘を修正版へ更新した。Frontend には `typescript-eslint` が使う `minimatch` の moderate 指摘が依存経路を含めて7件残る（GHSA-g3hv-75wg-m249）。対象は開発用 lint の glob 処理であり、既存 security gate の high 以上を停止する設定は変更していない。安定版の上流対応を待ち、互換性未確認の依存上書きや旧版への強制変更は行わない。
+## Storage and recovery checks on 2026-11-22
 
-## 2026-11-22 の保存・復旧検証
+The [recovery procedure](DATA_ENGINEERING_PRACTICE.md) was added. Session store tests now cover updates by ID, preservation and retry after JSON serialization failures, retention of corrupt or unknown-version rows and restoration of valid rows. The tests used temporary databases and synthetic input. Ruff, Pyright and 102 unittest tests passed.
 
-[実践手順](DATA_ENGINEERING_PRACTICE.md)を追加した。既存の session store テストへ、同一 ID の更新、JSON 化失敗時の旧版保護と再試行、破損行・未知版の保全と正常行の復元を追加した。すべて一時 DB と合成入力を使い、Ruff、Pyright、unittest 102件が成功した。
-
-保存処理の構成は維持した（`KEEP`・`NO_CHANGE`）。スナップショットとチェックポイントの役割分担、本番の処理、依存関係、外部に送信するデータの範囲は変えていない。この作業では実際のAPIを使った検証、電源断の再現、実データでの復旧、手順を本人が理解できたかの確認、独立レビュー、コミットとプッシュは行っていない。
+The storage structure was retained (`KEEP` and `NO_CHANGE`). Snapshot and checkpoint responsibilities, runtime behavior, dependencies and external transfers remained unchanged. The work excluded live API tests, simulated power loss, recovery of real data, confirmation of the user’s understanding, independent review, commit and push.

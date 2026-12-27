@@ -1,4 +1,6 @@
-# Example Inputs
+# 入力例
+
+[English](../../../examples/README.md) · [文書一覧](../index.md)
 
 このディレクトリの入力例は、Multi-Agent Deliberationの動作確認用にゼロから作成したデモ専用シナリオです。組織、人物、案件、数値、期限はすべて創作であり、実在する組織の状況や非公開情報を加工したものではありません。
 

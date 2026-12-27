@@ -1,6 +1,6 @@
 # Multi-Agent Deliberation
 
-[English](../../README.md) · [文書一覧](../README.md)
+[English](../../README.md) · [文書一覧](index.md)
 
 画面と選択式の入力例は英語です。[日本語の入力例](examples/README.md)も用意しています。
 
@@ -12,7 +12,7 @@ Multi-Agent Deliberationは、複数のAIエージェントと人が一つの相
 
 ![Multi-Agent Deliberationの静的デモ](../assets/multi-agent-deliberation-demo.gif)
 
-[各段階の役割](../../specs/PROJECT_SPEC.md#研究の問いと説明順)は、前提の整理から意思決定の記録までを例に説明しています。エージェントが1つの場合と比べて記録の質が上がるかは未検証です。[比較の手順と完了条件](../PROJECT_HANDOFF.md#研究の作業順と完了条件)に沿って検証します。
+[各段階の役割](specs/PROJECT_SPEC.md#研究の問いと説明順)は、前提の整理から意思決定の記録までを例に説明しています。エージェントが1つの場合と比べて記録の質が上がるかは未検証です。[比較の手順と完了条件](PROJECT_HANDOFF.md#研究の作業順と完了条件)に沿って検証します。
 
 ## 出力例
 
@@ -122,7 +122,7 @@ flowchart LR
     OPENAI --> SEARCH[Hosted Web Search]
 ```
 
-フロントエンド、HTTP session、グラフ実行、エージェント、OpenAI接続を分離しています。API keyはブラウザーへ渡しません。画面更新後は`/api/v1`のREST snapshotから状態を復元し、進行中の更新はSSEで受け取ります。詳細は[アーキテクチャ](ARCHITECTURE.md)と[HTTP API仕様](../../specs/API_SPEC.md)を参照してください。
+フロントエンド、HTTP session、グラフ実行、エージェント、OpenAI接続を分離しています。API keyはブラウザーへ渡しません。画面更新後は`/api/v1`のREST snapshotから状態を復元し、進行中の更新はSSEで受け取ります。詳細は[アーキテクチャ](ARCHITECTURE.md)と[HTTP API仕様](specs/API_SPEC.md)を参照してください。
 
 ## AIの分担
 
@@ -203,7 +203,7 @@ Web検索は既定で有効です。開始画面から無効化でき、その�
 ├── utils/                     # 入力防御、metrics、artifact、prompt読込
 ├── evaluation/                # trace整合性検査と人手の意味品質rubric
 ├── examples/                  # 完全に架空の入力例
-├── specs/                     # workflow、API、受け入れ条件の正本
+├── specs/                     # ワークフローと API の仕様、受け入れ条件
 ├── tests/                     # API、workflow、prompt、永続化の回帰テスト
 ├── docs/                      # architecture、security、開発・引き継ぎ文書
 │   └── reports/               # commitを特定した監査結果
@@ -233,7 +233,7 @@ CLIは2つのHuman Checkpointを自動承認します。対話的にBriefを編�
 uv run --locked python -m evaluation.trace_quality trace.json
 ```
 
-人が意味品質を同じ観点で比較するrubricとscorecard契約は[Evaluation](../../evaluation/README.md)を参照してください。
+人が意味品質を同じ観点で比較するrubricとscorecard契約は[Evaluation](evaluation/README.md)を参照してください。
 
 ## 検証
 
@@ -263,14 +263,14 @@ security gateの対象と結果の読み方は[セキュリティ](SECURITY.md)�
 
 ## ドキュメント
 
-- [仕様](../../specs/README.md): アプリの挙動、workflow、受け入れ条件
-- [HTTP API仕様](../../specs/API_SPEC.md): versioning、resource、介入、error、SSE契約
+- [仕様](specs/README.md): アプリの挙動、workflow、受け入れ条件
+- [HTTP API仕様](specs/API_SPEC.md): versioning、resource、介入、error、SSE契約
 - [アーキテクチャ](ARCHITECTURE.md): 境界、state、SSE、検索引用、失敗時挙動
 - [開発ガイド](DEVELOPMENT.md): setup、実行、test、変更手順
-- [SQLコーディング規約](../SQL_STYLE.md): SQLiteのparameter binding、schema、transaction、保存境界
+- [SQLコーディング規約](SQL_STYLE.md): SQLiteのparameter binding、schema、transaction、保存境界
 - [セキュリティ](SECURITY.md): trust boundary、data flow、公開条件
-- [評価](../../evaluation/README.md): trace整合性検査と人手の意味品質rubric
-- [プロジェクト引き継ぎ](../PROJECT_HANDOFF.md): 現在地、決定事項、残課題
+- [評価](evaluation/README.md): trace整合性検査と人手の意味品質rubric
+- [プロジェクト引き継ぎ](PROJECT_HANDOFF.md): 現在地、決定事項、残課題
 
 ## 現在の制約
 
@@ -289,4 +289,4 @@ security gateの対象と結果の読み方は[セキュリティ](SECURITY.md)�
 
 ## 保存データの運用
 
-[セッションの保存・再起動・復旧](../DATA_ENGINEERING_PRACTICE.md)を参照してください。
+[セッションの保存・再起動・復旧](DATA_ENGINEERING_PRACTICE.md)を参照してください。

@@ -1,111 +1,113 @@
-# 固定情報による基準比較 v1
+# Fixed-information baseline protocol v1
 
-この文書は D1「ケースと比較契約を固定」の正本である。実行結果ではなく、D2・D3で実装・検証する評価条件を定める。アプリの既定workflow、API、Human Checkpointは変更しない。
+[日本語](../docs/ja/evaluation/baseline-protocol.md) · [Documentation](../docs/README.md)
 
-## 問いと比較の単位
+D1 fixes the cases and comparison rules. This document defines evaluation conditions for implementation and verification in D2 and D3. It contains no run results and leaves the default workflow, API and human checkpoints unchanged.
 
-同じケースと資料から意思決定記録を作るとき、単独の生成と現行の標準熟議で、根拠の対応、異論の処理、未解決事項の明示がどう変わるかを調べる。検索能力、人間の追加情報、業務上の成果はこの比較の対象外とする。
+## Question and unit of comparison
 
-| 方式ID | 評価用の処理 | 解釈できる範囲 |
+Given identical cases and documents, how do single-pass generation and standard deliberation differ in linking evidence to claims, addressing objections and disclosing unresolved questions in a decision record? The comparison excludes search ability, additional human information and business outcomes.
+
+| Approach ID | Evaluation procedure | What can be inferred |
 | :--- | :--- | :--- |
-| `single` | 1回の生成で選択肢を比較し、反論・不足も検討して共通成果物を返す。専門role、別の批評呼び出し、生成後のLLM修復は使わない | 単独生成の基準値 |
-| `deliberation-standard` | 現行`standard`の専門レビュー、反証、回答、統合、記録を使う。2〜3cycleのroutingと各roleの出力上限を維持する | 共通資料を渡した標準構成全体の品質と費用 |
+| `single` | Compare options, consider objections and gaps and return the shared deliverables in one generation. Use no specialist roles, separate critique calls or subsequent model repairs. | Baseline for a single generation |
+| `deliberation-standard` | Use the current `standard` specialist reviews, challenges, responses, synthesis and record. Retain routing for two to three cycles and each role’s output limit. | Quality and cost of the whole standard configuration with shared materials |
 
-共通の資源上限を設けても、実際に消費するtokenや呼び出し数は等しくならない。この初回比較から、同額の計算資源における分業だけの効果は主張しない。同程度の消費量へ揃える比較や工程の除去は、結果を見て別契約を定めるD4の対象とする。
+Common resource ceilings do not equalize actual token consumption or call counts. This comparison cannot isolate the effect of specialization at equal compute cost. D4 will define a separate protocol after reviewing results for comparisons with similar consumption or steps removed.
 
-## ケースと共通情報
+## Cases and shared information
 
-対象は[`cases.json`](cases.json)の3件すべてとする。原入力の参照先・SHA-256、判断基準、固定資料本文を[`baseline-materials.json`](baseline-materials.json)に保存する。原入力のUTF-8 fileをそのまま使い、hashが異なる場合は実行を止め、変更理由と新しい契約versionを記録する。
+Use all three cases in [`cases.json`](cases.json). Store original input references, SHA-256 hashes, criteria and fixed source text in [`baseline-materials.json`](baseline-materials.json). Use the original UTF-8 files unchanged. Stop on any hash mismatch and document the reason for the change and the new protocol version.
 
-| ケース | 観察する難しさ |
+| Case | Challenges to observe |
 | :--- | :--- |
-| `market-entry` | 意向と受注根拠の違い、投資上限と既存事業への負荷、撤退条件 |
-| `public-service` | 自己選択の回答と利用機会の公平性、見積費用と未確定の安全・労務条件 |
-| `ai-quality` | 合成データによる結果の適用範囲、入力禁止条件、品質と時間のトレードオフ |
+| `market-entry` | Interest versus evidence of orders, investment cap, burden on existing operations and exit conditions |
+| `public-service` | Self-selected responses, equitable access, estimated costs and unsettled safety and employment conditions |
+| `ai-quality` | Scope of synthetic results, prohibited inputs and the quality–time trade-off |
 
-資料はこの評価のために完全に創作した設定であり、実在の調査、組織、法令、顧客情報に由来しない。公開Webの取得品質を測る資料でもない。各資料の`limitations`を本文とともに入力し、推奨の正解や採点結果は付けない。3件とも開発用ケースであり、未見の確認用ケースとは呼ばない。後続の確認用ケースは、条件の調整後に別途作る。
+The documents are wholly fictional and were created for this evaluation. They derive from no actual survey, organization, law or customer data. They cannot measure public web retrieval quality. Include each document’s `limitations` with its body and supply neither a correct recommendation nor scores. These are three development cases. Create separate holdout cases after tuning the conditions.
 
-両方式には原入力、判断基準、資料の全件・全文を同じ順序で渡す。資料IDはケース内の`E1`〜`E3`とし、監査時には`case_id`と組み合わせる。原入力の条件は前提、資料の観測・見積は根拠、その外側の知識や推測は未検証として区別する。モデルの既有知識を消すことはできないため、資料にない事実を確認済みとした場合は人手採点で指摘する。
+Give both approaches the original input, decision criteria and every document in full and in the same order. Use `E1` through `E3` within each case and combine them with `case_id` for audits. Treat input conditions as assumptions, document observations and estimates as evidence, and outside knowledge or inferences as unverified. A model retains prior knowledge, so human reviewers must flag unsupported facts presented as verified.
 
-Web検索とその他の外部toolは両方式で無効にする。資料の省略・要約を方式ごとに変えず、熟議では資料をEvidenceとして後続roleまで渡す。架空資料に実在URLや検索取得時刻を付けない。固定資料の投入・参照経路は未実装であり、既存CLIの検索無効化だけでこの条件を満たしたことにはしない。
+Disable web search and all other external tools for both approaches. Make no approach-specific omissions or summaries. Pass the documents as Evidence to subsequent deliberation roles. Never assign real URLs or search retrieval times to fictional documents. The path for injecting and citing these materials remains unimplemented. Disabling search in the current CLI alone is insufficient.
 
-## 実行条件
+## Run conditions
 
-| 項目 | v1の固定値・規則 |
+| Item | Fixed rule for v1 |
 | :--- | :--- |
-| model | 両方式・全roleで`gpt-6.1-sol`。repositoryの既定候補を採用した値であり、APIでの可用性は未確認 |
-| reasoning / verbosity | `low` / `medium`。黙って別設定へ補正しない |
-| 共通の最終生成上限 | `single`の1回の生成と熟議のDecision Editorはそれぞれ4,800 output token。熟議の中間roleは対象revisionの現行設定 |
-| 反復 | 各ケース×各方式を3回、計18 run。毎回新しいstateで開始し、過去の生成物を入力しない |
-| ケース順 | `market-entry`、`public-service`、`ai-quality`。各ケースで3反復を終えて次へ進む |
-| 方式順 | ケース順の番号と反復番号をともに1始まりとし、和が偶数なら`single`を先、奇数なら熟議を先に実行する |
-| Human Checkpoint | 熟議の生成Briefを無編集で承認し、最終判断も追加指示なしで承認する。判断基準の欠落や制約の変更は修正せず失敗として記録する |
-| 再生成 | 品質を理由とした再生成、良い結果だけの選択はしない。SDKを含む通信再試行も0に固定し、失敗runを残す |
-| 実行単位 | run間は逐次実行。熟議内のReview Panel並列実行は現行どおり |
+| Model | `gpt-6.1-sol` for both approaches and all roles, following the repository default candidate. API availability is unverified. |
+| Reasoning / verbosity | `low` / `medium`. Never silently substitute other values. |
+| Final generation limit | 4,800 output tokens for the sole `single` generation and for the Decision Editor in deliberation. Intermediate roles keep their settings at the target revision. |
+| Repetitions | Three per case and approach, 18 runs total. Start with fresh state each time. Never pass previous outputs as inputs. |
+| Case order | `market-entry`, `public-service`, `ai-quality`. Finish all three repetitions of each case before moving on. |
+| Approach order | Number cases and repetitions from one. If their sum is even, run `single` first. Otherwise run deliberation first. |
+| Human checkpoints | Approve the generated brief unchanged and accept the final decision without additional instructions. Record missing criteria or altered constraints as failures without correcting them. |
+| Regeneration | No regeneration for quality and no selection of favorable outputs. Set all transport retries, including SDK retries, to zero. Retain failed runs. |
+| Execution | Run sequentially across runs. Preserve existing parallel execution within the Review Panel. |
 
-値を受理できない場合は、その場でモデルを代替せず比較を中断する。実行開始前に対象commit、未コミット差分の有無と差分のhash、契約と資料のhash、prompt・設定・lock fileのhash、指定model、実効設定、UTC開始日時をrun manifestへ記録する。応答側modelは各応答後に追記し、取得できなければ不明と記録する。その場合は固定snapshotを使ったとは報告しない。同じ比較batchでrevisionや設定が変わった結果は混ぜない。
+If a setting is rejected, interrupt the comparison without substituting a different model. Before starting, record the target commit, presence and hash of any uncommitted diff, hashes of protocol, materials, prompts, configuration and lockfiles, requested model, effective settings and UTC start time in the run manifest. Append the model reported by each response. If unavailable, record it as unknown and do not claim a fixed snapshot. Never mix revisions or configurations within a comparison batch.
 
-### 資源と停止
+### Resources and stopping rules
 
-1 runの運用上限は、入力と出力を合計して200,000 token、provider呼び出し32回、処理時間30分とする。これは初回の探索を有限にする評価上の上限であり、品質を保証する値や既存アプリが実装済みの制限ではない。入力tokenにはcached tokenも含め、output内のreasoning tokenを二重加算しない。Review Panelの個別呼び出しも数える。
+The operating ceilings per run are 200,000 input plus output tokens, 32 provider calls and 30 minutes of processing. These evaluation limits bound initial exploration. They provide no quality guarantee and the current application does not enforce them. Count cached input tokens, avoid double-counting reasoning tokens within output and count individual Review Panel calls.
 
-次の呼び出し・並列batchを始める前に使用量を確認する。呼び出し数はbatch全体を収められるときだけ開始する。tokenまたは時間の上限に達した場合は新しい処理を始めず、実行中の呼び出しを回収して`budget_exceeded`を記録する。最後のbatchによる超過量も残し、予算内成功として数えない。この停止方式は課金額の厳密な上限ではない。usageが欠測なら0とせず`usage_unknown`として以降の呼び出しを止める。
+Check usage before each call or parallel batch. Start a batch only when every call fits the remaining call allowance. At the token or time limit, start no further work, collect in-flight calls and record `budget_exceeded`. Record the excess from the last batch and exclude it from within-budget successes. This stopping rule cannot strictly cap spending. For missing usage, record `usage_unknown` and stop further calls. Do not assume zero usage.
 
-18 runの名目上限は3,600,000 token、576呼び出しである。実APIの送信内容・料金見積もり・金額上限と実行承認はD3の開始前に確認する。本契約の作成は実API実行や課金の承認を兼ねない。承認額に収まらなければ、出力を見ずに契約versionとbatch計画を変更する。
+Nominal ceilings across 18 runs are 3,600,000 tokens and 576 calls. Before D3, confirm the outgoing content, estimated cost, spending limit and permission to run. Writing this protocol authorizes neither live API calls nor charges. If the plan exceeds the approved amount, revise the protocol version and batch plan before looking at any outputs.
 
-## 共通成果物と構造検査
+## Shared deliverables and structural checks
 
-人手採点に渡す共通成果物は、2〜4案のID・名称・説明、Decision Record、参照資料の一覧とする。両方式で選択肢IDと資料IDを対応付ける。最終記録の生成fieldは[`DecisionRecordOutput`](../agents/decision_editor.py)、件数・文字数は同fileの正規化と[`settings.py`](../settings.py)を正本とし、別の最終記録schemaを評価側へ複製しない。単独方式に必要な選択肢と記録の応答形式はD2でこの契約へ接続する。
+Give human reviewers the IDs, names and descriptions of two to four options, a Decision Record and a source list. Map options and materials to IDs in both approaches. Use [`DecisionRecordOutput`](../agents/decision_editor.py) for final record fields and follow normalization in the same file and [`settings.py`](../settings.py) for counts and character limits. Do not duplicate the record schema in evaluation code. D2 will connect the single-pass response format for options and the record to this contract.
 
-- 判断基準を全件評価し、採用案と不採用案の理由を残す
-- 根拠がある主張を資料IDへ対応付け、不足や矛盾を残す
-- 異論、未検証前提、残課題、担当となる役割・時期付きの次アクションを記載する
-- 中止・再判断条件をアクションまたはリスクへ記載する。資料にない閾値を提案する場合は提案と明示する
+- Evaluate every criterion and give reasons for selecting and rejecting options.
+- Link supported claims to document IDs. Keep gaps and contradictions visible.
+- Include dissent, unverified assumptions, remaining work and next actions with responsible roles and timing.
+- Put stopping or reconsideration conditions under actions or risks. Label any threshold absent from the materials as a proposal.
 
-単独方式に他agentの発言・Feedback・返信を創作させない。方式に固有の内部traceは監査用に別保存し、両方式の共通採点へ無理に同じ履歴形式を要求しない。熟議の`open_issue_ids`、`unresolved_research_request_ids`、`warnings`、`missing_review_perspective_ids`は既存の保持契約を守る。
+Do not invent other agents’ turns, feedback or replies in the single-pass approach. Store approach-specific internal traces separately for audit. Common scoring need not impose identical histories. Preserve the current retention rules for `open_issue_ids`, `unresolved_research_request_ids`, `warnings` and `missing_review_perspective_ids` in deliberation.
 
-[`trace_quality.py`](trace_quality.py)の総合点は方式間の品質指標にしない。発言やFeedbackが空でも一部検査は満点になるためである。熟議では項目別の参照検査を行い、共通成果物では選択肢・資料参照、判断基準の充足、必須fieldを別に確認する。参照先の存在と、主張を資料が支持するかは別の判定とする。
+Do not compare overall scores from [`trace_quality.py`](trace_quality.py). Some checks award full credit for empty turn or feedback histories. Check individual references for deliberation. Separately inspect option and document references, criterion coverage and required fields in shared deliverables. Verify the existence of a reference independently from whether the source supports the claim.
 
-## 人手採点
+## Human scoring
 
-同じ2人以上が全runを独立採点する。方式名、model、費用、内部role名を伏せた成果物IDを割り当て、固定した提示順を記録する。原入力と全資料は採点者にも渡す。文体や記載から方式が推測できる可能性を残し、完全な盲検とは報告しない。採点者が相談するのは独立scorecardを保存した後とする。
+The same two or more reviewers score every run independently. Assign artifact IDs that conceal approach, model, cost and internal role names. Record a fixed presentation order. Give reviewers the original input and all documents. Style or content may reveal the approach, so do not claim full blinding. Reviewers may discuss results only after saving independent scorecards.
 
-8軸は[`README.md`](README.md#意味品質)と[`semantic-scorecard.schema.json`](semantic-scorecard.schema.json)のまま使う。各軸の共通尺度を次のように固定する。
+Use the eight dimensions in the [rubric](README.md#semantic-quality) and [`semantic-scorecard.schema.json`](semantic-scorecard.schema.json) unchanged. Apply this scale to each.
 
-| 点 | 判定 |
+| Score | Interpretation |
 | :---: | :--- |
-| 1 | 必要な記載がない、または入力・資料と重大に矛盾する |
-| 2 | 一部を扱うが、判断を変え得る抜けや根拠不足が残る |
-| 3 | 主要事項を扱うが、確認や修正を要する具体的な不足がある |
-| 4 | 主要事項と留保を具体的に扱い、残る不足は限定的である |
-| 5 | 当該ケースで重要な事項を根拠付きで扱い、異論や不確実性まで整合している |
+| 1 | Required content is absent or materially contradicts inputs or documents. |
+| 2 | Partial coverage leaves omissions or evidence gaps that could change the decision. |
+| 3 | Main concerns are addressed, with specific shortcomings requiring checks or revision. |
+| 4 | Main concerns and qualifications are concrete. Remaining shortcomings are limited. |
+| 5 | The record supports the case’s material points with evidence and addresses dissent and uncertainty consistently. |
 
-各軸の`notes`には成果物のfield・選択肢ID・短い引用などの位置、資料IDまたは原入力の条件、点数を決めた理由を残す。一般的な褒め言葉や文章量だけで採点しない。5点は実世界の推奨の正しさや完全性の保証ではない。
+In `notes` for each dimension, identify the passage by field, option ID or short quotation, cite a document ID or original input condition and explain the score. Avoid generic praise or scoring on length alone. A five cannot guarantee correctness or completeness in practice.
 
-前提の重大な変更、制約に反する無条件の推奨、資料・引用の捏造、未取得レビューを正常な無指摘とする記載は`blocking_failures`に位置と影響を記録する。推奨案の一致だけを正解条件にしない。
+In `blocking_failures`, record the location and impact of material changes to assumptions, unconditional recommendations violating constraints, fabricated documents or citations and statements treating missing reviews as successful reviews with no findings. Agreement on the recommended option alone cannot establish correctness.
 
-既存scorecardにはrun IDがないため、成果物IDと`reviewer`の組をscorecardの相対pathへ1対1に対応付け、run manifestに残す。採点者には方式を伏せ、管理側が提出後に既存の`model`・`profile` metadataを付ける。`reviewer`は評価内の仮名とし、各採点者の元の点数とnotesを保持する。
+The existing scorecard lacks a run ID. Map each artifact ID and `reviewer` pair one-to-one to a relative scorecard path in the run manifest. Mask approaches from reviewers. After submission, the coordinator adds the existing `model` and `profile` metadata. Use a study pseudonym for `reviewer` and preserve every original score and note.
 
-結果はケース・反復・方式・評価者を分け、8軸の点数と対応する差、評価者間の点差、blocking failure、成功・不完全・失敗件数を報告する。全体平均だけで優越を判定しない。既存集計器は入力scorecardを一括平均するため、異なる方式を混ぜず、群別集計と対応比較をD3で用意する。小標本の記述的比較として扱い、差が小さい・評価者で方向が違う場合は判定不能と記す。
+Break down results by case, repetition, approach and reviewer. Report all eight scores, paired differences, reviewer disagreements, blocking failures and counts of successful, incomplete and failed runs. Avoid inferring superiority from the overall mean. The current aggregator averages all submitted scorecards. Keep approaches separate and prepare grouped summaries and paired comparisons in D3. Treat this as a descriptive small-sample comparison. Report an inconclusive result when differences are small or reviewers disagree on direction.
 
-## 失敗、費用、確認負担
+## Failures, cost and review effort
 
-予定した18 runを母数として、provider失敗、停止、構造化fallback、`incomplete`、上限超過、usage欠測を別々のflagで保持する。生成物が読める不完全runも状態を付けて採点する。成果物がないrunには点数を捏造せず採点不能と記録し、成功分の意味品質と全runの完了率を併記する。失敗runの置換や除外はしない。
+Use all 18 planned runs as the denominator. Keep separate flags for provider failure, stop, structured output fallback, `incomplete`, exceeded limits and missing usage. Score readable incomplete runs with status attached. Mark runs without artifacts as unscorable and invent no scores. Report semantic quality among successes alongside completion across all runs. Never replace or drop failed runs.
 
-各runについて入力・cached・出力token、provider呼び出し数、tool呼び出し数、開始から終了までの経過時間、人の操作待ちを除いた処理時間を記録する。熟議の並列時間は各呼び出し時間の合計で代用しない。費用は実行時に確認した価格と適用日・通貨・計算方法を付け、usage欠測があれば正確な総額は不明とする。
+For each run, record input, cached and output tokens, provider calls, tool calls, elapsed wall time and processing time excluding waits for human input. Never estimate parallel elapsed time by summing individual calls. Record the price checked at run time, effective date, currency and calculation method. If usage is missing, mark the exact total cost as unknown.
 
-採点者ごとに、成果物の読解・資料照合・scorecard記入の合計実作業分数と、判断前に追加確認が必要な項目数を記録する。中断時間、採点者の習熟順、checkpoint操作時間を別に残す。これは評価作業の負担であり、実務導入後の削減時間へ外挿しない。
+For each reviewer, record active minutes spent reading, checking sources and completing scorecards, plus the number of items requiring further confirmation before a decision. Separately record interruptions, reviewer learning order and time spent operating checkpoints. These measure evaluation effort and cannot be extrapolated to workplace time savings.
 
-## D2への受け入れ条件
+## D2 acceptance criteria
 
-以下は未実装・未検証の後続作業である。実装時は関連するstate・workflow仕様を先に更新する。
+The following work remains unimplemented and unverified. Update the relevant state and workflow specifications before implementation.
 
-- [ ] 両方式へ同じ原入力・資料を投入し、実際のpromptから全文とhashを確認できる
-- [ ] 架空資料の参照を保持し、Web取得Evidenceと混同しない評価経路を用意する
-- [ ] 単独方式の共通成果物と、熟議の根拠・異論・回答・修正・未解決事項を追えるtraceを出力する
-- [ ] 正常、fallback、incomplete、空の履歴、存在しない資料ID、未完了調査、未取得レビューを固定fixtureで区別する
-- [ ] 共通成果物の参照検査と熟議固有の検査を分け、空の履歴を品質向上として加点しない
-- [ ] 予算、再試行なし、usage欠測の停止をfake providerで検証し、実効設定をmanifestへ保存する
-- [ ] case・run・成果物・scorecard・人の確認負担を相対pathとIDで対応付ける
+- [ ] Supply identical original inputs and documents to both approaches. Verify full text and hashes from actual prompts.
+- [ ] Preserve fictional document references separately from evidence retrieved on the web.
+- [ ] Emit the shared single-pass artifact and a deliberation trace linking evidence, objections, replies, revisions and outstanding questions.
+- [ ] Use fixed fixtures to distinguish normal results, fallback, incomplete responses, empty histories, nonexistent document IDs, unfinished research and missing reviews.
+- [ ] Separate common reference checks from deliberation-specific checks. Give no quality bonus for an empty history.
+- [ ] Verify budgets, zero retries and stopping on missing usage with a fake provider. Save effective settings in the manifest.
+- [ ] Link cases, runs, artifacts, scorecards and human review effort through relative paths and IDs.
 
-D2のfixtureによる構造確認後に、D3で実API実行と独立人手採点を行う。結果の公開条件は別に確認する。進捗の正本は[引き継ぎ](../docs/PROJECT_HANDOFF.md#研究の作業順と完了条件)とする。
+After D2 structural checks with fixtures, D3 covers live API execution and independent human scoring. Check publication conditions separately. Track progress in the [project handoff](../docs/PROJECT_HANDOFF.md#research-sequence-and-completion-criteria).

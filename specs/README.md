@@ -1,17 +1,21 @@
-# Multi-Agent Deliberation Specifications
+# Multi-Agent Deliberation specifications
 
-このディレクトリをMulti-Agent Deliberationの実装判断に対する正本とする。実装と仕様が競合する場合は、仕様変更を明示してからコードを更新する。
+[日本語](../docs/ja/specs/README.md) · [Documentation](../docs/README.md)
 
-- [PROJECT_SPEC.md](PROJECT_SPEC.md): プロジェクトの目的、対象範囲、ロール、実行モード
-- [WORKFLOW_SPEC.md](WORKFLOW_SPEC.md): 状態、ワークフロー、ツール、Human Checkpoint
-- [API_SPEC.md](API_SPEC.md): REST resource、HTTP status、介入、SSE契約
-- [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md): リリース判定に使う受け入れ条件
+Use these specifications to make implementation decisions. If the implementation and a specification disagree, make the specification change explicit before updating code.
 
-## 決定済み事項
+| Document | What it defines |
+| --- | --- |
+| [Project](PROJECT_SPEC.md) | Purpose, scope, roles and run modes |
+| [Workflow](WORKFLOW_SPEC.md) | State, workflow, tools and human checkpoints |
+| [HTTP API](API_SPEC.md) | REST resources, status codes, interventions and SSE |
+| [Acceptance criteria](ACCEPTANCE_CRITERIA.md) | Conditions for a release |
 
-- アプリ名とリポジトリ名は`Multi-Agent Deliberation` / `multi-agent-deliberation`で統一する。
-- 経営・企画判断と日常的な業務判断の両方を対象にする。
-- OpenAI APIのみをサポートし、Web検索は既定で有効にする。
-- システムは比較だけでなく推奨案まで提示する。
-- Human CheckpointはDecision Brief確認と最終判断の2か所を基本とする。
-- 最終判断時に追加検討を選べるようにし、上限内でワークフローを再開できるようにする。
+## Decisions in effect
+
+- Use `Multi-Agent Deliberation` for the application and `multi-agent-deliberation` for the repository.
+- Support both management and planning decisions and everyday operational decisions.
+- Support only the OpenAI API. Enable web search by default.
+- Compare options and recommend one.
+- Normally pause for human input twice, at review of the Decision Brief and at the final decision.
+- At the final decision, let the user request more deliberation and resume the workflow within the limits.

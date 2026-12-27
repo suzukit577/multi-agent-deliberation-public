@@ -1,111 +1,110 @@
-# Project Specification
+# Project specification
 
-## 1. Project Definition
+[日本語](../docs/ja/specs/PROJECT_SPEC.md) · [Documentation](../docs/README.md)
 
-Multi-Agent Deliberationでは、複数の専門エージェントが選択肢を調べ、比較し、反論を検討する。人が途中で前提を見直し、最終判断の根拠と経緯を意思決定記録に残す。
+## 1. Project definition
 
-### Value Proposition
+In Multi-Agent Deliberation, specialist agents research options, compare them and consider objections. A person can revisit assumptions during the discussion. The Decision Record preserves the reasoning and sequence of events behind the final decision.
 
-- 曖昧な相談を「何を決めるか」と判断基準へ変換する。
-- 外部情報を出典付きで収集し、事実・前提・推測を区別する。
-- 調査要求をIDで管理し、どの論点や指摘をどのEvidenceで確認したかを追跡する。
-- 複数案を同じ基準で比較し、推奨案と反対意見を同時に残す。
-- 重要論点を判断基準とIDにひも付け、抜け・重複・曖昧さと、提案の修正による解消を検証する。
-- 人間が枠組みと最終判断を確認し、必要なら追加検討へ戻せる。
+### What the workflow supports
 
-### 研究の問いと説明順
+- Turn an open-ended question into a decision and criteria.
+- Collect external information with citations and distinguish facts, assumptions and inferences.
+- Identify research requests by ID so a reader can trace each issue or finding to the evidence used to check it.
+- Compare options against the same criteria. Keep both the recommendation and dissent.
+- Link material issues to criteria and IDs. Check for omissions, overlap and ambiguity, then examine whether revisions resolve them.
+- Let a person review the framing and final decision and request more deliberation.
 
-調査結果、各分野の意見、反論、人の指示を分けて記録すると、前提の抜け、根拠の不足、未対応の異論をどこまで発見して修正できるか。記録から判断の経緯をどこまで追えるかを調べる。
+### Research question and sequence
 
-| 段階 | 読み手に示す問い | 現行の仕組みと確認範囲 | 次へ進む理由 |
+How far can separate records of research, expert opinions, objections and human instructions help identify and correct missing assumptions, evidence gaps and unanswered dissent? How much of the decision process can a reader reconstruct?
+
+| Stage | Question | What to inspect | Why proceed |
 | --- | --- | --- | --- |
-| 1. 判断の前提 | 何をどの基準で決めるか | Decision Briefと最初のHuman Checkpointで対象・制約を確定する | 前提のうち外部確認が必要なものを調査へ渡す |
-| 2. 調査と根拠 | どの論点を何の証拠で確認したか | Research BacklogとEvidenceを対応付け、取得失敗と未完了を残す | 同じ根拠・基準で実質的に異なる案を比較する |
-| 3. 比較と反証 | 異論を受けて案の何が変わったか | 専門レビュー、Challenger、Feedbackへの直接回答を追う | 未解決論点や変わった前提について人間の判断を求める |
-| 4. 人間の介入 | 追加条件を後続の検討へ反映できるか | 対象論点付きの指示履歴と上限付き再検討を確認する | 解決したことと残したことを最終記録へ渡す |
-| 5. 意思決定記録 | 推奨の根拠と留保を後から検証できるか | Decision Recordとtraceの参照整合性を検査し、意味品質は人手のrubricで別に評価する | 追加の分業・反復に費用と時間をかける価値を比較する |
+| 1. Framing | What decision must we make, and by which criteria? | The Decision Brief and first human checkpoint establish scope and constraints. | Send assumptions needing outside confirmation to research. |
+| 2. Research and evidence | What evidence addresses each issue? | Match Research Backlog entries to Evidence. Keep failed retrievals and unfinished work visible. | Compare materially different options against shared evidence and criteria. |
+| 3. Comparison and challenge | Which objections changed the proposal? | Follow specialist reviews, the Challenger and direct responses to Feedback. | Seek human judgment on open issues or changed assumptions. |
+| 4. Human intervention | Do new conditions influence later deliberation? | Check the instruction history, target issues and bounded reconsideration. | Pass both resolutions and outstanding items to the final record. |
+| 5. Decision Record | Can a reader verify the reasons and reservations later? | Check references in the record and trace, then assess substance separately with a human rubric. | Compare the benefit of additional roles and iterations with their cost and time. |
 
-現行版では、上の表に示した処理と記録ができる。静的デモと表示例には架空のデータを使っているため、実モデルの回答の質は評価できない。役割を分けても、視点が互いに独立しているか、推奨案が正しいかは分からない。単独方式と比べて記録の内容が改善するかは未検証である。
+The current application supports these steps and records. The scripted demo and sample outputs use fictional data and cannot establish live model quality. Assigning roles establishes neither independence of perspectives nor correctness of recommendations. Whether the records improve over a single-agent approach remains untested.
 
-追加研究では、固定したケース・情報・モデル条件で単独方式と現行構成を比較する。[評価方針](../evaluation/README.md#比較研究の設計方針)を比較方法の正本、[継続作業](../docs/PROJECT_HANDOFF.md#研究の作業順と完了条件)を状態と完了条件の正本とする。現行のrole、workflow、Human Checkpoint、上限を変更する場合は別途仕様と実装を同期する。
+Further research will compare one agent with the current workflow under fixed case, information and model conditions. The [evaluation design](../evaluation/README.md#comparative-study-design) describes the method. The [research plan](../docs/PROJECT_HANDOFF.md#research-sequence-and-completion-criteria) tracks status and completion criteria. Changes to current roles, workflow, human checkpoints or limits require a separate coordinated update to specifications and implementation.
 
-## 2. Target Decisions
+## 2. Target decisions
 
-- 経営・企画: 投資、優先順位、組織施策、導入方針、ロードマップ
-- 業務判断: 運用改善、ツール選定、教育施策、プロセス変更、リスク対応
+- Management and planning include investment, priorities, organizational initiatives, adoption policies and roadmaps.
+- Operational decisions include process improvements, tool selection, training, changes to procedures and risk responses.
 
-法的・医療的・投資上の最終判断を代行しない。生成結果は意思決定材料であり、権限を持つ人間が最終決定する。
+Generated material informs a decision. A person with authority makes the final decision, including legal, medical and investment judgments.
 
-## 3. Agent Roles
+## 3. Agent roles
 
 | Role | Responsibility |
 | :--- | :--- |
-| Facilitator | Decision Brief作成、専門視点の選択、論点設計の監査、追加調査判定、推奨案の統合 |
-| Researcher | 未処理の調査要求に対するWeb検索、証拠と出典の整理、情報不足の明示 |
-| Strategist | 現状維持を含む2〜4案の設計と同一基準での比較 |
-| Review Panel | 選択された専門視点ごとに、影響、懸念、成立条件を独立評価 |
-| Challenger | 推奨案の前提、証拠、リスク、反対意見を検証 |
-| Decision Editor | 判断経緯、推奨、異論、残課題、アクションをDecision Recordへ編集 |
+| Facilitator | Draft the Decision Brief, select perspectives, audit issue coverage and clarity, decide on further research and synthesize the recommendation |
+| Researcher | Search the web for pending requests, organize evidence and sources and flag missing information |
+| Strategist | Develop and compare two to four options, including the status quo, against identical criteria |
+| Review Panel | Independently assess impacts, concerns and conditions for each selected perspective |
+| Challenger | Examine the assumptions, evidence, risks and objections behind the recommendation |
+| Decision Editor | Compile the reasoning, recommendation, dissent, open questions and actions into a Decision Record |
 
-Review PanelとChallengerの指摘は、発言元、分類、重要度、修正要否を持つ`Feedback Item`としてID管理する。Strategistは`requires_revision=true`の重要なFeedbackがある場合だけ同じ検討サイクル内で回答し、Feedback IDごとに選択肢を維持する理由または修正版を返す。各agentの寄与は発言者、宛先、複数の返信先、関連Feedback・論点・Evidenceを持つ`Deliberation Turn`として追跡する。
+Each Review Panel and Challenger finding becomes a `Feedback Item` with an ID, origin, category, severity and revision flag. Only material feedback with `requires_revision=true` triggers a Strategist response in the same cycle. For each target ID, the Strategist revises the options or explains why they stand. Each agent contribution becomes a `Deliberation Turn` with speaker, recipients, multiple reply targets and links to feedback, issues and evidence.
 
-Decision Brief、Feedback、論点、人間の追加指示から生じる調査要求は`Research Backlog`へ登録する。人間の追加指示は上書きせず履歴化し、最新指示を最優先、過去指示を矛盾しない範囲の継続条件として全agentへ渡す。
+The `Research Backlog` collects requests from the brief, feedback, issues and additional human instructions. Preserve the instruction history. Give every agent the latest instruction first and retain previous instructions wherever they remain compatible.
 
-Review Panelは登録済みのFinance、Legal / Compliance、Security、Operations、Customer、Technology、Change Management、RiskからFacilitatorが最大3役を選ぶ。自由生成ロールは現行仕様の対象外とする。
+The Facilitator selects up to three registered perspectives from Finance, Legal / Compliance, Security, Operations, Customer, Technology, Change Management and Risk. The current specification excludes freely generated roles.
 
-## 4. Run Modes
+## 4. Run modes
 
 | Mode | Reviewers | Deliberation cycles | Research passes | Human continuations | Intended use |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| 短時間 (`focused`) | 2 | 1 | 最大1 | 最大1 | 短時間の業務判断 |
-| 標準 (`standard`) | 3 | 2〜3 | 最大2 | 最大2 | 反証を受けて提案を再設計する通常の意思決定 |
-| 詳細 (`thorough`) | 3 | 3〜4 | 最大3 | 最大3 | 反証と再設計を重ねる複雑な意思決定 |
+| `focused` | 2 | 1 | Up to 1 | Up to 1 | Quick operational decisions |
+| `standard` | 3 | 2–3 | Up to 2 | Up to 2 | Routine decisions with revisions in response to challenges |
+| `thorough` | 3 | 3–4 | Up to 3 | Up to 3 | Complex decisions requiring repeated challenge and redesign |
 
-Web検索はすべてのモードで既定有効とし、ユーザーが開始前に無効化できる。
-検討サイクルはStrategist、Review Panel、Challenger、Facilitator Synthesisの一組を指す。最低回数へ達した後も重大な未解決論点または論点設計の要確認が残る場合だけ、最大回数まで追加サイクルを行う。
+Web search defaults to on in all modes. Users can disable it before starting. One cycle comprises the Strategist, Review Panel, Challenger and Facilitator Synthesis. Once the minimum is met, run additional cycles up to the maximum only if major issues remain open or the issue audit needs attention.
 
-## 5. System Interfaces
+## 5. System interfaces
 
-1. Decision Setup: 決めたいこと、背景、制約、関係者、検索設定、モデル設定
-   - 候補外の既定モデルは任意モデルとしてIDを表示する
-   - 推論強度は選択モデルが受理できる値へrun開始時に確定し、全agentとtraceで同じ値を使う
-2. Live Deliberation: フェーズ、選定ロール、調査、選択肢、レビュー、反証
-3. Research Backlog: 調査要求、優先度、関連Feedback・論点、確認状態、取得Evidence
-4. Issue Ledger: 判断基準別の重要論点、優先度、状態、重複・明瞭性の監査、解決内容
-5. Evidence: 出典、URL、関連する主張、対象調査要求、取得状態
-6. Human Checkpoint: Brief確認、最終判断、対象論点を指定した追加検討指示とその履歴
-7. Decision Record: 推奨、根拠、比較、異論、リスク、残課題、アクション、未解決論点・未完了調査・警告・未取得レビュー視点の監査情報
-8. Developer Details: 実prompt、構造化出力、token、処理時間
-9. Local Recovery: SQLiteへ保存した確認待ち・完了済みsessionをURLのsession IDまたは直前のIDから再起動後に復元
-10. Public Demo: 完全に架空の固定データだけで主要な状態遷移とDecision Recordを再生する読み取り専用UI
+1. **Decision Setup** collects the question, background, constraints, stakeholders, search and model settings. Show the ID of a default model outside the predefined choices as a custom model. At run start, resolve reasoning effort to a value the model accepts and use it consistently across all agents and the trace.
+2. **Live Deliberation** displays the phase, selected roles, research, options, reviews and challenges.
+3. **Research Backlog** shows requests, priorities, related feedback and issues, status and evidence retrieved.
+4. **Issue Ledger** groups material issues by criterion, with priority, status, overlap and clarity checks and resolutions.
+5. **Evidence** lists sources, URLs, associated claims, research requests and retrieval status.
+6. **Human Checkpoint** supports brief review, the final decision, instructions for reconsideration targeted at specific issues and their history.
+7. **Decision Record** contains the recommendation, rationale, comparison, dissent, risks, remaining work and actions. Audit details include open issues, unfinished research, warnings and missing review perspectives.
+8. **Developer Details** exposes actual prompts, structured outputs, tokens and elapsed time.
+9. **Local Recovery** restores waiting or completed SQLite sessions after restart by URL session ID or the last local ID.
+10. **Public Demo** replays major transitions and the Decision Record in a read-only interface with fixed, entirely fictional data.
 
-### Live Workspace Composition
+### Live workspace layout
 
-- デスクトップでは、議論を読む主領域`Agent Activity`と、判断・操作を行う右領域`Decision Console`の2ペインを表示する。3つ以上の独立スクロール領域は作らず、ページの読み順を維持する。
-- `Agent Activity`は生成中のagentと受信中の本文を先頭へ表示し、提案、専門レビュー、反証、回答、統合の返信関係を議論threadとして表示する。自動スクロールでユーザーの閲覧位置を移動しない。
-- 実prompt、生の構造化出力、token、処理時間は監査用の詳細表示へ折りたたむ。出力が不完全またはfallbackの場合は、確定済み本文と区別できる警告を表示する。
-- `Decision Console`は現在の状態とユーザーに必要な操作を最優先し、Human Checkpoint、推奨・選択肢、論点台帳、調査状況を段階的に開示する。判断状態は概要、論点、調査を区分し、必要な区分だけ展開できるようにする。
-- Human Checkpointで受理した補足・追加検討指示は、最新指示と過去指示、対象論点IDを判断詳細から確認できるようにする。
-- 実行メトリクスは`Decision Console`の補助情報として参照できるが、Human Checkpointや状態案内より上位に置かない。
-- 追加検討では未解決論点を選択でき、指示と対象論点IDをHuman Turnおよび介入履歴へ保存する。
-- 狭い画面では1カラムへ戻し、状態案内とHuman Checkpoint、議論、補助的な判断詳細の順に表示する。操作を先に保ちつつ、長い判断詳細で議論を画面下へ押し下げない。
-- 完了時のDecision Recordは会話ログより優先して表示し、監査用ログと論点台帳は引き続き参照可能にする。
+- Use two desktop panes. The main `Agent Activity` pane presents the discussion and the right-hand `Decision Console` supports decisions and actions. Preserve reading order and avoid three or more independent scrolling regions.
+- At the top of `Agent Activity`, show the active agent and incoming text. Thread replies across proposals, specialist reviews, challenges, responses and synthesis. Do not move the reader’s position by auto-scrolling.
+- Collapse actual prompts, raw structured output, tokens and timings into audit details. Display warnings that distinguish incomplete or fallback output from committed text.
+- In `Decision Console`, prioritize the current state and action required. Reveal checkpoints, recommendations and options, issues and research progressively. Let readers expand the overview, issues and research separately.
+- In decision details, distinguish latest and earlier accepted clarifications or instructions at human checkpoints and show their target issue IDs.
+- Keep metrics available in `Decision Console` with lower priority than checkpoints and status guidance.
+- Let users select unresolved issues for further consideration. Save instructions and target IDs in the Human Turn and intervention history.
+- On narrow screens, use a single column with status and checkpoints first, followed by discussion and supplementary details. Keep controls accessible without letting lengthy details push discussion down the page.
+- At completion, give the Decision Record priority over conversation history. Keep the audit log and Issue Ledger accessible.
 
-### Public Demo Boundary
+### Public demo boundary
 
-- 静的デモはFrontendだけで完結し、REST、SSE、OpenAI API、SQLiteへ接続しない。
-- ライブ実行と誤認されないよう、架空データであることとAPIへ接続しないことを常時表示する。
-- 前提確認、agent間の議論、Human Checkpoint、Decision Recordの各状態を固定fixtureから再生する。
-- 自動再生は`prefers-reduced-motion`を尊重し、手動の段階選択と一時停止を常に可能にする。
-- 静的デモには実行時に生成したファイルがないため、レポートと実行履歴のダウンロードボタンを表示しない。
-- 静的デモはローカルでの確認とGitHub Pagesでの配信に使う。APIキーやバックエンドの設定は不要。通常版とデモをビルドし、固定シナリオとAPIの混入を検査する。検査に失敗した場合は配信しない。
-- ライブ版は`frontend/dist`、静的デモは`frontend/dist-demo`へbuildし、FastAPIがdemo artifactを配信しないよう成果物を分離する。
+- The static demo runs entirely in the frontend without REST, SSE, OpenAI API or SQLite connections.
+- Always disclose that the data is fictional and no API is connected so visitors can distinguish the demo from a live run.
+- Replay the framing, agent discussion, human checkpoint and Decision Record from fixed fixtures.
+- Respect `prefers-reduced-motion` for autoplay. Always allow manual stage selection and pause.
+- Hide report and trace downloads because the demo creates no runtime files.
+- Use the static demo locally or on GitHub Pages without API keys or backend setup. Build both versions and check for accidental inclusion of fixed scenarios in the live app or API code in the demo. Do not deploy a failed build or a build that fails these checks.
+- Build the live frontend into `frontend/dist` and the demo into `frontend/dist-demo` so FastAPI does not serve demo artifacts.
 
 ## 6. Non-goals
 
-- 外部サービスへの書き込みや不可逆な操作
-- 無制限の自律ループ、無制限の検索、無制限のロール生成
-- 複数ユーザーの同時編集、認証・認可、永続的な組織ナレッジ
-- OpenAI以外のLLMプロバイダー
-- File Search、MCP、Deep Research相当の長時間実行
-- 現行FastAPI、SQLite、長時間workerをそのまま共有環境へ公開するdeployment
+- External writes or irreversible actions
+- Unbounded autonomous loops, searches or role generation
+- Concurrent multi-user editing, authentication, authorization or lasting organizational knowledge
+- LLM providers other than OpenAI
+- File Search, MCP or long-running work comparable to Deep Research
+- Deploying the current FastAPI application, SQLite database and long-running worker unchanged in a shared environment

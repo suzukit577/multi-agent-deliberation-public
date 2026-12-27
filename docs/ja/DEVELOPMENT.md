@@ -157,7 +157,7 @@ CLIまたはUIから取得したJSON traceの構造品質を確認する場合:
 uv run --locked python -m evaluation.trace_quality trace.json
 ```
 
-この評価は参照整合性とfield充足を対象とし、推奨内容の正しさを自動判定しない。意味品質の比較は[`evaluation/README.md`](../../evaluation/README.md)の人手rubricを使う。
+この評価は参照整合性とfield充足を対象とし、推奨内容の正しさを自動判定しない。意味品質の比較は[`evaluation/README.md`](evaluation/README.md)の人手rubricを使う。
 
 GitHub Actionsの`quality` workflowも同じ静的検査、単体テスト、Frontend buildをAPI keyなしで実行する。外部OpenAI APIを使う評価はCIへ含めず、費用と送信データを確認したうえで明示的に実施する。
 
@@ -207,4 +207,4 @@ Frontendは`frontend/package.json`を変更し、`npm install`で`package-lock.j
 
 ## データの保存と復旧
 
-[セッションの保存・再起動・復旧](../DATA_ENGINEERING_PRACTICE.md)で、snapshot と checkpoint の責務、再保存、破損行、検証手順を確認する。
+[セッションの保存・再起動・復旧](DATA_ENGINEERING_PRACTICE.md)で、snapshot と checkpoint の責務、再保存、破損行、検証手順を確認する。

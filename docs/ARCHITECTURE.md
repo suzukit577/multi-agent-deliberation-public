@@ -45,7 +45,7 @@ The live server provides an [interactive schema](http://127.0.0.1:8000/api/docs)
 
 Submit `brief_submission` with a brief in `waiting_brief`. In `waiting_decision`, submit `decision_submission` with `accept` or `continue`, feedback and target issue IDs. A `stop_request` is valid before the session reaches a terminal state. An intervention starts asynchronous work and returns a location pointing to the discussion. A missing discussion yields 404, an incompatible state yields 409, and invalid fields or settings yield 422.
 
-The snapshot contains committed messages, current state, intervention history, the active checkpoint, temporary output and metrics. Event IDs increase monotonically. Use `after` on first connection and `Last-Event-ID` on reconnect. Keep-alive comments carry no state. Fetch a fresh snapshot after committed changes. See the [full HTTP contract in Japanese](../specs/API_SPEC.md).
+The snapshot contains committed messages, current state, intervention history, the active checkpoint, temporary output and metrics. Event IDs increase monotonically. Use `after` on first connection and `Last-Event-ID` on reconnect. Keep-alive comments carry no state. Fetch a fresh snapshot after committed changes. See the [full HTTP contract](../specs/API_SPEC.md).
 
 ## Evidence and failures
 
@@ -60,3 +60,31 @@ A stop request takes effect at a safe boundary after the synchronous provider ca
 SQLite stores snapshots and graph checkpoints. A waiting session resumes from a checkpoint. Completed records remain available for inspection, download and deletion. A run interrupted mid-call becomes failed with its saved state intact. The server avoids duplicating provider calls and does not persist partial token updates.
 
 Trace checks verify references and structure. Assess the reasoning separately with the [evaluation rubric](../evaluation/README.md). The public demo renders a fixed, fictional sequence from `frontend/src/demo/` without calling the live API, model or database.
+
+## Execution details
+
+Dependencies run from the frontend through the HTTP API to application services, workflow and agents. Agents never read the UI or HTTP session. FastAPI lifespan starts and closes the manager, worker pool and SQLite connections. Routes receive dependencies from the request, avoiding import-time resources and allowing tests to start and stop independent app instances. `llm/` builds clients and model settings, `evaluation/` checks saved traces and `utils/` handles common input checks, metrics, artifacts and static assets.
+
+The OpenAPI models for strategy, evaluations, challenges, the record, agent metrics and runtime settings include nested fields. The frontend imports handwritten types from `domain/deliberation.ts` and `domain/runtime.ts`. The [workflow specification](../specs/WORKFLOW_SPEC.md#1-state-objects) lists the state fields. Both discussion panes read the same snapshot. Prompts and display messages persist with the snapshot. Feedback, turns, human instructions and the research backlog persist in graph state and the snapshot. Keep at most 48 turns. Pass agents the latest human instruction and up to three compatible earlier instructions, alongside relevant structured input and any current-cycle turns needed for replies.
+
+LangGraph `interrupt()` follows brief generation and synthesis in separate resume units from model calls, avoiding duplicate generation. Ordinary nodes use `interrupt_before`. `DiscussionRunner` determines the actual prompt before execution. The worker publishes `agent.started` with role, cycle and input, `agent.delta` for available text, `agent.completed` to trigger a fresh snapshot, `input.required` for a checkpoint and a terminal event for completion, stop or failure. Interventions are immutable resources validated against the request schema and allowed states.
+
+Only material `high` or `medium` feedback requiring changes triggers a response. Code checks missing answers and invalid references without another model call. Subsequent cycles revisit each issue. Human instructions targeting open issues without evidence generate high-priority research requests. The audit can flag `needs_review` but cannot establish semantic completeness. See the [workflow rules](../specs/WORKFLOW_SPEC.md) for profile budgets and routing.
+
+Panel members read the same committed state in parallel with `ContextThreadPoolExecutor`, which propagates LangChain callback context. Perspective IDs tag runs so logs and traces stay distinct. A fixed registry bounds concurrency and makes role displays and mandates testable in advance. Sum tokens across perspectives and use the longest call to represent parallel wait time. Only the Researcher uses hosted search. It interprets citation offsets per `output_text` block, following the [web search guide](https://developers.openai.com/api/docs/guides/tools-web-search). Temporary transport failures produce a fallback or search warning at the agent boundary. Internal exception details stay in server logs.
+
+The browser stores only the session ID in `localStorage` and the `discussion` query, preferring the URL for restoration across tabs or restarts. Persisting only committed messages avoids frequent disk writes. Trace scoring measures feedback response rate, reply and reference consistency, coverage by `tracked` or `clear` criteria and required record fields. It treats `uncertain` as insufficient assessment.
+
+## Separate demo and live builds
+
+`LiveApp` uses REST and SSE. `PublicDemo` feeds fixed fixtures to `DiscussionWorkspace`. Only types and view components are shared. The API client and `useDiscussion` contain no demo branch. Artifact downloads are disabled in the demo.
+
+```mermaid
+flowchart LR
+    FIXTURE[Fictional fixture] --> DEMO[PublicDemo]
+    DEMO --> VIEW[Shared React views]
+    VIEW --> ASSET[Vite static build]
+    ASSET --> PREVIEW[Local static preview and browser tests]
+```
+
+FastAPI binds to `127.0.0.1` and serves only `frontend/dist`. The demo uses `frontend/dist-demo` for local testing and static publication. Multiple processes, collaboration or authentication would require a separate design with shared persistence, session ownership and [deployment controls](SECURITY.md#shared-deployment).

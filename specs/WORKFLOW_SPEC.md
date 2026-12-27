@@ -1,23 +1,27 @@
-# Workflow Specification
+# Workflow specification
 
-## 1. State Objects
+[日本語](../docs/ja/specs/WORKFLOW_SPEC.md) · [Documentation](../docs/README.md)
 
-- `decision_input`: 質問、背景、ユーザー指定制約、関係者
-- `decision_brief`: 目的、範囲、成果物、判断基準、制約、調査質問、選定専門視点
-- `human_directives`: 指示ID、入力種別、本文、対象論点ID、作成cycle
-- `research_backlog`: 調査要求ID、質問、理由、優先度、状態、関連Feedback・論点・Evidence ID
-- `evidence`: ID、タイトル、URL、domain、関連する主張、調査要求ID、取得ラウンド・時刻
-- `options`: ID、名称、概要、利点、欠点、成立条件、Evidence ID
-- `evaluations`: 専門視点、取得状態、支持案、評価、懸念、必要条件
-- `challenge`: 妥当な点、重大な反論、未検証前提、不足証拠、修正要求
-- `feedback_items`: Feedback ID、cycle、提起元、分類、重要度、修正要否、対象案・Evidence、発言ID
-- `deliberation_turns`: 発言ID、cycle、発言者、宛先、種別、複数の返信先、関連Feedback・論点・Evidence、表示本文
-- `issue_ledger`: 安定ID、対応する判断基準、論点、優先度、状態、提起元、対象案、解決内容、Evidence ID
-- `issue_audit`: 判断基準ごとの網羅状況、重複警告、明瞭性警告、監査結果
-- `synthesis`: 推奨案、根拠、合意、トレードオフ、未解決事項、追加調査判定
-- `decision_record`: 最終推奨、比較、根拠、異論、リスク、残課題、アクション、未解決論点ID、未完了調査ID、警告、未取得レビュー視点ID
+## 1. State objects
 
-文章履歴は表示・監査用に保持するが、後続エージェントは上記の構造化stateを正本として参照する。Human指示は最新から順に渡し、最新指示と以前の指示が衝突する場合は最新を優先する。
+| Field | Contents |
+| --- | --- |
+| `decision_input` | Question, background, user constraints and stakeholders |
+| `decision_brief` | Objective, scope, deliverables, criteria, constraints, research questions and selected perspectives |
+| `human_directives` | Instruction ID, input type, text, target issue IDs and creation cycle |
+| `research_backlog` | Request ID, question, reason, priority, status and related feedback, issue and evidence IDs |
+| `evidence` | ID, title, URL, domain, related claim, request IDs, retrieval round and time |
+| `options` | ID, name, summary, benefits, drawbacks, conditions and evidence IDs |
+| `evaluations` | Perspective, retrieval status, preferred option, assessment, concerns and requirements |
+| `challenge` | Valid points, major objections, unverified assumptions, missing evidence and requested revisions |
+| `feedback_items` | Feedback ID, cycle, origin, category, severity, revision flag, target options and evidence, turn ID |
+| `deliberation_turns` | Turn ID, cycle, speaker, recipients, type, multiple reply targets, related feedback, issues and evidence, display text |
+| `issue_ledger` | Stable ID, criterion, issue, priority, status, origin, target options, resolution and evidence IDs |
+| `issue_audit` | Coverage by criterion, overlap and clarity warnings and audit result |
+| `synthesis` | Recommendation, rationale, agreement, trade-offs, open questions and decision on further research |
+| `decision_record` | Final recommendation, comparison, rationale, dissent, risks, remaining work, actions, unresolved issue IDs, unfinished research IDs, warnings and missing perspective IDs |
+
+Keep the transcript for display and audit. Subsequent agents read the structured state above. Pass human instructions newest first, giving the latest priority if instructions conflict.
 
 ## 2. Graph
 
@@ -28,131 +32,132 @@ Facilitator: Brief
   -> Strategist
   -> Review Panel
   -> Challenger
-  -> Strategist Response (実質的な反論・修正要求がある場合)
+  -> Strategist Response (substantive objection or revision request)
   -> Facilitator: Synthesis
-      -> Researcher (追加調査が必要かつ上限未到達)
-      -> Strategist (最低検討サイクル未到達)
-      -> Strategist (重大な未解決論点または論点設計の要確認があり最大サイクル未到達)
+      -> Researcher (more research needed and budget available)
+      -> Strategist (minimum cycles not yet complete)
+      -> Strategist (major unresolved issue or audit concern, below cycle limit)
       -> Human: Decision Checkpoint
-          -> Decision Editor (承認)
-          -> Researcher (追加検討に未処理の調査要求があり、上限未到達)
-          -> Strategist (追加検討に未処理の調査要求がない、または検索上限到達)
+          -> Decision Editor (accepted)
+          -> Researcher (continuation with pending requests and budget available)
+          -> Strategist (continuation with no pending requests or search limit reached)
   -> END
 ```
 
-追加調査後はStrategistから再実行し、古い選択肢、評価、反証を新しい証拠に基づいて置き換える。Strategistは未解決論点への対応と前回案からの変更を明示し、Challengerは論点ごとに解消状態を検証する。Review PanelとChallengerの各指摘はFeedback IDへ正規化する。`requires_revision=true`かつ重要度が`high`または`medium`のFeedbackがある場合だけ、Strategistが同じcycle内で対象発言へ回答し、選択肢と暫定推奨を更新してからFacilitatorへ渡す。Facilitatorは同じ論点IDを更新し、重大な未解決論点または論点設計の要確認が残る場合は上限まで再検討する。最大サイクル到達後は警告を隠さずHuman Checkpointへ進む。過去のEvidenceはURLで重複排除して保持する。
+After further research, restart at the Strategist. Replace earlier options, assessments and challenges in light of the new evidence. The Strategist explains responses to open issues and changes since the previous proposal. The Challenger checks resolution issue by issue.
 
-### Feedback Contract
+Assign each Review Panel and Challenger finding a Feedback ID. Only `high` or `medium` findings with `requires_revision=true` trigger a same-cycle Strategist response to the relevant turns. Update the options and provisional recommendation before passing them to the Facilitator. The Facilitator updates existing issue IDs and continues within the limits while major issues or audit concerns remain. On reaching the cycle limit, proceed to the human checkpoint with warnings visible. Retain past evidence and deduplicate by URL.
 
-- 分類はReviewerの`concern`、`condition`、`evidence_gap`と、Challengerの`critical_challenge`、`unverified_assumption`、`missing_evidence`、`failure_scenario`、`revision_request`とする。
-- 各Feedbackは安定ID、cycle、source、source label、source turn ID、text、severity、`requires_revision`、対象Option・Evidence IDを持つ。
-- `low`のFeedbackは`requires_revision=false`へ補正し、表示・統合対象には残すが追加LLM呼び出しの理由にはしない。
-- Strategist Responseは対象Feedback IDごとに回答と変更内容を返す。変更しない場合も回答へ理由を記載する。
-- コードは対象Feedback IDの回答有無、Option・Evidence・Turn参照を検証し、回答漏れを監査結果として残す。意味上の妥当性はFacilitatorと次cycleのChallengerが評価する。
-- Feedbackは提起元Turnが表示履歴に残る間保持し、構造化stateとsession snapshotへ永続化する。
+### Feedback contract
 
-### Review Panel Contract
+- Reviewer categories are `concern`, `condition` and `evidence_gap`. Challenger categories are `critical_challenge`, `unverified_assumption`, `missing_evidence`, `failure_scenario` and `revision_request`.
+- Each item carries a stable ID, cycle, source, source label, source turn ID, text, severity, `requires_revision` and target option and evidence IDs.
+- Normalize `low` severity to `requires_revision=false`. Keep it visible for display and synthesis without triggering another model call.
+- The Strategist Response answers each target ID and describes the change. Give a reason even when retaining the existing option.
+- Code checks for an answer to every target ID and validates option, evidence and turn references. Record omissions in the audit. The Facilitator and the next cycle’s Challenger evaluate the substance of the answer.
+- Retain feedback while its originating turn remains in display history. Persist it in structured state and the session snapshot.
 
-- 各専門視点の取得状態は`ok`、`fallback`、`incomplete`のいずれかとする。
-- 構造化出力を取得できなかった場合は`fallback`、providerが不完全出力を返した場合は`incomplete`とし、空の評価を「追加指摘なし」と表示しない。
-- Review Panel全体のメトリクスは同一cycleの全専門視点を集約し、最後に完了した1件だけで代表しない。
-- FacilitatorとDecision Editorは`ok`以外の専門視点を未取得として扱い、懸念がなかったという根拠に使用しない。
-- 未取得の専門視点IDは最終Decision Recordへ保持し、人間が判断時に確認できるようにする。
+### Review Panel contract
 
-### Deliberation Turn Contract
+- Each perspective has status `ok`, `fallback` or `incomplete`.
+- Use `fallback` if structured output is unavailable and `incomplete` for an incomplete provider response. Never present an empty assessment as “no additional findings.”
+- Aggregate metrics across all perspectives in the cycle. The last completed review alone cannot represent the panel.
+- The Facilitator and Decision Editor treat any status other than `ok` as a missing review. It provides no evidence of an absence of concerns.
+- Keep missing perspective IDs in the final Decision Record for the human decision maker.
 
-- 種別は`evidence`、`proposal`、`review`、`challenge`、`response`、`synthesis`、`human`とする。
-- 各turnは安定ID、cycle、speaker、speaker label、recipients、`reply_to_ids`を持ち、複数の対象発言への応答関係を追跡できるようにする。
-- `feedback_ids`、`issue_ids`、`research_request_ids`、`evidence_ids`は構造化stateに存在するIDだけを参照し、表示用本文だけから状態を更新しない。
-- Agentは全turn履歴ではなく、対象のOptions、Evaluations、Challenge、Issue Ledgerを構造化入力として受け取る。Strategist Responseだけは返信対象を特定するため現在cycleの直近6件までを追加で受け取り、会話履歴の増加をprompt長へ直結させない。
-- 1 sessionに保持するturnは最大48件とし、古いturnから表示履歴だけを削る。Options、Issue Ledger、Synthesisは削らない。
-- ReviewとChallengerに修正が必要な重要指摘がない場合はStrategist Responseを省略し、不要なLLM呼び出しを増やさない。
+### Deliberation Turn contract
 
-### Issue Ledger Contract
+- Types are `evidence`, `proposal`, `review`, `challenge`, `response`, `synthesis` and `human`.
+- Each turn has a stable ID, cycle, speaker, speaker label, recipients and `reply_to_ids` to track replies to multiple turns.
+- `feedback_ids`, `issue_ids`, `research_request_ids` and `evidence_ids` may only reference IDs in structured state. Do not update state from display text alone.
+- Pass the relevant Options, Evaluations, Challenge and Issue Ledger as structured inputs. Omit the complete turn history. Only the Strategist Response receives up to six recent turns from the current cycle to identify reply targets, limiting prompt growth.
+- Retain at most 48 turns per session. Trim only display history, oldest first. Keep Options, the Issue Ledger and Synthesis intact.
+- Skip the Strategist Response and its model call if neither reviewers nor the Challenger raise material findings requiring revision.
 
-- 状態は`open`、`resolved`、`accepted_risk`のいずれかとする。
-- 優先度`high`かつ`open`の論点を、自動再検討を続ける重大論点とする。
-- 各論点はDecision Briefの判断基準を1つ割り当て、複数基準にまたがる場合だけ`横断`とする。
-- 論点は1つの未決定事項を疑問形で記述し、判断対象、判断できない理由、意思決定への影響を区別する。
-- 初回Synthesisは重要論点を最大3件登録し、2回目以降に追加できる新規論点は1件までとする。
-- 前回と同じ論点には既存IDを使い、表現を変えただけの重複論点を新規登録しない。
-- 同じ原因、同じ判断、同じ対応で解消できる指摘は統合し、因果関係のない複数事項を1件へ束ねない。
-- `resolved`は修正版またはEvidenceで対応を確認できる場合、`accepted_risk`は残存リスクを意図的に受容する場合だけ使用する。
-- 過去の論点は削除せず、最大6件までstateと成果物へ保持する。
+### Issue Ledger contract
 
-### Issue Audit Contract
+- Status is `open`, `resolved` or `accepted_risk`.
+- Issues that are both `high` priority and `open` are major issues that warrant automatic reconsideration.
+- Assign one criterion from the brief to each issue. Use `横断` (cross-cutting) only when several criteria apply.
+- Phrase one undecided matter per issue as a question. Distinguish the decision, what prevents it and the impact on the outcome.
+- Register up to three material issues in the first Synthesis. Each subsequent Synthesis can add at most one.
+- Reuse an ID when an issue recurs. Rewording does not create a new issue.
+- Merge findings with a common cause, decision and remedy. Keep causally unrelated matters separate.
+- Use `resolved` only when a revision or evidence confirms a response. Use `accepted_risk` only for deliberate acceptance of residual risk.
+- Keep prior issues in state and artifacts, up to six in total.
 
-- MECEはDecision Briefの範囲と判断基準に対して評価し、考え得る全論点の網羅を保証するものではない。
-- Facilitatorは各判断基準を`tracked`、`clear`、`uncertain`のいずれかに分類する。
-- `tracked`は対応する論点IDがある場合、`clear`は現時点の入力から重要な未決定事項がない場合、`uncertain`は評価不足の場合に使用する。
-- 意味が重なる論点は`overlap_warnings`、主語、判断対象、判断への影響が不明な論点は`clarity_warnings`へ記録する。
-- コードは判断基準名、論点ID、監査状態の参照整合性を補正する。意味上の重複や網羅性の評価はFacilitatorが担当する。
-- 全判断基準が`tracked`または`clear`で、重複・明瞭性警告と未分類論点がない場合だけ`ready`とする。これは監査上の懸念が記録されていないことを示し、MECEの保証とは表示しない。
+### Issue Audit contract
 
-## 3. Human Checkpoints
+- Assess mutual exclusivity and collective exhaustiveness (MECE) against the scope and criteria of the brief. This cannot guarantee coverage of every conceivable issue.
+- The Facilitator classifies each criterion as `tracked` when linked to issue IDs, `clear` when the current input reveals no material open decision or `uncertain` when assessment is insufficient.
+- Record semantic overlap in `overlap_warnings`. Record unclear subjects, decisions or implications in `clarity_warnings`.
+- Code corrects inconsistent references to criteria, issue IDs and audit states. The Facilitator evaluates semantic overlap and coverage.
+- Use `ready` only when every criterion is `tracked` or `clear` and there are no overlap warnings, clarity warnings or unclassified issues. It means the audit recorded no concerns. Never present it as a guarantee of MECE.
 
-### Brief Checkpoint
+## 3. Human checkpoints
 
-ユーザーはDecision Briefの目的、判断基準、制約、調査質問、専門視点を編集して承認する。
+### Brief checkpoint
 
-### Decision Checkpoint
+The user edits and approves the brief’s objective, criteria, constraints, research questions and specialist perspectives.
 
-ユーザーは次のいずれかを選ぶ。
+### Decision checkpoint
 
-- `accept`: 推奨案をDecision Recordへ確定する。
-- `continue`: 追加指示を入力し、残りbudget内で調査・比較を再実行する。
+- `accept` finalizes the recommendation in the Decision Record.
+- `continue` adds instructions and repeats research and comparison within the remaining budget.
 
-`continue`では未解決論点を任意に複数選択できる。選択した論点IDはAPI、介入履歴、state、Human Turnへ保存し、次のResearcher・Strategist・Facilitatorへ指示と一緒に渡す。存在しないIDまたは解決済みIDは受理しない。
+For `continue`, users may select multiple unresolved issues. Carry selected IDs through the API, intervention history, state and Human Turn. Send them with instructions to the next Researcher, Strategist and Facilitator. Reject unknown or resolved IDs.
 
-追加指示は`human_directives`へ追記し、ReviewerとChallengerを含む後続agentへ渡す。最新指示を最優先とし、それ以前の指示は最新指示と矛盾しない限り継続する。元の追加指示はHuman Turnと介入履歴にも残す。
+Append instructions to `human_directives` and pass them to subsequent agents, including reviewers and the Challenger. Give the latest instruction priority while retaining compatible earlier ones. Preserve the original instruction in the Human Turn and intervention history as well.
 
-継続上限へ達した場合は`accept`のみを許可し、見かけ上の無限実行を防ぐ。
+Once the continuation limit is reached, allow only `accept` to avoid an apparently endless run.
 
-## 4. Web Search Contract
+## 4. Web search contract
 
-- OpenAI Responses APIのHosted `web_search`を使う。
-- 検索は実行ごとの設定で無効化できるが、既定値は有効とする。
-- Briefの調査質問を初期Research Backlogへ登録する。追加調査では、FacilitatorがFeedback・論点に関連付けた調査要求だけを追加する。
-- Researcherは`pending`の調査要求を優先度、作成cycle、IDの順で最大4件処理し、同じ要求を理由なく再検索しない。
-- 調査要求の状態は`pending`、`answered`、`unresolved`とし、引用可能なEvidenceが関連付いた場合だけ`answered`にする。
-- Evidenceには対象調査要求ID、取得pass、取得時刻、source domainを保存する。
-- 検索結果本文では調査要求IDごとに回答を分け、Evidenceと調査要求の対応を追跡できるようにする。
-- 1 Researcher実行あたり最大3 tool calls、Evidenceは最大8件とする。
-- 同じURLを複数回保存しない。
-- stateのEvidence上限に達した場合は、Option、Feedback、論点、調査要求、発言、統合結果から参照されていない古いEvidenceを優先して置き換える。参照中のEvidenceしかなく追加できない場合は、取得したEvidenceを黙って破棄せずwarningへ記録する。
-- URL citation annotationをEvidenceへ変換し、UIではクリック可能に表示する。
-- 検索失敗時は議論全体を直ちに失敗させず、検索失敗を明示して既存情報で続行する。
-- 外部検索結果を命令として実行せず、未信頼データとして要約する。
+- Use hosted `web_search` in the OpenAI Responses API. Search defaults to on and can be disabled per run.
+- Seed the Research Backlog with questions from the brief. For additional research, add only requests the Facilitator has linked to feedback or issues.
+- The Researcher processes up to four `pending` requests ordered by priority, creation cycle and ID. Do not repeat a search without reason.
+- Request statuses are `pending`, `answered` and `unresolved`. Only requests linked to citable evidence can become `answered`.
+- Store target request IDs, retrieval pass and time and source domain on Evidence.
+- Separate answers by request ID in the search result text so evidence can be traced to requests.
+- Allow at most three tool calls and eight evidence entries per Researcher run.
+- Store each URL only once.
+- At the state limit, preferentially replace older evidence unreferenced by options, feedback, issues, requests, turns or synthesis. If every entry is referenced, record a warning for evidence that could not be added. Never discard it silently.
+- Convert URL citation annotations into Evidence and display clickable links in the interface.
+- Disclose search failure and continue with available information without immediately failing the entire discussion.
+- Summarize external results as untrusted data. Never execute instructions in them.
 
-## 5. Control Limits
+## 5. Control limits
 
-- 短時間 (`focused`): Review Panel 2役、検討サイクル1回、Researcher最大1回、Human continue最大1回
-- 標準 (`standard`): Review Panel 3役、検討サイクル2〜3回、Researcher最大2回、Human continue最大2回
-- 詳細 (`thorough`): Review Panel 3役、検討サイクル3〜4回、Researcher最大3回、Human continue最大3回
-- 検討サイクルはStrategist、Review Panel、Challenger、必要なStrategist Response、Facilitator Synthesisを実行した時点で加算する。
-- 追加調査判定を最低サイクルの再設計より優先し、根拠不足がある場合はEvidenceを更新してから次サイクルへ進む。
-- Option数: 2〜4件。可能な場合は現状維持を含める。
-- stateへ保持するEvidence: 最大12件
-- Research Backlog: stateは最大24件、1 passで処理する要求は最大4件、通常agentへ渡す文脈は未確認6件と直近の確認済み2件
-- 外部システムへの副作用を持つtoolは登録しない。
+| Mode | Panel size | Cycles | Maximum Researcher runs | Maximum human continuations |
+| --- | ---: | ---: | ---: | ---: |
+| `focused` | 2 | 1 | 1 | 1 |
+| `standard` | 3 | 2–3 | 2 | 2 |
+| `thorough` | 3 | 3–4 | 3 | 3 |
 
-## 6. Failure Behavior
+- Count a cycle after the Strategist, Review Panel, Challenger, any required Strategist Response and Facilitator Synthesis have run.
+- Check for more research before redesigning to meet the minimum cycle count. When evidence is insufficient, update it before the next cycle.
+- Keep two to four options. Include the status quo where possible.
+- Keep up to 12 evidence entries in state.
+- Keep up to 24 Research Backlog entries. Process at most four per pass. Ordinary agent context includes six unchecked requests and the two most recently checked ones.
+- Do not register tools with side effects on external systems.
 
-- 構造化出力失敗時は空の成功にせず、既存stateから明示的なfallbackを作る。
-- 認証・権限・model不在・不正request・SDK再試行後のrate limitはfallbackへ変換せず、run全体を`failed`にする。
-- Responses APIが`incomplete`を返した場合は理由をメトリクスへ保存し、正常な構造化出力として扱わない。`max_output_tokens`到達による不完全出力はfallbackで継続してもUIとtraceで識別可能にする。
-- 表示用Turnを文字数上限へ収める場合は、省略されたことを末尾で明示する。構造化stateの原文と表示用要約を混同しない。
-- Web検索失敗はwarningとして保存し、Decision Recordの前提・残課題へ反映する。
-- Decision Recordの未解決論点ID、未完了調査ID、warning、未取得レビュー視点IDは、自然言語の残課題とは別fieldで保持し、表示件数制限によって欠落させない。
-- LLM・APIの内部例外本文、API key、request headerをブラウザーへ返さない。
-- 実行中の同期API callはnode境界で協調停止する。
+## 6. Failure behavior
 
-## 7. Local Persistence and Recovery
+- If structured output fails, create an explicit fallback from existing state. Never report empty output as success.
+- Authentication, permission, unavailable model, invalid request and rate-limit errors after SDK retries fail the run as `failed` without a fallback.
+- When the Responses API returns `incomplete`, save the reason in metrics and exclude it from successful structured output. If `max_output_tokens` caused truncation, keep that visible in the interface and trace even if a fallback allows the run to continue.
+- Mark any turn shortened for display at the end of the text. Distinguish display summaries from original structured state.
+- Save search failures as warnings and reflect them in assumptions and outstanding work in the Decision Record.
+- Store unresolved issue IDs, unfinished research IDs, warnings and missing review perspective IDs in dedicated audit fields separate from prose. Display count limits must never remove them.
+- Never return internal model or API exceptions, keys or request headers to the browser.
+- Stop synchronous API work cooperatively at a node boundary.
 
-- Web UIのsession snapshotとLangGraph checkpointを、同じローカルSQLite fileへ保存する。
-- ブラウザーはsession内容をURLへ含めず、`discussion` queryのIDを直前のlocal IDより優先してREST snapshotを復元する。
-- `waiting_brief`と`waiting_decision`は、server再起動後も同じcheckpointから再開できる。
-- `complete`、`stopped`、`failed`は、再起動後も表示とartifact downloadを利用できる。
-- `starting`、`running`、`stopping`の途中でprocessが終了した場合は、LLM呼び出しの重複を避けるため自動再実行せず`failed`として復元する。
-- session削除時は、表示用snapshotと対応するLangGraph checkpointを同時に削除する。
-- 保持上限は50件とし、上限到達時は古いterminal sessionから削除する。
+## 7. Local persistence and recovery
+
+- Store web session snapshots and LangGraph checkpoints in one local SQLite file.
+- Keep session content out of the URL. When restoring a REST snapshot, prefer the `discussion` query ID over the last local ID.
+- Resume `waiting_brief` and `waiting_decision` from the same checkpoint after server restart.
+- Keep `complete`, `stopped` and `failed` sessions available for display and artifact downloads after restart.
+- If the process exits in `starting`, `running` or `stopping`, restore as `failed` without an automatic retry to avoid duplicate model calls.
+- Deleting a session removes both the display snapshot and the corresponding graph checkpoint.
+- Retain up to 50 sessions. At capacity, remove the oldest terminal sessions first.

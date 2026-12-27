@@ -29,7 +29,7 @@ Multi-Agent Deliberationでは、選択肢ごとに根拠と異論を記録し�
 
 ## 3. State Model
 
-LangGraph stateを後続agentが参照する唯一の正本とする。RESTでは内部dictを直接公開せず、`backend/state_views.py`のread modelへ投影する。request schema、内部state、公開snapshotの変更理由を分離し、OpenAPIでFrontendが依存する構造を確認できるようにする。
+後続のエージェントは、処理に必要な情報を LangGraph の state だけから取得する。RESTでは内部dictを直接公開せず、`backend/state_views.py`のread modelへ投影する。request schema、内部state、公開snapshotの変更理由を分離し、OpenAPIでFrontendが依存する構造を確認できるようにする。
 
 Strategy、Evaluation、Challenge、Decision Record、Agent metrics、runtime configは入れ子を含めたPydantic modelとしてOpenAPIへ公開する。Frontend型は責務別の`domain/deliberation.ts`と`domain/runtime.ts`から直接参照する。OpenAPIからの自動生成は未導入のため、公開契約変更時はBackend model、Frontend型、OpenAPI回帰テストを同じ変更で更新する。
 
@@ -72,9 +72,9 @@ Facilitatorは同時に、各判断基準を`tracked`、`clear`、`uncertain`へ
 4. `input.required`: Human Checkpointへの到達を公開
 5. terminal event: 完了、停止、失敗を公開
 
-SSEへstate全文を複製しない。ブラウザーは通知後にREST snapshotを取得し、再接続時も同じ正本から画面を復元する。
+SSEへstate全文を複製しない。ブラウザーは通知後にREST snapshotを取得し、再接続時も同じ REST snapshot から画面を復元する。
 
-HTTP APIは`/api/v1`でversioningする。議論を親resource、人間のBrief提出・最終判断・停止要求をimmutableなintervention resourceとして扱う。状態遷移をURL上の動詞へ分散させず、許可状態とrequest schemaで介入種別を検証する。詳細は[HTTP API仕様](../../specs/API_SPEC.md)を参照する。
+HTTP APIは`/api/v1`でversioningする。議論を親resource、人間のBrief提出・最終判断・停止要求をimmutableなintervention resourceとして扱う。状態遷移をURL上の動詞へ分散させず、許可状態とrequest schemaで介入種別を検証する。詳細は[HTTP API仕様](specs/API_SPEC.md)を参照する。
 
 FastAPIのlifespanで`DiscussionManager`、ワーカープール、SQLite接続を初期化し、停止時に解放する。ルートを定義するモジュールはリクエストから必要な依存先を受け取り、インポート時にリソースを確保しない。これにより、テストごとにアプリケーションの起動と終了を独立して扱える。
 
@@ -153,7 +153,7 @@ flowchart LR
     ASSET --> PREVIEW[Local static preview and browser tests]
 ```
 
-共有するのは型と表示componentだけで、artifact downloadはdemo modeで無効化する。通常版は`frontend/dist`、静的デモは`frontend/dist-demo`へbuildし、FastAPIは通常版だけを配信する。静的デモはローカルpreviewとbrowser testへ限定する。通常のFastAPI、SQLite、OpenAI接続を共有環境へ移す場合は、認証、session ownership、永続store、rate limitを含む別仕様が必要になる。
+共有するのは型と表示componentだけで、artifact downloadはdemo modeで無効化する。通常版は`frontend/dist`、静的デモは`frontend/dist-demo`へbuildし、FastAPIは通常版だけを配信する。静的デモはローカルでの確認とブラウザーテストに使い、GitHub Pages には静的デモのビルド結果だけを公開する。通常のFastAPI、SQLite、OpenAI接続を共有環境へ移す場合は、認証、session ownership、永続store、rate limitを含む別仕様が必要になる。
 
 ## 11. Runtime Characteristics
 

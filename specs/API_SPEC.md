@@ -1,71 +1,70 @@
-# HTTP API Specification
+# HTTP API specification
+
+[日本語](../docs/ja/specs/API_SPEC.md) · [Documentation](../docs/README.md)
 
 ## 1. Scope
 
-Multi-Agent DeliberationのHTTP APIは`/api/v1`を基底pathとする。議論と人間介入をresourceとして扱い、進捗通知だけをServer-Sent Eventsで補完する。
-
-REST snapshotを画面復元の正本とし、SSE eventへ完全なstateを複製しない。
+The HTTP API uses `/api/v1` as its base path. Discussions and human interventions are resources. Server-sent events (SSE) carry progress updates only. Restore the interface from the REST snapshot. Do not replicate the entire state in events.
 
 ## 2. Resources
 
 | Method | Path | Success | Purpose |
 | :--- | :--- | :---: | :--- |
-| `GET` | `/api/v1/health` | `200` | process healthを取得 |
-| `GET` | `/api/v1/config` | `200` | 公開可能なruntime設定を取得 |
-| `POST` | `/api/v1/discussions` | `202` | 非同期の熟議resourceを作成 |
-| `GET` | `/api/v1/discussions/{id}` | `200` | 最新snapshotを取得 |
-| `DELETE` | `/api/v1/discussions/{id}` | `204` | terminalな熟議resourceを削除 |
-| `POST` | `/api/v1/discussions/{id}/interventions` | `202` | Human Checkpoint入力または停止要求を作成 |
-| `GET` | `/api/v1/discussions/{id}/events` | `200` | event ID付きSSEを購読 |
-| `GET` | `/api/v1/discussions/{id}/report` | `200` | Decision RecordのMarkdown表現を取得 |
-| `GET` | `/api/v1/discussions/{id}/trace` | `200` | 実行traceのJSON表現を取得 |
+| `GET` | `/api/v1/health` | `200` | Check process health |
+| `GET` | `/api/v1/config` | `200` | Read public runtime settings |
+| `POST` | `/api/v1/discussions` | `202` | Create an asynchronous discussion |
+| `GET` | `/api/v1/discussions/{id}` | `200` | Read the latest snapshot |
+| `DELETE` | `/api/v1/discussions/{id}` | `204` | Delete a discussion in a terminal state |
+| `POST` | `/api/v1/discussions/{id}/interventions` | `202` | Submit checkpoint input or a stop request |
+| `GET` | `/api/v1/discussions/{id}/events` | `200` | Subscribe to SSE with event IDs |
+| `GET` | `/api/v1/discussions/{id}/report` | `200` | Retrieve the Decision Record as Markdown |
+| `GET` | `/api/v1/discussions/{id}/trace` | `200` | Retrieve the run trace as JSON |
 
-`POST /discussions`は処理完了を待たないため`202 Accepted`を返し、`Location`に作成済みdiscussionのURLを設定する。介入後も後続agentが非同期実行されるため、介入作成は`202 Accepted`とし、`Location`は更新対象discussionを示す。
+`POST /discussions` returns `202 Accepted` with the new discussion URL in `Location` before processing finishes. Creating an intervention also returns `202 Accepted` because subsequent agents run asynchronously. Its `Location` points to the affected discussion.
 
-## 3. Snapshot Contract
+## 3. Snapshot contract
 
-Discussion snapshotは、session status、型付きstate read model、確定済みAgent message、介入履歴、現在のHuman Checkpoint、生成中表示、メトリクスを返す。LangGraphの内部stateへfieldを追加しても自動では公開せず、API read modelとFrontend型を同じ変更で更新する。
+A snapshot contains session status, a typed view of state, committed agent messages, intervention history, the current human checkpoint, in-progress output and metrics. Adding a field to internal LangGraph state does not expose it automatically. Update the API read model and frontend types together.
 
-- `state`はDecision Brief、Research Backlog、Evidence、Options、Feedback、Turn、Issue Ledger、Issue Audit、Synthesis、Decision Recordを型付きfieldとして公開する
-- `messages`はrole、cycle、表示内容、実prompt、メトリクス、構造化raw outputを持つ
-- `interrupt_value`は`kind`をdiscriminatorとするBriefまたはDecision checkpointとする
-- `active_output`は生成中の一時表示であり、確定stateや永続messageの代替にしない
-- `evaluations`は専門視点ごとの取得状態を持ち、`final_report`は未解決論点ID、未完了調査ID、warning、未取得レビュー視点IDを監査fieldとして公開する
-- OpenAPI schemaをBackendとFrontend間の公開契約として利用する
+- `state` exposes typed fields for the Decision Brief, Research Backlog, Evidence, Options, Feedback, Turn, Issue Ledger, Issue Audit, Synthesis and Decision Record.
+- `messages` includes the role, cycle, display content, actual prompt, metrics and raw structured output.
+- `interrupt_value` uses `kind` to distinguish the brief and decision checkpoints.
+- `active_output` holds a temporary preview while generation is in progress. Keep committed state and persistent messages separate.
+- `evaluations` tracks the result status of each review perspective. Audit fields on `final_report` expose unresolved issue IDs, unfinished research IDs, warnings and missing review perspective IDs.
+- The OpenAPI schema defines the public contract between backend and frontend.
 
-## 4. Intervention Contract
+## 4. Intervention contract
 
-`POST /api/v1/discussions/{id}/interventions`は`type`をdiscriminatorとする。
+`POST /api/v1/discussions/{id}/interventions` discriminates requests by `type`.
 
 | Type | Data | Allowed status |
 | :--- | :--- | :--- |
 | `brief_submission` | `brief` | `waiting_brief` |
-| `decision_submission` | `action: accept | continue`、`feedback`、`target_issue_ids` | `waiting_decision` |
-| `stop_request` | 追加dataなし | terminal以外 |
+| `decision_submission` | `action: accept` or `action: continue`, `feedback`, `target_issue_ids` | `waiting_decision` |
+| `stop_request` | No additional data | Any nonterminal state |
 
-受理した介入は`id`、`type`、`created_at`、`data`を付けてdiscussion snapshotとtraceへ保存する。状態に合わない介入と二重送信は`409 Conflict`にする。
+Save accepted interventions in the discussion snapshot and trace with `id`, `type`, `created_at` and `data`. Return `409 Conflict` for duplicate submissions and interventions incompatible with the current state.
 
-`target_issue_ids`は任意の文字列配列とする。`continue`時は現在stateに存在する`open`論点だけを受理し、未知または解決済みのIDを`422 Unprocessable Entity`相当の実行設定エラーとして拒否する。`accept`時は最終補足と関連論点を監査履歴へ残すため同じfieldを利用できる。
+`target_issue_ids` is an optional array of strings. For `continue`, accept only `open` issues in the current state. Reject unknown or resolved IDs as invalid run settings with `422 Unprocessable Entity`. For `accept`, the same field can associate issues with final comments in the audit history.
 
-## 5. Error and Validation Contract
+## 5. Errors and validation
 
-- 存在しないdiscussionは`404 Not Found`
-- 現在状態で受理できない操作は`409 Conflict`
-- request schemaまたは実行設定の不備は`422 Unprocessable Entity`
-- request schemaに存在しないfieldと未登録の実行モード・推論強度は`422 Unprocessable Entity`
-- 内部例外、API key、provider response本文を公開errorへ含めない
-- `DELETE`成功時はresponse bodyを返さず、SQLite上のsession snapshotとcheckpointも削除する
-- Markdown由来のリンクは保存済みEvidence URLだけを遷移可能にし、それ以外のLLM生成URLは文字列として表示する
+- Return `404 Not Found` for an unknown discussion.
+- Return `409 Conflict` when the current state precludes the operation.
+- Return `422 Unprocessable Entity` for an invalid request or run settings. This includes fields missing from the request schema and unregistered run modes or reasoning efforts.
+- Exclude internal exceptions, API keys and provider response bodies from public errors.
+- A successful `DELETE` returns no body and removes both the SQLite snapshot and the checkpoint.
+- In Markdown, activate only stored Evidence URLs. Render other model-generated URLs as text.
 
-## 6. SSE Contract
+## 6. SSE contract
 
-SSEはREST resourceの代替ではなく、snapshot再取得の契機と生成中差分を配信する補助channelである。
+SSE signals when to fetch the REST snapshot again and streams incremental output during generation.
 
-- event IDを単調増加させる
-- 初回接続は`after`、再接続は`Last-Event-ID`を利用する
-- 確定state変更後はFrontendがdiscussion snapshotを再取得する
-- keep-aliveはcommentとして送り、不要なmessage eventを発生させない
+- Increase event IDs monotonically.
+- Use `after` on first connection and `Last-Event-ID` on reconnection.
+- After a committed state change, the frontend fetches the discussion snapshot again.
+- Send keep-alives as comments to avoid unnecessary message events.
 
-## 7. Deliberate Omissions
+## 7. Deliberate omissions
 
-localhost向け単一利用者仕様では、全discussionのcollection listingを公開しない。sessionはSQLiteへ永続化するが、認証・ownershipがないため、IDを知るsessionだけを取得できる契約を維持する。
+The single-user localhost API exposes no collection listing of discussions. SQLite persists sessions, but the app has no authentication or ownership controls. A client must know a session ID to retrieve it.

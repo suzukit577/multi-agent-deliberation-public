@@ -113,7 +113,7 @@ class DiscussionRunner:
             raise DiscussionExecutionError(prepared.role, exc) from exc
 
         elapsed = perf_counter() - started
-        # streamのchunkでは部分更新を復元せず、checkpointer上の確定stateを唯一の正本とする
+        # ノード実行後の状態は、チェックポイントから読み直したスナップショットで取得する
         snapshot = self.snapshot(prepared.thread_id)
         if not snapshot or not snapshot.state:
             raise DiscussionExecutionError(prepared.role, RuntimeError("実行後のstateを取得できませんでした。"))

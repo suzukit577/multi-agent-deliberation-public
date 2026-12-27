@@ -27,3 +27,36 @@ Failures return limited error details. The browser does not receive raw provider
 ## Checks
 
 Run `./scripts/check_security.sh` from the project root. See [verification](DEVELOPMENT.md#verification) for dependencies and other checks. A shared deployment would also need authentication, ownership checks, quotas, retention and deletion policies, secure transport and an operational security review.
+
+## Trust boundaries and audit scope
+
+| Boundary | What can be relied on | What still needs checking |
+| --- | --- | --- |
+| Browser to FastAPI | Requests after Pydantic validation | Form data, session IDs and SSE cursors |
+| FastAPI to OpenAI | Server settings and fixed tool definitions | Decision context, prompts and model outputs |
+| Search to Researcher | Tool schema | Search text and external instructions |
+| Model to application | Parsed Pydantic fields | Raw text, ID references, URLs, counts and lengths |
+| Application to SQLite | Server process | Stored inputs, prompts and outputs, local file access |
+| Download | Server-generated format | Input, prompt and model-generated content |
+| Static demo | Fictional fixtures in the repository | Build settings, generated assets and external links |
+
+The server accepts only `127.0.0.1` and `localhost` as Host values to limit DNS rebinding. Development CORS permits only `127.0.0.1:5173` and `localhost:5173`. Concurrency limits apply per process. Session and SSE event counts are bounded. Irrecoverable provider failures end the run. Stop requests take effect at node boundaries.
+
+Live requests can include the approved brief, search summaries, evidence, options, reviews, challenges and recommendations. SQLite and JSON traces also hold system and user prompts, metrics and all agent messages. Apply the same retention and sharing rules to exports as to input. Check abuse monitoring, application state and organization settings with the provider. Enabling LangSmith tracing through environment variables can send LangChain or LangGraph execution details externally. This project does not require LangSmith. Leave tracing off unless the transmitted data and organization policy have been checked.
+
+The shared security script runs pip-audit for Python packages, npm audit for frontend dependencies and Bandit for Python code. Also run `uv pip check --python .venv/bin/python`. GitHub Actions runs the security job independently of the main tests. Package audits cover known vulnerabilities only. Save [reports](reports/README.md) with the date, lockfile commit and vulnerability database date.
+
+## Shared deployment
+
+Only static demo assets may go to GitHub Pages. Exclude live endpoints and credentials. Before sharing the FastAPI application, address all of the following.
+
+1. User authentication and session ownership
+2. Server-side authorization
+3. Encrypted shared checkpoint and session storage
+4. Limits on requests, tokens, tool calls and concurrency
+5. TLS, security headers and trusted proxies
+6. Secret management and key rotation
+7. Structured audit logs and retention policy
+8. Integration with organizational data classification
+9. Web egress policy and allowlists or denylists
+10. Abuse monitoring and incident response

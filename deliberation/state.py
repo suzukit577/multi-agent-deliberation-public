@@ -9,7 +9,7 @@ from utils.output_guard import clean_items, clean_multiline_text, clean_text
 
 
 class AgentState(TypedDict):
-    """LangGraph、実行サービス、UIが共有する熟議stateの正本"""
+    """LangGraph、実行サービス、UI が共有する熟議状態のフィールドと型を定義する"""
 
     question: str
     context: str

@@ -82,7 +82,7 @@ def _run_one(llm, state: AgentState, perspective: Perspective) -> tuple[dict, di
         "status": status,
         "assessment": clean_text(data.get("assessment"), settings.max_deliberation_chars),
         "supported_option_ids": [item for item in data.get("supported_option_ids", []) if item in valid_options],
-        # 既存の表示・統合処理には分類別配列も残し、Feedback Itemを新しい正本とする
+        # 既存の表示・統合処理が使う分類別の配列を、feedback_items と同じ項目から作る
         "concerns": [item["text"] for item in feedback if item["category"] == "concern"],
         "conditions": [item["text"] for item in feedback if item["category"] == "condition"],
         "evidence_gaps": [item["text"] for item in feedback if item["category"] == "evidence_gap"],
