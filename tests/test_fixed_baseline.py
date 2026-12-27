@@ -182,15 +182,18 @@ class ComparisonTest(TestCase):
     def test_rate_limit_does_not_imply_insufficient_quota(self):
         """明示的な残高不足と通常の利用制限を区別し、どちらも次の生成を止める"""
         response = httpx2.Response(429, request=httpx2.Request("POST", "https://example.invalid"))
-        for code, flag in (
-            ("insufficient_quota", "insufficient_quota"),
-            ("rate_limit_exceeded", "rate_limited"),
-            (None, "rate_limited"),
+        for body, flag in (
+            ({"code": "insufficient_quota"}, "insufficient_quota"),
+            ({"type": "insufficient_quota", "code": "credit_balance_exhausted"}, "insufficient_quota"),
+            ({"type": "insufficient_quota"}, "insufficient_quota"),
+            ({"code": "credit_balance_exhausted"}, "insufficient_quota"),
+            ({"code": "rate_limit_exceeded"}, "rate_limited"),
+            ({}, "rate_limited"),
         ):
-            with self.subTest(code=code):
+            with self.subTest(body=body):
                 meter = Meter("fixture")
                 chain = Mock()
-                chain.invoke.side_effect = RateLimitError("sensitive message", response=response, body={"code": code})
+                chain.invoke.side_effect = RateLimitError("sensitive message", response=response, body=body)
                 with self.assertRaises(RateLimitError):
                     meter.invoke(chain, [], {}, 100, SingleOutput)
                 with self.assertRaises(StopRun):

@@ -37,9 +37,9 @@ Generating traces through the live OpenAI API costs money and sends data externa
 
 ## Comparative study design
 
-The study will examine when research, challenge and human intervention help answer the [research question](../specs/PROJECT_SPEC.md#research-question-and-sequence). The [two interrupted batches](../docs/reports/fixed-information-v1.md) show where the standard workflow exhausted its budget.
+The study will examine when research, challenge and human intervention help answer the [research question](../specs/PROJECT_SPEC.md#research-question-and-sequence). The [18 live trials](../docs/reports/fixed-information-v1.md) show where the standard workflow exhausted its budget. The report also covers two earlier interruptions.
 
-The [fixed-information baseline protocol v1](baseline-protocol.md) defines D1 conditions. The [materials](baseline-materials.json) contain the original input hashes and shared fictional documents. The design covers three cases, two approaches and three repetitions per pairing. The shared input path is implemented. Live trials stopped early and independent human scoring remains pending. The initial study compares whole configurations under common resource ceilings. Actual consumption can differ, so this cannot isolate the effect of dividing work at equal cost.
+The [fixed-information baseline protocol v1](baseline-protocol.md) defines D1 conditions. The [materials](baseline-materials.json) contain the original input hashes and shared fictional documents. The design covers three cases, two approaches and three repetitions per pairing. All 18 trials ran. Only the single-pass approach produced records, and independent human scoring remains pending. The initial study compares whole configurations under common resource ceilings. Actual consumption can differ, so this cannot isolate the effect of dividing work at equal cost.
 
 1. Select existing fictional cases and record inputs, criteria, requested output fields, model conditions, repetitions, stopping rules and budget in advance. Distinguish conditions tuned after seeing cases from later holdout cases.
 2. First compare one agent with the current workflow using the same information. The comparison runner sends the same fixed sources to both approaches to exclude differences in web search.
@@ -48,7 +48,7 @@ The [fixed-information baseline protocol v1](baseline-protocol.md) defines D1 co
 5. Report total tokens, external calls, processing time and human review effort. Separate comparisons at similar budgets from quality and cost comparisons across current profiles. Budget differences prevent attributing the entire effect to architecture.
 6. After the baseline, vary challenge, extra human constraints and additional web information one at a time. Fix both the content and timing of human interventions. Specify any workflow changes before implementation.
 
-Report inconclusive differences and improvements too small to justify additional cost. These fixed cases cannot establish real business outcomes after adoption or the correctness of consequential decisions. The [handoff](../docs/PROJECT_HANDOFF.md#research-sequence-and-completion-criteria) tracks outstanding live runs, scoring and publication.
+Report inconclusive differences and improvements too small to justify additional cost. These fixed cases cannot establish real business outcomes after adoption or the correctness of consequential decisions. The [handoff](../docs/PROJECT_HANDOFF.md#research-sequence-and-completion-criteria) tracks the results and remaining scoring work.
 
 ## Run the fixed comparison
 
@@ -56,4 +56,4 @@ Read the [protocol](baseline-protocol.md) first. From a clean checkout, run `uv 
 
 Each batch gets a new `tmp/baseline-*/` directory. Keep it local. The manifest links pseudonymous reviewer files and effort records to the shuffled packets in `review/`. Share only that subdirectory with authorized reviewers. Keep missing records unscored. Inspect `audit/` for the unfiltered citations, graph history and usage. If reported usage is missing or the API rejects a setting, the batch stops. Never splice a second run into the first. The summary separates document IDs, exact criterion names and unresolved research from factual support and human ratings.
 
-To summarize one saved batch offline, replace `BATCH` with its directory name and run `uv run --locked python -m evaluation.summarize_baseline tmp/BATCH`. The summary checks the order and source hashes and counts missing trials separately. A partial usage subtotal covers only calls that reported usage. The [December 28 results](../docs/reports/fixed-information-v1.md) show how to interpret a stopped batch.
+To summarize one saved batch offline, replace `BATCH` with its directory name and run `uv run --locked python -m evaluation.summarize_baseline tmp/BATCH`. The summary checks the order and source hashes and counts missing trials separately. A partial usage subtotal covers only calls that reported usage. The [December 28 results](../docs/reports/fixed-information-v1.md) cover the full schedule and two earlier interruptions.

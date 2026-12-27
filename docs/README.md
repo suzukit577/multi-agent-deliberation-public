@@ -17,7 +17,7 @@
 | Review database code | [SQLite conventions](SQL_STYLE.md) | [SQL コーディング規約](ja/SQL_STYLE.md) |
 | Restore a session | [Storage and recovery](DATA_ENGINEERING_PRACTICE.md) | [セッションの保存と復旧](ja/DATA_ENGINEERING_PRACTICE.md) |
 | Score records and traces | [Evaluation rubric](../evaluation/README.md) | [評価基準](ja/evaluation/README.md) |
-| See where the live comparison stopped | [Run results and limitations](reports/fixed-information-v1.md) | [実測結果と限界](ja/reports/fixed-information-v1.md) |
+| Check completion and token use | [Run results and limitations](reports/fixed-information-v1.md) | [実測結果と限界](ja/reports/fixed-information-v1.md) |
 | Compare the two approaches | [Baseline protocol](../evaluation/baseline-protocol.md) | [基準比較の手順](ja/evaluation/baseline-protocol.md) |
 | Check project status and planned research | [Project handoff](PROJECT_HANDOFF.md) | [引き継ぎと研究計画](ja/PROJECT_HANDOFF.md) |
 | Record a release audit | [Verification reports](reports/README.md) | [検証レポート](ja/reports/README.md) |

@@ -78,7 +78,11 @@ class Meter:
                 # 429 だけでは残高不足と断定できない。エラー本文は保存しない
                 if isinstance(error, APIStatusError):
                     if error.status_code == 429:
-                        self.flags.add("insufficient_quota" if error.code == "insufficient_quota" else "rate_limited")
+                        exhausted = error.type == "insufficient_quota" or error.code in (
+                            "insufficient_quota",
+                            "credit_balance_exhausted",
+                        )
+                        self.flags.add("insufficient_quota" if exhausted else "rate_limited")
                     elif error.status_code in {400, 401, 403, 404, 422}:
                         self.flags.add("settings_rejected")
             raise
