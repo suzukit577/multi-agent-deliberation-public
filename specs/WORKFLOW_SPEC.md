@@ -161,3 +161,9 @@ Once the continuation limit is reached, allow only `accept` to avoid an apparent
 - If the process exits in `starting`, `running` or `stopping`, restore as `failed` without an automatic retry to avoid duplicate model calls.
 - Deleting a session removes both the display snapshot and the corresponding graph checkpoint.
 - Retain up to 50 sessions. At capacity, remove the oldest terminal sessions first.
+
+## Fixed-information comparison
+
+Only the evaluation command supplies preloaded fictional evidence. The web application accepts no additional fields. The single-pass branch and each structured node in the standard graph must receive the same original input, six criteria and three complete documents, including limitations, in order. The evaluation stores each source under its case and ID without a URL or retrieval date. It must never call the researcher. It accepts the brief and final recommendation unchanged. Stop recording successes on missing usage, exhausted budgets, provider errors, invalid references or incomplete generations. Preserve partial results locally for inspection.
+
+Use [baseline v1](../evaluation/baseline-protocol.md) for the run order, limits and human review. Report mechanical checks separately from independent ratings.

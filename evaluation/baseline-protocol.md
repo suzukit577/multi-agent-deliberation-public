@@ -29,7 +29,7 @@ The documents are wholly fictional and were created for this evaluation. They de
 
 Give both approaches the original input, decision criteria and every document in full and in the same order. Use `E1` through `E3` within each case and combine them with `case_id` for audits. Treat input conditions as assumptions, document observations and estimates as evidence, and outside knowledge or inferences as unverified. A model retains prior knowledge, so human reviewers must flag unsupported facts presented as verified.
 
-Disable web search and all other external tools for both approaches. Make no approach-specific omissions or summaries. Pass the documents as Evidence to subsequent deliberation roles. Never assign real URLs or search retrieval times to fictional documents. The path for injecting and citing these materials remains unimplemented. Disabling search in the current CLI alone is insufficient.
+Disable web search and all other external tools for both approaches. Make no approach-specific omissions or summaries. Pass the documents as Evidence to subsequent deliberation roles. Never assign real URLs or search retrieval times to fictional documents. The evaluation command adds the fixed input to each request and supplies fictional evidence directly to the graph. The ordinary CLI does not load these fixtures.
 
 ## Run conditions
 
@@ -49,7 +49,7 @@ If a setting is rejected, interrupt the comparison without substituting a differ
 
 ### Resources and stopping rules
 
-The operating ceilings per run are 200,000 input plus output tokens, 32 provider calls and 30 minutes of processing. These evaluation limits bound initial exploration. They provide no quality guarantee and the current application does not enforce them. Count cached input tokens, avoid double-counting reasoning tokens within output and count individual Review Panel calls.
+The operating ceilings per run are 200,000 input plus output tokens, 32 provider calls and 30 minutes of processing. These evaluation limits bound initial exploration. They provide no quality guarantee and apply only in the comparison runner. Count cached input tokens, avoid double-counting reasoning tokens within output and count individual Review Panel calls.
 
 Check usage before each call or parallel batch. Start a batch only when every call fits the remaining call allowance. At the token or time limit, start no further work, collect in-flight calls and record `budget_exceeded`. Record the excess from the last batch and exclude it from within-budget successes. This stopping rule cannot strictly cap spending. For missing usage, record `usage_unknown` and stop further calls. Do not assume zero usage.
 
@@ -57,7 +57,7 @@ Nominal ceilings across 18 runs are 3,600,000 tokens and 576 calls. Before D3, c
 
 ## Shared deliverables and structural checks
 
-Give human reviewers the IDs, names and descriptions of two to four options, a Decision Record and a source list. Map options and materials to IDs in both approaches. Use [`DecisionRecordOutput`](../agents/decision_editor.py) for final record fields and follow normalization in the same file and [`settings.py`](../settings.py) for counts and character limits. Do not duplicate the record schema in evaluation code. D2 will connect the single-pass response format for options and the record to this contract.
+Give human reviewers the IDs, names and descriptions of two to four options, a Decision Record and a source list. Map options and materials to IDs in both approaches. Use [`DecisionRecordOutput`](../agents/decision_editor.py) for final record fields and follow normalization in the same file and [`settings.py`](../settings.py) for counts and character limits. Do not duplicate the record schema in evaluation code. The single-pass response pairs options with this record schema.
 
 - Evaluate every criterion and give reasons for selecting and rejecting options.
 - Link supported claims to document IDs. Keep gaps and contradictions visible.
@@ -100,14 +100,14 @@ For each reviewer, record active minutes spent reading, checking sources and com
 
 ## D2 acceptance criteria
 
-The following work remains unimplemented and unverified. Update the relevant state and workflow specifications before implementation.
+The [workflow](../specs/WORKFLOW_SPEC.md#fixed-information-comparison) separates evaluation from the interactive application. The Japanese fixtures in `evaluation/inputs/` are byte copies of the original example files at `7bc4eef`. Current English examples serve the interface.
 
-- [ ] Supply identical original inputs and documents to both approaches. Verify full text and hashes from actual prompts.
-- [ ] Preserve fictional document references separately from evidence retrieved on the web.
-- [ ] Emit the shared single-pass artifact and a deliberation trace linking evidence, objections, replies, revisions and outstanding questions.
-- [ ] Use fixed fixtures to distinguish normal results, fallback, incomplete responses, empty histories, nonexistent document IDs, unfinished research and missing reviews.
-- [ ] Separate common reference checks from deliberation-specific checks. Give no quality bonus for an empty history.
-- [ ] Verify budgets, zero retries and stopping on missing usage with a fake provider. Save effective settings in the manifest.
-- [ ] Link cases, runs, artifacts, scorecards and human review effort through relative paths and IDs.
+- [x] Supply identical original inputs and documents to both approaches. Verify full text and hashes from actual prompts.
+- [x] Preserve fictional document references separately from evidence retrieved on the web.
+- [x] Emit the shared single-pass artifact and a deliberation trace linking evidence, objections, replies, revisions and outstanding questions.
+- [x] Use fixed fixtures to distinguish normal results, fallback, incomplete responses, empty histories, nonexistent document IDs, unfinished research and missing reviews.
+- [x] Separate common reference checks from deliberation-specific checks. Give no quality bonus for an empty history.
+- [x] Verify budgets, zero retries and stopping on missing usage with a fake provider. Save effective settings in the manifest.
+- [x] Link cases, runs, artifacts, scorecards and human review effort through relative paths and IDs.
 
 After D2 structural checks with fixtures, D3 covers live API execution and independent human scoring. Check publication conditions separately. Track progress in the [project handoff](../docs/PROJECT_HANDOFF.md#research-sequence-and-completion-criteria).

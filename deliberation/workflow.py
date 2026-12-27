@@ -1,5 +1,7 @@
 """調査、比較、反証、Human Checkpointを組み合わせたLangGraphを構築する"""
 
+from functools import partial
+
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
@@ -7,6 +9,7 @@ from langgraph.graph import END, START, StateGraph
 from deliberation.feedback import actionable_feedback_items
 from deliberation.issues import has_blocking_issues, issue_audit_needs_review
 from deliberation.nodes import (
+    ModelFactory,
     node_brief_review,
     node_challenger,
     node_decision_editor,
@@ -63,7 +66,7 @@ def route_after_decision(state: AgentState) -> str:
     return "deliberate"
 
 
-def build_graph(checkpointer: BaseCheckpointSaver | None = None):
+def build_graph(checkpointer: BaseCheckpointSaver | None = None, *, model_factory: ModelFactory | None = None):
     """指定checkpointerで1ノード単位に観測・停止できる熟議グラフを返す"""
     graph = StateGraph(AgentState)
     for name, function in (
@@ -78,7 +81,11 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None):
         ("decision_review", node_decision_review),
         ("decision_editor", node_decision_editor),
     ):
-        graph.add_node(name, function)
+        # 固定資料の比較では生成ノードだけに計測用のモデルを渡し、通常のグラフと分離する
+        if model_factory is not None and name not in {"brief_review", "researcher", "decision_review"}:
+            graph.add_node(name, partial(function, model_factory=model_factory))
+        else:
+            graph.add_node(name, function)
 
     graph.add_edge(START, "facilitator_brief")
     graph.add_edge("facilitator_brief", "brief_review")

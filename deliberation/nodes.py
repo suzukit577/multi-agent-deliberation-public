@@ -1,7 +1,8 @@
 """Multi-Agent Deliberationの各LangGraphノードとstate更新規則を定義する"""
 
+from collections.abc import Callable
 from functools import cache
-from typing import cast
+from typing import Any, cast
 
 from langgraph.types import interrupt
 
@@ -37,6 +38,8 @@ from llm.openai_client import get_chat_model
 from settings import settings
 from utils.llm_metrics import aggregate_parallel_metrics
 
+ModelFactory = Callable[[str, float, int, str], Any]
+
 
 @cache
 def _llm(model: str, temperature: float, max_output_tokens: int, reasoning_effort: str):
@@ -51,10 +54,11 @@ def _append_metrics(state: AgentState, role: str, values: list[dict]) -> dict[st
     return current
 
 
-def node_facilitator_brief(state: AgentState) -> dict:
+def node_facilitator_brief(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
     """FacilitatorがDecision Briefと専門視点を作成する"""
     brief, metrics = run_brief(
-        _llm(state["model"], 0.2, settings.facilitator_max_output_tokens, state["reasoning_effort"]), state
+        (model_factory or _llm)(state["model"], 0.2, settings.facilitator_max_output_tokens, state["reasoning_effort"]),
+        state,
     )
     return {"brief": brief, "agent_metrics": _append_metrics(state, "facilitator", [metrics])}
 
@@ -116,10 +120,11 @@ def node_researcher(state: AgentState) -> dict:
     }
 
 
-def node_strategist(state: AgentState) -> dict:
+def node_strategist(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
     """StrategistがEvidenceに基づく複数案と暫定推奨を作る"""
     options, strategy, metrics = run_strategist(
-        _llm(state["model"], 0.5, settings.strategist_max_output_tokens, state["reasoning_effort"]), state
+        (model_factory or _llm)(state["model"], 0.5, settings.strategist_max_output_tokens, state["reasoning_effort"]),
+        state,
     )
     return {
         "options": options,
@@ -129,10 +134,11 @@ def node_strategist(state: AgentState) -> dict:
     }
 
 
-def node_review_panel(state: AgentState) -> dict:
+def node_review_panel(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
     """選択された専門ロールを並列実行して評価を置き換える"""
     evaluations, metrics = run_review_panel(
-        _llm(state["model"], 0.3, settings.reviewer_max_output_tokens, state["reasoning_effort"]), state
+        (model_factory or _llm)(state["model"], 0.3, settings.reviewer_max_output_tokens, state["reasoning_effort"]),
+        state,
     )
     return {
         "evaluations": evaluations,
@@ -141,10 +147,11 @@ def node_review_panel(state: AgentState) -> dict:
     }
 
 
-def node_challenger(state: AgentState) -> dict:
+def node_challenger(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
     """Challengerが推奨案の前提・証拠・失敗条件を反証する"""
     challenge, metrics = run_challenger(
-        _llm(state["model"], 0.2, settings.challenger_max_output_tokens, state["reasoning_effort"]), state
+        (model_factory or _llm)(state["model"], 0.2, settings.challenger_max_output_tokens, state["reasoning_effort"]),
+        state,
     )
     turns = turns_after_challenge(state, challenge)
     feedback_state = cast(AgentState, {**state, "challenge": challenge, "deliberation_turns": turns})
@@ -157,10 +164,11 @@ def node_challenger(state: AgentState) -> dict:
     }
 
 
-def node_strategist_response(state: AgentState) -> dict:
+def node_strategist_response(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
     """Strategistが同じcycleのレビューと反証へ回答し、選択肢を更新する"""
     options, strategy, metrics = run_strategist_response(
-        _llm(state["model"], 0.3, settings.strategist_max_output_tokens, state["reasoning_effort"]), state
+        (model_factory or _llm)(state["model"], 0.3, settings.strategist_max_output_tokens, state["reasoning_effort"]),
+        state,
     )
     return {
         "options": options,
@@ -170,10 +178,11 @@ def node_strategist_response(state: AgentState) -> dict:
     }
 
 
-def node_facilitator_synthesis(state: AgentState) -> dict:
+def node_facilitator_synthesis(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
     """Facilitatorが熟議を統合し、推奨案、調査要否、完了cycle数を更新する"""
     synthesis, metrics = run_synthesis(
-        _llm(state["model"], 0.1, settings.synthesis_max_output_tokens, state["reasoning_effort"]), state
+        (model_factory or _llm)(state["model"], 0.1, settings.synthesis_max_output_tokens, state["reasoning_effort"]),
+        state,
     )
     issue_updates = synthesis.pop("issue_updates", [])
     issue_audit_input = synthesis.pop("issue_audit", {})
@@ -240,10 +249,13 @@ def node_decision_review(state: AgentState) -> dict:
     }
 
 
-def node_decision_editor(state: AgentState) -> dict:
+def node_decision_editor(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
     """Decision Editorが最終Decision Recordを生成する"""
     report, metrics = run_decision_editor(
-        _llm(state["model"], 0.2, settings.decision_editor_max_output_tokens, state["reasoning_effort"]), state
+        (model_factory or _llm)(
+            state["model"], 0.2, settings.decision_editor_max_output_tokens, state["reasoning_effort"]
+        ),
+        state,
     )
     return {
         "final_report": report,

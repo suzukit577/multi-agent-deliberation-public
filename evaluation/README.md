@@ -49,3 +49,9 @@ The [fixed-information baseline protocol v1](baseline-protocol.md) defines D1 co
 6. After the baseline, vary challenge, extra human constraints and additional web information one at a time. Fix both the content and timing of human interventions. Specify any workflow changes before implementation.
 
 Report inconclusive differences and improvements too small to justify additional cost. These fixed cases cannot establish real business outcomes after adoption or the correctness of consequential decisions. The [handoff](../docs/PROJECT_HANDOFF.md#research-sequence-and-completion-criteria) tracks outstanding live runs, scoring and publication.
+
+## Run the fixed comparison
+
+Read the [protocol](baseline-protocol.md) first. From a clean checkout, run `uv run --locked python -m evaluation.run_baseline` to verify the original questions, source bundle and plan offline. Add `--live` only to authorize 18 paid trials with `OPENAI_API_KEY`. This sends fictional cases, fixed source text, prompts and intermediate outputs to the OpenAI API. Web search and SDK retries are off. The standard graph still runs the expert panel in parallel. The evaluation accepts both checkpoints without edits.
+
+Each batch gets a new `tmp/baseline-*/` directory. Keep it local. The manifest links pseudonymous reviewer files and effort records to the shuffled packets in `review/`. Share only that subdirectory with authorized reviewers. Keep missing records unscored. Inspect `audit/` for the unfiltered citations, graph history and usage. If reported usage is missing or the API rejects a setting, the batch stops. Never splice a second run into the first. The summary separates document IDs, exact criterion names and unresolved research from factual support and human ratings.

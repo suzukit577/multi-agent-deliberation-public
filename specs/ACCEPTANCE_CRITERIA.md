@@ -91,3 +91,7 @@
 - Use `Multi-Agent Deliberation` throughout the user interface.
 - Use `multi-agent-deliberation` for the repository, Python project and development virtual environment prompt.
 - Remove obsolete repository names and superseded provider-specific settings from the current implementation and documentation.
+
+## Fixed-information evaluation
+
+Verify [D2](../evaluation/baseline-protocol.md#d2-acceptance-criteria) with local fixtures before the paid comparison. Use the original Japanese inputs at revision `7bc4eef`, whose SHA-256 values match the protocol. Reject changed bytes, missing usage and any attempt to search. Keep raw responses and reviewer packets out of Git.

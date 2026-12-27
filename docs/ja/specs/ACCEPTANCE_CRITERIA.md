@@ -91,3 +91,7 @@
 - ユーザー向け名称は`Multi-Agent Deliberation`で統一する。
 - repository、Python project、開発用仮想環境promptは`multi-agent-deliberation`へ統一する。
 - 廃止したリポジトリ名やLLMプロバイダー固有設定を、現行の実装・文書へ残さない。
+
+## 固定資料の評価
+
+課金前に[比較手順](../evaluation/baseline-protocol.md)の D2 をローカルのテストデータで検査する。比較手順の SHA-256 と一致する `7bc4eef` の日本語の設問を使う。内容の変更、使用量不明、検索の試行を検出したら停止する。生成応答と採点資料は Git に含めない。

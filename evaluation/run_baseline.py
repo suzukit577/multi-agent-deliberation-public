@@ -1,0 +1,180 @@
+"""固定入力の18試行を順に実行し、生成履歴と採点資料を別々にローカル保存する"""
+
+import argparse
+import json
+import random
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+from time import monotonic
+from uuid import uuid4
+
+from evaluation.fixed_inputs import BASE, MODEL, PANEL, digest, fixed_text, load_cases, schedule
+from evaluation.fixed_provider import CALLS, SECONDS, TOKENS, Meter
+from evaluation.fixed_workflow import deliberate, initial, inspect_record, single
+from settings import settings
+
+ROOT = BASE.parent
+
+
+def save(path: Path, payload: dict) -> None:
+    """以前の試行と混ざらないよう、既存の結果があれば停止する"""
+    with path.open("x", encoding="utf-8") as out:
+        json.dump(payload, out, ensure_ascii=False, indent=2)
+
+
+def revision() -> str:
+    """試行間でコードを混ぜないよう、未記録の変更があるときは実行しない"""
+    if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
+        raise ValueError("A clean checkout is required")
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+
+
+def manifest(cases: list[dict]) -> dict:
+    """API利用前に実行版、条件、提示順、採点者別の対応表を固定する"""
+    paths = [
+        *sorted((ROOT / "prompts").glob("*.txt")),
+        *sorted((BASE / "inputs").glob("*.txt")),
+        BASE / "baseline-protocol.md",
+        BASE / "baseline-materials.json",
+        BASE / "cases.json",
+        ROOT / "uv.lock",
+        ROOT / "settings.py",
+        *sorted(BASE.glob("fixed_*.py")),
+        Path(__file__).resolve(),
+    ]
+    trials = []
+    for case, repeat, mode in schedule(cases):
+        key = uuid4().hex
+        trials.append(
+            dict(
+                case_id=case["case_id"],
+                repeat=repeat,
+                method=mode,
+                artifact_id=key,
+                trace=f"audit/{key}.json",
+                packet=f"review/{key}.json",
+                scorecards={r: f"scores/{r}/{key}.json" for r in ("r1", "r2")},
+                effort={r: f"effort/{r}/{key}.json" for r in ("r1", "r2")},
+            )
+        )
+    order = [t["artifact_id"] for t in trials]
+    random.SystemRandom().shuffle(order)
+    return dict(
+        commit=revision(),
+        dirty=False,
+        diff_sha256=digest(b""),
+        started=datetime.now(UTC).isoformat(),
+        files={str(p.relative_to(ROOT)): digest(p.read_bytes()) for p in paths},
+        model=MODEL,
+        reasoning="low",
+        verbosity="medium",
+        max_retries=0,
+        web_search=False,
+        profile="standard",
+        max_calls=CALLS,
+        max_tokens=TOKENS,
+        max_seconds=SECONDS,
+        output_caps={k: v for k, v in settings.model_dump().items() if k.endswith("max_output_tokens")},
+        pricing_usd_per_million={"date": "2026-12-28", "input": 2, "cached": 0.1, "output": 10},
+        trials=trials,
+        review_order=order,
+    )
+
+
+def execute(case: dict, trial: dict, root: Path) -> dict:
+    """失敗も分母に残す。例外本文や生成結果は公開用の集計へ含めない"""
+    meter = Meter(fixed_text(case))
+    state = initial(case)
+    panel = trial["method"] == PANEL
+    error = None
+    try:
+        state = deliberate(state, meter) if panel else single(state, meter)
+    except Exception as exc:
+        error = type(exc).__name__
+        meter.flags.add("stopped")
+    elapsed = monotonic() - meter.started
+    if elapsed >= SECONDS:
+        meter.flags.add("budget_exceeded")
+    checks = inspect_record(state, meter.raw_record, case, panel)
+    if not all(checks["common"].values()) or not all(checks["trace"].values()):
+        meter.flags.add("structure")
+    record = state["final_report"]
+    if record:
+        # 方式名や運用メトリクスを除き、原文と判断に必要な欄だけを評価者へ渡す
+        supplied = {
+            k: v
+            for k, v in record.items()
+            if k
+            not in {"open_issue_ids", "unresolved_research_request_ids", "missing_review_perspective_ids", "warnings"}
+        }
+        save(
+            root / trial["packet"],
+            dict(
+                artifact_id=trial["artifact_id"],
+                case_id=case["case_id"],
+                input=case["original"],
+                sources=case["sources"],
+                criteria=case["decision_criteria"],
+                options=[{k: o[k] for k in ("id", "name", "summary")} for o in state["options"]],
+                record=supplied,
+            ),
+        )
+    else:
+        meter.flags.add("no_record")
+    result = dict(
+        **trial,
+        elapsed_seconds=elapsed,
+        usage_tokens=meter.tokens if "usage_unknown" not in meter.flags else None,
+        tool_calls=0,
+        calls=meter.calls,
+        estimated_usd=meter.cost(),
+        flags=sorted(meter.flags),
+        error=error,
+        checks=checks,
+        cycles=state["deliberation_cycles"],
+        record_available=bool(record),
+        excess_tokens=max(0, meter.tokens - TOKENS),
+    )
+    save(root / trial["trace"], dict(state=state, raw_record=meter.raw_record, result=result))
+    return result
+
+
+def main() -> None:
+    """標準出力は進捗のみとし、明示されたときだけ課金を伴う比較を開始する"""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--live", action="store_true")
+    args = parser.parse_args()
+    cases = load_cases()
+    plan = manifest(cases)
+    if not args.live:
+        print("Verified", len(cases), "cases and", len(plan["trials"]), "planned trials")
+        return
+    root = ROOT / "tmp" / ("baseline-" + uuid4().hex)
+    for sub in ("audit", "review", "scores/r1", "scores/r2", "effort/r1", "effort/r2"):
+        (root / sub).mkdir(parents=True, exist_ok=False)
+    save(root / "manifest.json", plan)
+    save(root / "review/order.json", {"order": plan["review_order"]})
+    print(root.name, flush=True)
+    by_id = {c["case_id"]: c for c in cases}
+    with (root / "results.jsonl").open("x") as out:
+        for n, trial in enumerate(plan["trials"], 1):
+            if revision() != plan["commit"]:
+                raise ValueError("Revision changed")
+            row = execute(by_id[trial["case_id"]], trial, root)
+            print(json.dumps(row, ensure_ascii=False), file=out, flush=True)
+            print(
+                n,
+                row["method"],
+                len(row["calls"]),
+                row["flags"],
+                row["error"],
+                round(row["elapsed_seconds"], 1),
+                flush=True,
+            )
+            if "settings_rejected" in row["flags"] or "usage_unknown" in row["flags"] or row["error"]:
+                raise SystemExit("Comparison stopped before the next trial")
+
+
+if __name__ == "__main__":
+    main()
