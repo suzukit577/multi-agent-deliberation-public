@@ -35,7 +35,7 @@ Disable web search and all other external tools for both approaches. Make no app
 
 | Item | Fixed rule for v1 |
 | :--- | :--- |
-| Model | `gpt-6.1-sol` for both approaches and all roles, following the repository default candidate. API availability is unverified. |
+| Model | `gpt-6.1-sol` for both approaches and all roles, following the repository default candidate. |
 | Reasoning / verbosity | `low` / `medium`. Never silently substitute other values. |
 | Final generation limit | 4,800 output tokens for the sole `single` generation and for the Decision Editor in deliberation. Intermediate roles keep their settings at the target revision. |
 | Repetitions | Three per case and approach, 18 runs total. Start with fresh state each time. Never pass previous outputs as inputs. |
@@ -46,6 +46,8 @@ Disable web search and all other external tools for both approaches. Make no app
 | Execution | Run sequentially across runs. Preserve existing parallel execution within the Review Panel. |
 
 If a setting is rejected, interrupt the comparison without substituting a different model. Before starting, record the target commit, presence and hash of any uncommitted diff, hashes of protocol, materials, prompts, configuration and lockfiles, requested model, effective settings and UTC start time in the run manifest. Append the model reported by each response. If unavailable, record it as unknown and do not claim a fixed snapshot. Never mix revisions or configurations within a comparison batch.
+
+The runner records usage from the response before validating its JSON. A cut-off JSON object has no parsed result. Keep the usage and mark the fallback. If the provider omits usage, stop the batch and keep its manifest. After fixing a measurement failure, start a separate batch and disclose the interrupted one with its original denominator. Never pool the two batches.
 
 ### Resources and stopping rules
 

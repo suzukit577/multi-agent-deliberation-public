@@ -1,16 +1,20 @@
 """公開入力、実行予算、グラフ、採点用記録の境界を外部通信なしで検証する"""
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from langchain_core.messages import AIMessage
+import httpx
+from langchain_core.messages import AIMessage, HumanMessage
+from langchain_openai import ChatOpenAI
+from pydantic import SecretStr
 
 from evaluation.fixed_inputs import MODEL, PANEL, SINGLE, fixed_text, load_cases, schedule
-from evaluation.fixed_provider import CALLS, TOKENS, Meter, StopRun
-from evaluation.fixed_workflow import initial, inspect_record
+from evaluation.fixed_provider import CALLS, TOKENS, MeasuredModel, Meter, StopRun
+from evaluation.fixed_workflow import Option, SingleOutput, initial, inspect_record
 from evaluation.run_baseline import execute
 
 
@@ -37,8 +41,11 @@ class FixtureProvider:
             action_items=[dict(action="check", owner="team", timing="now")],
         )
 
-    def with_structured_output(self, schema, *, include_raw):
+    def bind(self, *, response_format):
         """標準グラフで利用する型を呼び出しごとに照合する"""
+
+        schema = response_format["json_schema"]
+        assert schema["strict"] is True
 
         def invoke(messages, config):
             """架空のモデルは与えられた原文と整合する最小限の出力を返す"""
@@ -58,18 +65,15 @@ class FixtureProvider:
                 "SynthesisOutput": dict(recommendation_id="O1", recommendation="yes"),
                 "DecisionRecordOutput": self.record,
             }
-            return dict(
-                raw=AIMessage(
-                    content="done",
-                    usage_metadata={
-                        "input_tokens": 10,
-                        "output_tokens": 5,
-                        "total_tokens": 15,
-                        "input_token_details": {"cache_read": 0},
-                    },
-                    response_metadata={"model_name": MODEL},
-                ),
-                parsed=schema(**args[schema.__name__]),
+            return AIMessage(
+                content=json.dumps(args[schema["name"]]),
+                usage_metadata={
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "total_tokens": 15,
+                    "input_token_details": {"cache_read": 0},
+                },
+                response_metadata={"model_name": MODEL},
             )
 
         return SimpleNamespace(invoke=invoke)
@@ -126,15 +130,96 @@ class ComparisonTest(TestCase):
             meter.check()
         meter = Meter("case")
         chain = Mock()
-        chain.invoke.return_value = {
-            "raw": AIMessage(content="", response_metadata={"status": "incomplete"}),
-            "parsed": None,
-        }
-        meter.invoke(chain, [], {}, 100)
+        chain.invoke.return_value = AIMessage(content="", response_metadata={"status": "incomplete"})
+        meter.invoke(chain, [], {}, 100, SingleOutput)
         self.assertEqual(meter.flags, {"usage_unknown", "incomplete", "fallback"})
         self.assertIsNone(meter.cost())
         with self.assertRaises(StopRun):
-            meter.invoke(chain, [], {}, 100)
+            meter.invoke(chain, [], {}, 100, SingleOutput)
+        chain.invoke.assert_called_once()
+
+    def test_sdk_retains_tokens_for_invalid_json_with_the_same_strict_schema(self):
+        """自動パース時の送信形式を保ち、途中で切れた応答の使用量も記録する"""
+        requests = []
+
+        def respond(request):
+            """外部送信せず、同じスキーマで完全な応答と途中で切れた応答を返す"""
+            requests.append(json.loads(request.content))
+            complete = len(requests) < 3
+            status = "completed" if complete else "incomplete"
+            text = '{"id":"O1","name":"Option","summary":"Summary"}' if complete else '{"id":"O1",'
+            return httpx.Response(
+                200,
+                json={
+                    "id": "resp_test",
+                    "object": "response",
+                    "created_at": 1,
+                    "model": MODEL,
+                    "status": status,
+                    "incomplete_details": None if complete else {"reason": "max_output_tokens"},
+                    "error": None,
+                    "output": [
+                        {
+                            "type": "message",
+                            "role": "assistant",
+                            "id": "msg_test",
+                            "status": status,
+                            "content": [{"type": "output_text", "text": text, "annotations": []}],
+                        }
+                    ],
+                    "usage": {
+                        "input_tokens": 100,
+                        "output_tokens": 10,
+                        "total_tokens": 110,
+                        "input_tokens_details": {"cached_tokens": 0},
+                        "output_tokens_details": {"reasoning_tokens": 0},
+                    },
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+            llm = ChatOpenAI(
+                model=MODEL,
+                api_key=SecretStr("offline-test"),
+                base_url="https://example.invalid/v1",
+                http_client=client,
+                use_responses_api=True,
+                max_retries=0,
+                store=False,
+            )
+            old = llm.with_structured_output(Option, include_raw=True).invoke([HumanMessage("case")])
+            meter = Meter("case")
+            chain = MeasuredModel(llm, meter, 10).with_structured_output(Option, include_raw=True)
+            current = chain.invoke([HumanMessage("case")])
+            partial = chain.invoke([HumanMessage("case")])
+        self.assertEqual(requests[0]["text"], requests[1]["text"])
+        self.assertEqual(current["parsed"], old["parsed"])
+        self.assertIsNone(partial["parsed"])
+        self.assertEqual(meter.flags, {"incomplete", "fallback"})
+        self.assertEqual(meter.tokens, 220)
+        self.assertEqual(len(requests), 3)
+
+    def test_truncated_json_keeps_usage_without_repair_or_retry(self):
+        """JSON が途中で切れても料金計算に使う使用量は読み取れる"""
+        meter = Meter("case")
+        chain = Mock()
+        chain.invoke.return_value = AIMessage(
+            content='{"options": [',
+            usage_metadata={
+                "input_tokens": 700,
+                "output_tokens": 100,
+                "total_tokens": 800,
+                "input_token_details": {"cache_read": 0},
+            },
+            response_metadata={"status": "incomplete"},
+        )
+        result = meter.invoke(chain, [], {}, 100, SingleOutput)
+        self.assertIsNone(result["parsed"])
+        self.assertEqual(meter.flags, {"incomplete", "fallback"})
+        self.assertEqual(meter.tokens, 800)
+        cost = meter.cost()
+        assert cost is not None
+        self.assertAlmostEqual(cost, 0.0024)
         chain.invoke.assert_called_once()
 
     def test_unknown_source_and_missing_review(self):

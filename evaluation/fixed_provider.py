@@ -8,7 +8,8 @@ from time import monotonic
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langchain_openai import ChatOpenAI
-from openai import APIStatusError
+from openai import APIStatusError, pydantic_function_tool
+from pydantic import BaseModel, ValidationError
 
 from evaluation.fixed_inputs import MODEL, digest
 from settings import settings
@@ -53,13 +54,14 @@ class Meter:
         if self.flags & {"usage_unknown", "budget_exceeded", "settings_rejected", "provider_failure"}:
             raise StopRun
 
-    def invoke(self, chain, messages, config, cap: int) -> dict:
+    def invoke(self, chain, messages, config, cap: int, schema: type[BaseModel]) -> dict:
         """応答本文をログに出さず、未完了と構造化失敗を区別する"""
         packet = HumanMessage(content=INSTRUCTIONS + "\n" + self.source)
         outgoing = [*messages, packet]
         if not str(outgoing[-1].content).endswith(self.source):
             raise ValueError("Incomplete source bundle")
         entry = {
+            "schema": schema.__name__,
             "max_output_tokens": cap,
             "source_sha256": digest(self.source.encode()),
             "prompt_sha256": digest(json.dumps([m.content for m in outgoing], ensure_ascii=False).encode()),
@@ -68,7 +70,7 @@ class Meter:
             self.check()
             self.calls.append(entry)
         try:
-            result = chain.invoke(outgoing, config=config)
+            raw = chain.invoke(outgoing, config=config)
         except Exception as error:
             with self.lock:
                 self.flags.update({"usage_unknown", "provider_failure"})
@@ -76,23 +78,10 @@ class Meter:
                 if isinstance(error, APIStatusError) and error.status_code in {400, 401, 403, 404, 422}:
                     self.flags.add("settings_rejected")
             raise
-        raw = result.get("raw")
         usage = getattr(raw, "usage_metadata", None) or {}
         info = getattr(raw, "response_metadata", None) or {}
         with self.lock:
             entry["model"] = info.get("model_name") or info.get("model")
-            if info.get("status") == "incomplete" or info.get("incomplete_details"):
-                self.flags.add("incomplete")
-            if result.get("parsed") is None:
-                self.flags.add("fallback")
-                if usage.get("output_tokens", 0) >= cap:
-                    self.flags.add("incomplete")
-            else:
-                parsed = result["parsed"].model_dump()
-                if "supporting_evidence_ids" in parsed:
-                    self.raw_record = parsed
-                elif "record" in parsed:
-                    self.raw_record = parsed["record"]
             inputs = usage.get("input_tokens")
             outputs = usage.get("output_tokens")
             cached = (usage.get("input_token_details") or {}).get("cache_read")
@@ -103,7 +92,24 @@ class Meter:
             # 同じバッチの進行中の応答は回収し、次のノードを開始する前に停止する
             if self.tokens > TOKENS or monotonic() - self.started >= SECONDS:
                 self.flags.add("budget_exceeded")
-        return result
+        # 途中で切れた JSON を補完しない。検証に失敗しても、受信済みの使用量を残す
+        incomplete = info.get("status") == "incomplete" or bool(info.get("incomplete_details"))
+        try:
+            parsed = None if incomplete else schema.model_validate_json(raw.text)
+        except ValidationError:
+            parsed = None
+        with self.lock:
+            if parsed is None:
+                self.flags.add("fallback")
+                if incomplete or (isinstance(outputs, int) and outputs >= cap):
+                    self.flags.add("incomplete")
+            else:
+                record = parsed.model_dump()
+                if "supporting_evidence_ids" in record:
+                    self.raw_record = record
+                elif "record" in record:
+                    self.raw_record = record["record"]
+        return {"parsed": parsed, "raw": raw}
 
     def factory(self, model: str, temperature: float, max_output_tokens: int, reasoning_effort: str):
         """標準グラフの役割ごとの出力上限を維持し、再試行を無効にする"""
@@ -143,10 +149,21 @@ class MeasuredModel:
 
     def with_structured_output(self, schema, *, include_raw: bool):
         """固定資料を加えてから送信し、並列レビューごとに使用量を受け取る"""
-        chain = self.client.with_structured_output(schema, include_raw=include_raw)
+        if not include_raw:
+            raise ValueError("The comparison requires raw usage metadata")
+        # SDK の自動パースに先立って使用量を集計できるよう、同じ厳密なスキーマを辞書で指定する
+        parameters = pydantic_function_tool(schema)["function"].get("parameters")
+        if parameters is None:
+            raise ValueError("Missing JSON schema for the comparison")
+        chain = self.client.bind(
+            response_format={
+                "type": "json_schema",
+                "json_schema": {"name": schema.__name__, "strict": True, "schema": parameters},
+            }
+        )
 
         def request(messages, config: RunnableConfig):
             """呼び出しに紐づく設定と計測対象を一緒に渡す"""
-            return self.meter.invoke(chain, messages, config, self.max_tokens)
+            return self.meter.invoke(chain, messages, config, self.max_tokens, schema)
 
         return RunnableLambda(request)
