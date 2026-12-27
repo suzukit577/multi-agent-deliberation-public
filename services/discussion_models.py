@@ -119,14 +119,14 @@ class DiscussionExecutionError(RuntimeError):
 
     def __init__(self, role: str, cause: Exception):
         """失敗したロールと元例外を保持する"""
-        super().__init__(f"{role} の実行に失敗しました: {cause}")
+        super().__init__(f"{role} failed: {cause}")
         self.role = role
         self.__cause__ = cause
 
     @property
     def public_message(self) -> str:
         """内部例外を含まないブラウザー表示用メッセージを返す"""
-        return f"{self.role} の実行に失敗しました。詳細はサーバーログを確認してください。"
+        return f"The {self.role} step failed. Check the server logs for details."
 
 
 class DiscussionInputError(ValueError):

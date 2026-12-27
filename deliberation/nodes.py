@@ -100,7 +100,7 @@ def node_researcher(state: AgentState) -> dict:
             state["research_warnings"]
             + warnings
             + (
-                ["Evidence上限に達し、参照中の根拠を保護するため一部の新規Evidenceを保存できませんでした。"]
+                ["The evidence limit was reached. Some new evidence could not be saved without removing cited sources."]
                 if merge_result.discarded_ids
                 else []
             )

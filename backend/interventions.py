@@ -60,7 +60,7 @@ class InterventionHandler:
             return self._submit_decision(session_id, decision)
         if isinstance(payload, StopInterventionCreate):
             return self._request_stop(session_id)
-        raise InvalidDiscussionStateError("未対応の介入種別です。")
+        raise InvalidDiscussionStateError("Unsupported intervention type.")
 
     def _submit_brief(self, session_id: str, brief: BriefSubmission) -> DiscussionView:
         """Brief確認待ちを編集済みDecision Briefで再開する"""
@@ -108,7 +108,7 @@ class InterventionHandler:
         session = self._get_session(session_id)
         with session.lock:
             if session.status in TERMINAL_STATUSES:
-                raise InvalidDiscussionStateError("終了済みの議論には停止を要求できません。")
+                raise InvalidDiscussionStateError("This discussion has already ended. It can no longer be stopped.")
             session.stop_requested = True
             # 入力待ちではworkerが存在しないため、その場でterminalへ遷移させる
             stopped_immediately = session.status in {"waiting_brief", "waiting_decision"}
@@ -128,7 +128,7 @@ class InterventionHandler:
         session = self._get_session(session_id)
         with session.lock:
             if session.status != expected_status:
-                raise InvalidDiscussionStateError("議論は指定された入力待ち状態ではありません。")
+                raise InvalidDiscussionStateError("This discussion is not waiting for that type of input.")
             session.status = "running"
         # checkpoint再開中のprocess終了を待機状態と誤認しないよう、先行遷移も保存する
         session.publish("discussion.resuming")

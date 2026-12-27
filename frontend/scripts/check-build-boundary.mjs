@@ -32,7 +32,9 @@ function readTextAssets(directory) {
 }
 
 if (!existsSync(liveDirectory) || !existsSync(demoDirectory)) {
-  throw new Error("通常版と公開デモの両方をbuildしてから検査してください");
+  throw new Error(
+    "Build the live application and the public demo before running this check.",
+  );
 }
 
 const liveAssets = readTextAssets(liveDirectory);
@@ -40,21 +42,21 @@ const demoAssets = readTextAssets(demoDirectory);
 
 // 固定fixtureの混入を実artifactで検出し、FastAPIがデモを配信する回帰を防ぐ
 if (demoMarkers.some((marker) => liveAssets.includes(marker))) {
-  throw new Error("通常版buildに公開デモのfixtureが混入しています");
+  throw new Error("The live build includes public demo fixtures.");
 }
 if (!demoMarkers.every((marker) => demoAssets.includes(marker))) {
-  throw new Error("公開デモbuildに固定fixtureが含まれていません");
+  throw new Error("The public demo build is missing the fixed fixtures.");
 }
 
 if (demoAssets.includes("/api/v1")) {
-  throw new Error("静的デモに通常版のAPIパスが混入しています");
+  throw new Error("The static demo includes live API paths.");
 }
 const notices = readFileSync(
   join(demoDirectory, "third-party-licenses.txt"),
   "utf8",
 );
 if (!notices.includes("lucide-react") || !notices.includes("react-dom")) {
-  throw new Error("公開デモの権利表示が不足しています");
+  throw new Error("The public demo is missing required license notices.");
 }
 
 console.log("Live and demo build artifacts are isolated");

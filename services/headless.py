@@ -25,7 +25,7 @@ def run_to_completion(
     for _ in range(max_steps):
         snapshot = runner.snapshot(execution.thread_id)
         if not snapshot or not snapshot.state:
-            raise RuntimeError("実行中のstateを取得できませんでした。")
+            raise RuntimeError("Could not retrieve the current state.")
         if snapshot.complete:
             return snapshot.state, messages
         if snapshot.waiting_for_input:
@@ -36,11 +36,11 @@ def run_to_completion(
             elif snapshot.next_node == "decision_review":
                 runner.resume_decision(snapshot, "accept", "", [])
             else:
-                raise RuntimeError(f"未対応のinterruptノードです: {snapshot.next_node}")
+                raise RuntimeError(f"Unsupported interrupt node: {snapshot.next_node}")
             continue
         execution = runner.execute_next(snapshot)
         _record(execution, messages, on_execution)
-    raise RuntimeError("想定ステップ数を超えたため実行を中止しました。")
+    raise RuntimeError("The run stopped because it exceeded the expected number of steps.")
 
 
 def _record(

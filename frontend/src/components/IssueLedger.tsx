@@ -19,6 +19,12 @@ const statusLabels: Record<IssueStatus, string> = {
   accepted_risk: "Risk accepted",
 };
 
+// 監査と再開に使う分類値を保ち、台帳上の表示だけを英語にする
+const criterionLabels = new Map([
+  ["横断", "Cross-cutting"],
+  ["未分類", "Unclassified"],
+]);
+
 const statusIcons = {
   open: AlertCircle,
   resolved: CheckCircle2,
@@ -70,7 +76,8 @@ export function IssueLedgerView({
                   </header>
                   {item.criterion && (
                     <small className="issue-criterion">
-                      Criteria: {item.criterion}
+                      Criteria:{" "}
+                      {criterionLabels.get(item.criterion) ?? item.criterion}
                     </small>
                   )}
                   {item.decision_impact && <p>{item.decision_impact}</p>}

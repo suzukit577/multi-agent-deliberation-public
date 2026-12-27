@@ -67,7 +67,7 @@ def run_challenger(llm, state: AgentState) -> tuple[dict, dict]:
             "feedback_items": [
                 {
                     "category": "missing_evidence",
-                    "text": "反証処理に失敗したため、人による追加確認が必要です。",
+                    "text": "The critic’s review failed. A person needs to check the proposal.",
                     "severity": "high",
                     "requires_revision": False,
                 }
@@ -116,7 +116,7 @@ def run_challenger(llm, state: AgentState) -> tuple[dict, dict]:
     if not any(result[key] for key in ("valid_points", "critical_challenges", "missing_evidence")):
         fallback = {
             "category": "missing_evidence",
-            "text": clean_text("反証に必要な情報を特定できませんでした。", 100),
+            "text": clean_text("The critic could not identify the information needed to test the proposal.", 100),
             "severity": "medium",
             "requires_revision": False,
             "affected_option_ids": [],

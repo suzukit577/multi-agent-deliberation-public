@@ -18,10 +18,10 @@ def turns_after_research(
     return append_turn(
         state,
         speaker="researcher",
-        speaker_label="調査担当",
+        speaker_label="Researcher",
         recipients=["strategist", "review_panel", "challenger"],
         kind="evidence",
-        content=summary or "追加で確認できたEvidenceはありませんでした。",
+        content=summary or "No additional evidence was confirmed.",
         reply_to_ids=[
             value
             for value in (
@@ -64,20 +64,20 @@ def turns_after_strategy(state: AgentState, options: list[dict], strategy: dict,
             reply_to_ids = [fallback] if fallback else []
         recipients = ["review_panel", "challenger", "facilitator"]
         kind = "response"
-        prefix = "反証への回答と修正版"
+        prefix = "Response to objections and revised proposal"
     else:
         reply_to = latest_turn_id(state, ["researcher"], cycle) or latest_turn_id(state, ["facilitator"], cycle - 1)
         reply_to_ids = [reply_to] if reply_to else []
         response_ids = []
         recipients = ["review_panel", "challenger"]
         kind = "proposal"
-        prefix = "暫定提案"
+        prefix = "Provisional proposal"
     recommended_id = str(strategy.get("recommended_option_id", ""))
     recommended = next((item for item in options if item.get("id") == recommended_id), {})
     return append_turn(
         state,
         speaker="strategist",
-        speaker_label="選択肢設計",
+        speaker_label="Options analyst",
         recipients=recipients,
         kind=kind,
         content=strategy_turn_content(options, strategy, prefix),
@@ -96,23 +96,23 @@ def turns_after_reviews(state: AgentState, evaluations: list[dict]) -> list[dict
     turns = state.get("deliberation_turns", [])
     for item in evaluations:
         assessment = clean_text(item.get("assessment"), settings.max_deliberation_chars)
-        labels = {"concern": "懸念", "condition": "成立条件", "evidence_gap": "Evidence不足"}
+        labels = {"concern": "Concern", "condition": "Condition", "evidence_gap": "Evidence gap"}
         details = [
-            f"{labels.get(str(feedback.get('category')), '指摘')}: {feedback.get('text')}"
+            f"{labels.get(str(feedback.get('category')), 'Finding')}: {feedback.get('text')}"
             for feedback in item.get("feedback_items", [])[:4]
             if feedback.get("text")
         ]
         content = " ".join([assessment, *details]).strip()
         if item.get("status") != "ok":
-            content = "専門レビューを完全には取得できませんでした。"
+            content = "The expert review was incomplete."
         turn_state = cast(AgentState, {**state, "deliberation_turns": turns})
         turns = append_turn(
             turn_state,
             speaker="review_panel",
-            speaker_label=str(item.get("perspective_label", "専門レビュー")),
+            speaker_label=str(item.get("perspective_label", "Expert review")),
             recipients=["strategist", "challenger"],
             kind="review",
-            content=content or "この視点からの追加指摘はありません。",
+            content=content or "No further findings from this perspective.",
             reply_to_ids=[reply_to] if reply_to else [],
             evidence_ids=item.get("evidence_ids", []),
             cycle=cycle,
@@ -126,7 +126,7 @@ def turns_after_challenge(state: AgentState, challenge: dict) -> list[dict]:
     return append_turn(
         state,
         speaker="challenger",
-        speaker_label="反証担当",
+        speaker_label="Critic",
         recipients=["strategist"],
         kind="challenge",
         content=challenge_turn_content(challenge),
@@ -143,11 +143,11 @@ def turns_after_synthesis(state: AgentState, synthesis: dict, issue_ledger: list
     turn_state = cast(AgentState, {**state, "issue_ledger": issue_ledger})
     recommendation = clean_text(synthesis.get("recommendation"), settings.max_deliberation_chars)
     rationale = clean_text(synthesis.get("rationale"), settings.max_deliberation_chars)
-    content = f"推奨: {recommendation}。{rationale}" if rationale else f"推奨: {recommendation}。"
+    content = f"Recommendation: {recommendation} — {rationale}" if rationale else f"Recommendation: {recommendation}"
     return append_turn(
         turn_state,
         speaker="facilitator",
-        speaker_label="進行役",
+        speaker_label="Facilitator",
         recipients=["human"],
         kind="synthesis",
         content=content,
@@ -170,7 +170,7 @@ def turns_after_human_directive(state: AgentState, feedback: str, target_issue_i
     return append_turn(
         state,
         speaker="human",
-        speaker_label="あなた",
+        speaker_label="You",
         recipients=["researcher", "strategist", "review_panel", "challenger", "facilitator"],
         kind="human",
         content=feedback,

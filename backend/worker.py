@@ -46,7 +46,7 @@ class DiscussionWorker:
                     return
                 snapshot = self._runner.snapshot(session.id)
                 if snapshot is None or snapshot.state is None:
-                    raise RuntimeError("議論stateを取得できませんでした。")
+                    raise RuntimeError("Could not retrieve the discussion state.")
                 self.store_snapshot(session, snapshot)
                 if snapshot.complete:
                     with session.lock:
@@ -66,7 +66,7 @@ class DiscussionWorker:
         """現在のLangGraph snapshotが想定interruptであることを検証して返す"""
         snapshot = self._runner.snapshot(session.id)
         if snapshot is None or snapshot.next_node != expected_node or not snapshot.waiting_for_input:
-            raise InvalidDiscussionStateError(f"{expected_node}の入力待ちではありません。")
+            raise InvalidDiscussionStateError(f"The discussion is not waiting for input at {expected_node}.")
         return snapshot
 
     @staticmethod
@@ -135,7 +135,7 @@ class DiscussionWorker:
             status = "waiting_decision"
             data = snapshot.interrupt_value or {"kind": "decision", "can_continue": False}
         else:
-            raise RuntimeError(f"未対応のinterruptノードです: {snapshot.next_node}")
+            raise RuntimeError(f"Unsupported interrupt node: {snapshot.next_node}")
         with session.lock:
             session.status = status
         session.publish("input.required", {"kind": data.get("kind", "input")})
@@ -147,7 +147,7 @@ class DiscussionWorker:
         public_message = (
             exc.public_message
             if isinstance(exc, DiscussionExecutionError)
-            else "議論の実行に失敗しました。詳細はサーバーログを確認してください。"
+            else "The discussion failed. Check the server logs for details."
         )
         logger.exception("Discussion worker failed: id=%s", session.id, exc_info=exc)
         with session.lock:

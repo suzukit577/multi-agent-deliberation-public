@@ -62,7 +62,7 @@ class DiscussionManager:
             raise session_contracts.DiscussionConfigurationError(error)
         model = payload.model.strip() or settings.openai_model
         if not model or any(character.isspace() for character in model):
-            raise session_contracts.DiscussionConfigurationError("有効なモデルIDを指定してください。")
+            raise session_contracts.DiscussionConfigurationError("Enter a valid model ID.")
         request = RunRequest(
             question=payload.question,
             context=payload.context,
@@ -84,7 +84,7 @@ class DiscussionManager:
             if len(self._sessions) >= session_contracts.MAX_RETAINED_SESSIONS:
                 # 全sessionがactiveな場合はmemoryとLLM queueを無制限に増やさず、新規受付を止める
                 raise session_contracts.DiscussionConfigurationError(
-                    "実行中の議論が上限に達しています。完了後に再試行してください。"
+                    "The limit on active discussions has been reached. Try again after one finishes."
                 )
             self._sessions[session_id] = session
         session.publish("discussion.created", {"discussion_id": session_id})
@@ -140,7 +140,7 @@ class DiscussionManager:
         session = self._get(session_id)
         with session.lock:
             if session.status not in session_contracts.TERMINAL_STATUSES:
-                raise session_contracts.InvalidDiscussionStateError("実行中の議論は停止後に削除してください。")
+                raise session_contracts.InvalidDiscussionStateError("Stop the discussion before deleting it.")
         with self._sessions_lock:
             self._sessions.pop(session_id, None)
         if self._session_store:

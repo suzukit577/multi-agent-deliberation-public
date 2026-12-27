@@ -36,7 +36,7 @@ def build_feedback_items(state: AgentState, challenge: dict[str, Any], turns: li
         if turn.get("cycle") == cycle and turn.get("speaker") == "review_panel"
     }
     for evaluation in state.get("evaluations", []):
-        label = str(evaluation.get("perspective_label", "専門レビュー"))
+        label = str(evaluation.get("perspective_label", "Expert review"))
         for item in evaluation.get("feedback_items", []):
             feedback_id = next_id("F", used_ids)
             used_ids.add(feedback_id)
@@ -68,7 +68,7 @@ def build_feedback_items(state: AgentState, challenge: dict[str, Any], turns: li
                 feedback_id=feedback_id,
                 cycle=cycle,
                 source="challenger",
-                source_label="反証担当",
+                source_label="Critic",
                 source_turn_id=challenge_turn_id,
             )
         )

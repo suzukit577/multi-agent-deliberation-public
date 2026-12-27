@@ -28,12 +28,12 @@ def _fallback_brief(state: AgentState) -> dict:
     """構造化出力失敗時も人が修正できる最小Decision Briefを返す"""
     return {
         "decision_statement": state["question"],
-        "scope": "入力された背景と制約の範囲で、実行可能な選択肢を比較する。",
-        "desired_output": "推奨案、判断根拠、リスク、次アクションを含むDecision Record",
-        "success_state": "選択肢を同じ基準で比較し、人が次の行動を判断できる状態",
-        "decision_criteria": ["期待効果", "実現可能性", "主要リスク"],
+        "scope": "Compare feasible options within the supplied context and constraints.",
+        "desired_output": "A decision record with a recommendation, reasons, risks and next steps",
+        "success_state": "A person can choose the next action after comparing the options against the same criteria.",
+        "decision_criteria": ["Expected benefits", "Feasibility", "Key risks"],
         "constraints": state["input_constraints"],
-        "research_questions": ["判断を変え得る外部事実や事例は何か"],
+        "research_questions": ["Which external facts or examples could change the decision?"],
         "selected_perspectives": normalize_perspectives([], state["reviewer_count"]),
     }
 
@@ -120,8 +120,10 @@ def _fallback_synthesis(state: AgentState) -> dict:
     )
     return {
         "recommendation_id": recommended.get("id", recommendation_id),
-        "recommendation": recommended.get("name", "推奨案を確定できませんでした。"),
-        "rationale": state.get("strategy", {}).get("comparison_summary", "人による確認が必要です。"),
+        "recommendation": recommended.get("name", "No recommendation could be confirmed."),
+        "rationale": state.get("strategy", {}).get(
+            "comparison_summary", "A person needs to review this recommendation."
+        ),
         "evidence_ids": recommended.get("evidence_ids", []),
         "agreements": [],
         "tradeoffs": clean_items(recommended.get("drawbacks", []), 5, settings.max_deliberation_chars),
@@ -131,7 +133,7 @@ def _fallback_synthesis(state: AgentState) -> dict:
         "research_requests": [
             {
                 "question": item,
-                "reason": "反証または検索warningとして残ったEvidence不足",
+                "reason": "An objection or search warning identified a gap in the evidence.",
                 "priority": "high",
                 "issue_ids": [],
                 "feedback_ids": [],

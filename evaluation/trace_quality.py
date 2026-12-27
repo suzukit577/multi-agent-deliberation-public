@@ -112,7 +112,7 @@ def _check(name: str, score: float, details: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     """指定traceを評価し、CIや目視確認で扱えるJSONを標準出力へ返す"""
     parser = argparse.ArgumentParser(description="Multi-Agent Deliberation trace quality evaluator")
-    parser.add_argument("trace", type=Path, help="UIまたはCLIから取得したtrace JSON")
+    parser.add_argument("trace", type=Path, help="A JSON trace from the web interface or CLI")
     args = parser.parse_args()
     payload = json.loads(args.trace.read_text(encoding="utf-8"))
     print(json.dumps(evaluate_trace(payload), ensure_ascii=False, indent=2))

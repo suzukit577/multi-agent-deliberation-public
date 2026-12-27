@@ -35,7 +35,7 @@ class SemanticRubricTest(unittest.TestCase):
         payload = scorecard()
         del payload["scores"][DIMENSIONS[0]]
 
-        with self.assertRaisesRegex(ValueError, "評価軸が一致しません"):
+        with self.assertRaisesRegex(ValueError, "Scorecard dimensions do not match"):
             validate_scorecard(payload)
 
     def test_boolean_is_not_accepted_as_score(self) -> None:
@@ -43,7 +43,7 @@ class SemanticRubricTest(unittest.TestCase):
         payload = scorecard()
         payload["scores"][DIMENSIONS[0]] = True
 
-        with self.assertRaisesRegex(ValueError, "1〜5の整数"):
+        with self.assertRaisesRegex(ValueError, "integer from 1 to 5"):
             validate_scorecard(payload)
 
 

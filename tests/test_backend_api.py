@@ -51,6 +51,7 @@ class BackendApiTest(unittest.TestCase):
         self.assertEqual(payload["profiles"]["thorough"]["max_research_passes"], 3)
         self.assertEqual(payload["profiles"]["thorough"]["max_human_continuations"], 3)
         self.assertIn("risk", payload["perspectives"])
+        self.assertIn("exit conditions", payload["perspectives"]["risk"]["mandate"])
         self.assertEqual(payload["limits"]["context"], settings.max_context_length)
         self.assertNotIn("providers", payload)
 
@@ -60,7 +61,7 @@ class BackendApiTest(unittest.TestCase):
             with self.subTest(value=repr(value)):
                 response = self.client.post("/api/v1/discussions", json={"question": value})
                 self.assertEqual(response.status_code, 422)
-                self.assertIn("決めたいことを入力してください", response.text)
+                self.assertIn("Enter a decision question.", response.text)
 
     def test_nested_input_and_provider_settings_are_bounded(self) -> None:
         """配列要素とprovider設定の過大入力をworker起動前に拒否する"""
@@ -87,14 +88,14 @@ class BackendApiTest(unittest.TestCase):
         response = self.client.get("/api/v1/discussions/missing")
 
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.json()["detail"], "議論が見つかりません。")
+        self.assertEqual(response.json()["detail"], "Discussion not found.")
 
     def test_unknown_api_path_does_not_fall_back_to_react(self) -> None:
         """APIのtypoへindex.htmlを返さず、機械判定可能な404を維持する"""
         response = self.client.get("/api/v1/unknown")
 
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.json()["detail"], "API endpointが見つかりません。")
+        self.assertEqual(response.json()["detail"], "API endpoint not found.")
 
     def test_terminal_sse_event_preserves_cursor_and_event_name(self) -> None:
         """再接続可能なSSE framingを標準のID・event・JSON dataで返す"""
@@ -150,7 +151,7 @@ class BackendApiTest(unittest.TestCase):
     def test_invalid_decision_targets_are_reported_as_unprocessable(self) -> None:
         """checkpoint依存の追加検討入力エラーを内部エラーにせず422で返す"""
         self.manager.create_intervention.side_effect = DiscussionInputError(
-            "選択された論点は現在の未解決論点に含まれていません。"
+            "Choose only open issues for the next round."
         )
 
         response = self.client.post(
@@ -164,7 +165,7 @@ class BackendApiTest(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 422)
-        self.assertIn("未解決論点", response.json()["detail"])
+        self.assertIn("open issues", response.json()["detail"])
 
     def test_delete_returns_no_content(self) -> None:
         """terminal discussionの削除成功時にbodyを返さない"""

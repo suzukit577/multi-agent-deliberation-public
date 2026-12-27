@@ -14,7 +14,7 @@ const config: RuntimeConfig = {
   profiles: {
     standard: {
       label: "Standard",
-      description: "標準実行",
+      description: "Standard discussion",
       reviewer_count: 2,
       min_deliberation_cycles: 2,
       max_deliberation_cycles: 3,
@@ -24,13 +24,13 @@ const config: RuntimeConfig = {
   },
   openai_models: {
     "gpt-test": {
-      label: "テスト",
-      description: "テスト用",
+      label: "Test",
+      description: "For tests",
     },
   },
   reasoning_options: { low: "Balanced" },
   perspectives: {
-    finance: { label: "Finance", mandate: "投資対効果を検証" },
+    finance: { label: "Finance", mandate: "Assess the return on investment." },
   },
   examples: {},
   limits: { question: 1200, context: 6000, feedback: 1000 },
@@ -167,6 +167,34 @@ describe("DiscussionWorkspace", () => {
     expect(screen.getByLabelText("Live agent response")).toHaveTextContent(
       '{"options":[',
     );
+  });
+
+  it("distinguishes each reviewer's system instructions from the text supplied to the model", () => {
+    render(
+      <DiscussionWorkspace
+        config={config}
+        busy={false}
+        connected
+        discussion={discussion({
+          active_role: "review_panel",
+          active_prompt: {
+            "Finance system": "あなたは金融担当です。",
+            "Finance user": "Compare the costs.",
+          },
+        })}
+        onBrief={vi.fn()}
+        onDecision={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText("Finance — System instructions (Japanese)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("あなたは金融担当です。")).toHaveAttribute(
+      "lang",
+      "ja",
+    );
+    expect(screen.getByText("Finance — User input")).toBeInTheDocument();
+    expect(screen.getByText("Compare the costs.")).toBeInTheDocument();
   });
 
   it("puts the final human decision in the action rail", () => {

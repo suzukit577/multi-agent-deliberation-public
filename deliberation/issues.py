@@ -74,7 +74,7 @@ def fallback_issue_updates(state: AgentState) -> list[dict[str, Any]]:
         {
             "criterion": CROSS_CUTTING_CRITERION,
             "issue": value,
-            "decision_impact": "推奨案の成立条件または妥当性に影響する。",
+            "decision_impact": "This may affect the validity of the recommendation or the conditions it requires.",
             "priority": "high",
             "status": "open",
             "raised_by": "Challenger",

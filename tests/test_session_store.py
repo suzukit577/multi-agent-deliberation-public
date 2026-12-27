@@ -150,7 +150,7 @@ class SessionStoreTest(unittest.TestCase):
         restored = self.store.load()[0]
 
         self.assertEqual(restored.status, "failed")
-        self.assertIn("サーバー再起動", restored.error)
+        self.assertIn("The server restarted", restored.error)
         self.assertIsNone(restored.active_role)
         self.assertEqual(restored.active_prompt, {})
         self.assertEqual(restored.active_output, "")

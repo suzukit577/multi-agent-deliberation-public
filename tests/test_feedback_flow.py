@@ -83,7 +83,7 @@ class FeedbackFlowTest(unittest.TestCase):
         with (
             patch.object(runner, "_resume"),
             patch.object(runner, "_snapshot_after_resume", return_value=snapshot),
-            self.assertRaisesRegex(ValueError, "未解決論点"),
+            self.assertRaisesRegex(ValueError, "open issues"),
         ):
             runner.resume_decision(snapshot, "continue", "再確認する", ["I1"])
 
@@ -97,7 +97,7 @@ class FeedbackFlowTest(unittest.TestCase):
         )
         runner = DiscussionRunner(object())
 
-        with self.assertRaisesRegex(ValueError, "指示が必要"):
+        with self.assertRaisesRegex(ValueError, "Enter instructions"):
             runner.resume_decision(snapshot, "continue", "", [])
 
     def test_review_panel_raw_output_is_grouped_by_perspective(self) -> None:

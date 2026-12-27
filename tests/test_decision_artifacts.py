@@ -97,6 +97,20 @@ class DecisionArtifactsTest(unittest.TestCase):
         self.assertEqual(trace["interventions"][0]["type"], "decision_submission")
         self.assertEqual(trace["interventions"][0]["data"]["action"], "accept")
 
+    def test_report_translates_reserved_criteria_without_changing_trace(self) -> None:
+        """台帳の予約値だけを英語で表示し、入力済みの判断基準と実行記録は維持する"""
+        state = build_initial_state("Choose a trial", model="gpt-test")
+        criteria = ["横断", "未分類", "主要リスク"]
+        state["issue_ledger"] = [{"id": f"I{n}", "criterion": criterion} for n, criterion in enumerate(criteria, 1)]
+
+        report = build_markdown_report(state, [])
+        trace = json.loads(build_trace_json(state, [], []))
+
+        self.assertIn(r"(Cross\-cutting)", report)
+        self.assertIn("(Unclassified)", report)
+        self.assertIn("(主要リスク)", report)
+        self.assertEqual([item["criterion"] for item in trace["state"]["issue_ledger"]], criteria)
+
     def test_metrics_are_aggregated_by_role(self) -> None:
         """複数callのtokenと時間をrole別・全体へ正しく合算する"""
         summary = summarize_metrics({

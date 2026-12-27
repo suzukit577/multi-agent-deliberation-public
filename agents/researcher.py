@@ -37,10 +37,10 @@ def build_researcher_input_prompt(state: AgentState) -> dict[str, str]:
 def run_researcher(state: AgentState) -> tuple[str, list[dict], list[str], dict]:
     """pendingの調査要求を検索し、サマリー、Evidence更新、warning、metricsを返す"""
     if not state["web_search_enabled"]:
-        return "Web検索はこの実行で無効です。", [], [], {"structured_ok": True}
+        return "Web search is off for this run.", [], [], {"structured_ok": True}
     requests = pending_research_requests(state)
     if not requests:
-        return "未処理の調査要求はありません。", [], [], {"structured_ok": True}
+        return "No research requests are pending.", [], [], {"structured_ok": True}
     request_ids = [str(item.get("id", "")) for item in requests]
     prompt = build_researcher_input_prompt(state)
     started = time.time()
@@ -66,15 +66,17 @@ def run_researcher(state: AgentState) -> tuple[str, list[dict], list[str], dict]
             request_ids,
         )
         metrics = extract_responses_metrics(response, elapsed_ms)
-        warnings = [] if evidence else ["Web検索から引用可能なEvidenceを取得できませんでした。"]
+        warnings = [] if evidence else ["The web search returned no evidence that could be cited."]
         if metrics["output_incomplete"]:
-            warnings.append("Web検索の応答が不完全なため、取得済みの範囲だけをEvidenceとして保存しました。")
+            warnings.append("The web search response was incomplete. Only the evidence received so far was saved.")
         return summary, evidence, warnings, metrics
     except Exception as exc:
         raise_for_fatal_provider_error(exc)
         # 検索障害を「根拠あり」と誤認させず、既存情報で熟議を継続できるwarningへ変換する
         logger.warning("Researcher web search failed: %s", exc)
-        warning = "Web検索に失敗したため、入力情報と既存Evidenceだけで検討を続けます。"
+        warning = (
+            "Web search failed. The discussion will continue using only the supplied information and existing evidence."
+        )
         return (
             "",
             [],

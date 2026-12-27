@@ -15,14 +15,34 @@ class Perspective:
 PERSPECTIVES = {
     item.id: item
     for item in (
-        Perspective("finance", "Finance", "費用、投資対効果、予算制約、財務上の持続性を評価する。"),
-        Perspective("legal", "Legal / Compliance", "法令、契約、規程、説明責任、コンプライアンスを評価する。"),
-        Perspective("security", "Security", "情報管理、脅威、権限、監査可能性、障害時影響を評価する。"),
-        Perspective("operations", "Operations", "実行手順、運用負荷、責任分界、継続可能性を評価する。"),
-        Perspective("customer", "Customer", "顧客価値、利用体験、公平性、信頼への影響を評価する。"),
-        Perspective("technology", "Technology", "実装可能性、依存関係、拡張性、技術負債を評価する。"),
-        Perspective("change", "Change Management", "導入、教育、抵抗、行動変容、定着条件を評価する。"),
-        Perspective("risk", "Risk", "失敗シナリオ、早期警戒指標、緩和策、撤退条件を評価する。"),
+        Perspective(
+            "finance", "Finance", "Assess costs, return on investment, budget limits and financial sustainability."
+        ),
+        Perspective(
+            "legal",
+            "Legal / Compliance",
+            "Assess legal and contractual obligations, policies, accountability and compliance.",
+        ),
+        Perspective(
+            "security",
+            "Security",
+            "Assess data handling, threats, permissions, auditability and the impact of failures.",
+        ),
+        Perspective(
+            "operations",
+            "Operations",
+            "Assess procedures, workload, responsibilities and the ability to sustain operations.",
+        ),
+        Perspective("customer", "Customer", "Assess customer value, experience, fairness and the impact on trust."),
+        Perspective(
+            "technology", "Technology", "Assess technical feasibility, dependencies, scalability and technical debt."
+        ),
+        Perspective(
+            "change",
+            "Change Management",
+            "Assess adoption, training, resistance, behavior change and what will sustain it.",
+        ),
+        Perspective("risk", "Risk", "Assess failure scenarios, early warning signs, mitigations and exit conditions."),
     )
 }
 PERSPECTIVE_IDS = tuple(PERSPECTIVES)

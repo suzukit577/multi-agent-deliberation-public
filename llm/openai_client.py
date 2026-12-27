@@ -18,9 +18,9 @@ class OpenAIConfigurationError(RuntimeError):
 def setup_error() -> str:
     """OpenAI依存またはAPI keyが不足していれば公開可能な説明を返す"""
     if importlib.util.find_spec("langchain_openai") is None:
-        return "OpenAI APIを使うにはlangchain-openaiのインストールが必要です。"
+        return "Install langchain-openai to use the OpenAI API."
     if not os.getenv("OPENAI_API_KEY"):
-        return "OpenAI APIを使うにはOPENAI_API_KEYの設定が必要です。"
+        return "Set OPENAI_API_KEY on the server to use the OpenAI API."
     return ""
 
 

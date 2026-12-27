@@ -23,7 +23,7 @@ def initialize_research_backlog(brief: dict[str, Any], *, search_enabled: bool =
             _request(
                 request_id=next_id("RQ", (item.get("id") for item in requests)),
                 question=question,
-                reason="Decision Briefで承認された調査質問",
+                reason="Research question approved in the Decision Brief",
                 priority="medium",
                 created_cycle=0,
             )
@@ -91,7 +91,7 @@ def research_requests_for_human_targets(state: AgentState, target_issue_ids: lis
     return [
         {
             "question": item.get("issue", ""),
-            "reason": "人間が重点的な再検討対象として選択した未解決論点",
+            "reason": "Open issue selected by the human reviewer for another round",
             "priority": "high",
             "issue_ids": [item.get("id", "")],
             "feedback_ids": [],

@@ -43,7 +43,7 @@ If a specification and the implementation disagree, make the specification chang
 - SSE notifications and REST snapshots support reconnection. Versioned `/api/v1` resources expose a typed view of state and intervention audit history.
 - FastAPI lifespan owns creation and shutdown of the Discussion Manager, worker pool and SQLite resources.
 - Users can choose predefined OpenAI models or enter an arbitrary ID. A default outside the list appears in the custom field. At run start, unsupported reasoning effort is adjusted to one value shared by all agents.
-- A previous interface revision standardized role and action labels in natural Japanese for business users. The current [project overview](ja/README.md) describes the English interface and selectable examples.
+- The [project overview](../README.md) describes the English interface and examples. Application-generated role descriptions, warnings, fallback text and CLI messages are in English. The issue log and Markdown report display reserved issue classifications in English while the JSON trace retains the stored values. The prompt inspector keeps each reviewer’s original instructions and input separate.
 - The live workspace separates agent discussion from the decision console and prioritizes checkpoints and status. The main pane streams text. Audit logs and metrics distinguish output limits and structured fallbacks.
 - Each specialist assessment retains `ok`, `fallback` or `incomplete`. Retrieval failure is distinct from a review with no findings. The panel preserves callback context, per-perspective streams and cycle-level metrics.
 - The Decision Record retains unresolved issue IDs, unfinished research IDs, search warnings and missing perspective IDs independently of count limits.

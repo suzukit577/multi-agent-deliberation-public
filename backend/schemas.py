@@ -57,7 +57,7 @@ class DiscussionCreate(StrictRequest):
         # downstreamの成果物やproviderで終端扱いされ得るNULをAPI境界でも除去する
         normalized = value.strip().replace("\x00", "")
         if not normalized:
-            raise ValueError("決めたいことを入力してください。")
+            raise ValueError("Enter a decision question.")
         return normalized
 
 
@@ -78,7 +78,7 @@ class BriefSubmission(StrictRequest):
     def validate_perspectives(cls, values: list[str]) -> list[str]:
         """登録外の専門視点IDをAPI境界で拒否する"""
         if any(value not in PERSPECTIVE_IDS for value in values):
-            raise ValueError("未登録の専門視点が含まれています。")
+            raise ValueError("Select only the review perspectives listed.")
         return values
 
 

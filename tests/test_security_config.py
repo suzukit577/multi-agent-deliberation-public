@@ -59,7 +59,7 @@ class ApiSecurityConfigTest(unittest.TestCase):
         response = self.client.get("/api/v1/discussions/not-found")
 
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.json(), {"detail": "議論が見つかりません。"})
+        self.assertEqual(response.json(), {"detail": "Discussion not found."})
 
 
 if __name__ == "__main__":

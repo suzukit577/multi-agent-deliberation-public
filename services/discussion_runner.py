@@ -82,9 +82,9 @@ class DiscussionRunner:
     def prepare_next(self, snapshot: DiscussionSnapshot) -> PreparedNode:
         """現在snapshotから次の通常ノードと入力promptを準備する"""
         if snapshot.waiting_for_input:
-            raise ValueError("ユーザー入力待ちのため、先にresume_*()を呼ぶ必要があります。")
+            raise ValueError("This discussion is waiting for input. Call the appropriate resume_*() method first.")
         if not snapshot.state or snapshot.next_node not in PROMPT_BUILDERS:
-            raise ValueError("実行可能な次ノードがありません。")
+            raise ValueError("There is no next node to run.")
         return prepare_node(snapshot.thread_id, cast(AgentRole, snapshot.next_node), snapshot.state, None)
 
     def execute(self, prepared: PreparedNode, on_delta: DeltaHandler | None = None) -> NodeExecution:
@@ -116,7 +116,7 @@ class DiscussionRunner:
         # ノード実行後の状態は、チェックポイントから読み直したスナップショットで取得する
         snapshot = self.snapshot(prepared.thread_id)
         if not snapshot or not snapshot.state:
-            raise DiscussionExecutionError(prepared.role, RuntimeError("実行後のstateを取得できませんでした。"))
+            raise DiscussionExecutionError(prepared.role, RuntimeError("Could not retrieve the state after execution."))
         return NodeExecution(
             thread_id=prepared.thread_id,
             role=prepared.role,
@@ -156,7 +156,7 @@ class DiscussionRunner:
             list(brief.get("selected_perspectives", [])), reviewer_count
         )
         self._resume(snapshot, normalized)
-        return self._snapshot_after_resume(snapshot, "Decision Brief確認")
+        return self._snapshot_after_resume(snapshot, "the Decision Brief review")
 
     def resume_decision(
         self,
@@ -170,10 +170,10 @@ class DiscussionRunner:
         normalized_action = "continue" if action == "continue" else "accept"
         interrupt_value = snapshot.interrupt_value if isinstance(snapshot.interrupt_value, dict) else {}
         if normalized_action == "continue" and not interrupt_value.get("can_continue", False):
-            raise DiscussionInputError("追加検討の上限に達しています。")
+            raise DiscussionInputError("This discussion has reached its limit on extra rounds.")
         normalized_feedback = clean_text(feedback, settings.max_feedback_length)
         if normalized_action == "continue" and not normalized_feedback:
-            raise DiscussionInputError("追加検討には指示が必要です。")
+            raise DiscussionInputError("Enter instructions for the next round.")
         requested_targets = normalize_items(target_issue_ids or [], settings.max_tracked_issues, 32)
         open_issue_ids = {
             str(item.get("id", ""))
@@ -182,7 +182,7 @@ class DiscussionRunner:
         }
         # 解決済み・未知の論点を後続agentへ渡すと、台帳の参照整合性が崩れるため境界で拒否する
         if normalized_action == "continue" and any(item not in open_issue_ids for item in requested_targets):
-            raise DiscussionInputError("選択された論点は現在の未解決論点に含まれていません。")
+            raise DiscussionInputError("Choose only open issues for the next round.")
         self._resume(
             snapshot,
             {
@@ -191,7 +191,7 @@ class DiscussionRunner:
                 "target_issue_ids": requested_targets if normalized_action == "continue" else [],
             },
         )
-        return self._snapshot_after_resume(snapshot, "最終確認")
+        return self._snapshot_after_resume(snapshot, "the final review")
 
     def _resume(self, snapshot: DiscussionSnapshot, value: Any) -> None:
         """軽量なinterruptノードを再開し、次の停止点まで進める"""
@@ -210,14 +210,14 @@ class DiscussionRunner:
         """再開後snapshotを取得し、checkpoint欠落を実行エラーとして扱う"""
         resumed = self.snapshot(previous.thread_id)
         if resumed is None:
-            raise RuntimeError(f"{operation}後のstateを取得できませんでした。")
+            raise RuntimeError(f"Could not retrieve the state after {operation}.")
         return resumed
 
     @staticmethod
     def _require_interrupt(snapshot: DiscussionSnapshot, expected_node: str) -> None:
         """想定したinterrupt以外を誤って再開しないよう検証する"""
         if snapshot.next_node != expected_node or not snapshot.waiting_for_input:
-            raise ValueError(f"{expected_node}の入力待ち状態ではありません。")
+            raise ValueError(f"The discussion is not waiting for input at {expected_node}.")
 
     @staticmethod
     def _reviewer_id(metadata: dict[str, Any]) -> str:

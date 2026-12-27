@@ -66,7 +66,7 @@ app.include_router(discussion_router)
 def unknown_api(path: str) -> None:
     """未登録のAPI pathへ、配布形態に依存しないJSON 404を返す"""
     # SPA buildがないCIでも同じ公開契約を保つため、frontend fallbackより先にAPI名前空間を閉じる
-    raise HTTPException(status_code=404, detail="API endpointが見つかりません。")
+    raise HTTPException(status_code=404, detail="API endpoint not found.")
 
 
 # production buildがある場合だけ同一originで配信し、開発時はViteのHMRを使用する

@@ -14,6 +14,8 @@ _ROLE_ORDER = (
     "challenger",
     "decision_editor",
 )
+# 監査に使う予約値は Markdown だけで英語表示し、JSON trace と利用者の判断基準は書き換えない
+_ISSUE_CRITERION_LABELS = {"横断": "Cross-cutting", "未分類": "Unclassified"}
 _ISSUE_STATUS_LABELS = {"open": "Open", "resolved": "Resolved", "accepted_risk": "Risk accepted"}
 
 
@@ -146,7 +148,8 @@ def build_markdown_report(state: Mapping[str, Any], messages: list[dict]) -> str
         lines.extend(["", "## Issue Ledger", ""])
         for item in issues:
             status = _ISSUE_STATUS_LABELS.get(str(item.get("status")), str(item.get("status", "")))
-            criterion = item.get("criterion", "Unclassified")
+            criterion = str(item.get("criterion", "Unclassified"))
+            criterion = _ISSUE_CRITERION_LABELS.get(criterion, criterion)
             lines.append(
                 f"- [{markdown_text(item.get('id'))}] **{markdown_text(status)} / "
                 f"{markdown_text(item.get('priority', ''))}** ({markdown_text(criterion)}): "

@@ -13,7 +13,7 @@ const runtimeConfig = {
   profiles: {
     standard: {
       label: "Standard",
-      description: "標準実行",
+      description: "Standard discussion",
       reviewer_count: 3,
       min_deliberation_cycles: 2,
       max_deliberation_cycles: 3,
@@ -22,7 +22,7 @@ const runtimeConfig = {
     },
     thorough: {
       label: "Extended",
-      description: "詳細実行",
+      description: "Extended discussion",
       reviewer_count: 3,
       min_deliberation_cycles: 3,
       max_deliberation_cycles: 4,
@@ -36,11 +36,11 @@ const runtimeConfig = {
       description: "test",
     },
   },
-  reasoning_options: { none: "速度優先", low: "Balanced" },
+  reasoning_options: { none: "Faster", low: "Balanced" },
   perspectives: {
-    finance: { label: "Finance", mandate: "投資対効果を検証" },
+    finance: { label: "Finance", mandate: "Assess the return on investment." },
   },
-  examples: { example: { label: "Example", theme: "検討テーマ" } },
+  examples: { example: { label: "Example", theme: "A fictional decision" } },
   limits: { question: 1200, context: 6000, feedback: 1000 },
 };
 
@@ -122,7 +122,8 @@ describe("App", () => {
       active_prompt: {},
       active_output: "",
       event_cursor: 4,
-      error: "サーバー再起動により実行が中断されました。",
+      error:
+        "The server restarted and interrupted this run. Review the saved work and start a new discussion.",
       metrics_summary: {},
     };
     vi.stubGlobal(
@@ -140,7 +141,9 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      await screen.findByText("サーバー再起動により実行が中断されました。"),
+      await screen.findByText(
+        "The server restarted and interrupted this run. Review the saved work and start a new discussion.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("Failed")).toBeInTheDocument();
   });

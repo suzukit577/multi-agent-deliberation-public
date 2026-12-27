@@ -93,7 +93,7 @@ def _fallback_record(state: AgentState) -> dict:
         "recommended_option_id": synthesis.get("recommendation_id", ""),
         "criteria_assessment": [],
         "options_considered": [
-            {"option_id": item["id"], "disposition": "比較対象", "reason": item.get("summary", "")}
+            {"option_id": item["id"], "disposition": "Considered", "reason": item.get("summary", "")}
             for item in state["options"]
         ],
         "supporting_evidence_ids": synthesis.get("evidence_ids", []),

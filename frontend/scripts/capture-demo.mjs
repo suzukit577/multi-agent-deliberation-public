@@ -30,7 +30,7 @@ async function waitForServer() {
     }
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
   }
-  throw new Error("公開デモ用Vite serverを起動できませんでした");
+  throw new Error("Could not start the Vite server for the public demo.");
 }
 
 /** 実browserの同一viewportを段階ごとに取得し、README用GIFへまとめる */

@@ -72,20 +72,20 @@ def strategy_turn_content(options: list[dict], strategy: dict, prefix: str) -> s
     """暫定推奨と比較理由を、人が読める1発言へ整形する"""
     recommended_id = str(strategy.get("recommended_option_id", ""))
     recommended = next((item for item in options if item.get("id") == recommended_id), {})
-    name = clean_text(recommended.get("name"), 100) or "推奨案未定"
-    parts = [f"{prefix}: {name}。"]
+    name = clean_text(recommended.get("name"), 100) or "No recommendation yet"
+    parts = [f"{prefix}: {name}."]
     summary = clean_text(strategy.get("comparison_summary"), settings.max_deliberation_chars)
     if summary:
         parts.append(summary)
     revisions = clean_items(strategy.get("revision_summary"), 3, settings.max_deliberation_chars)
     if revisions:
-        parts.append(f"変更: {' / '.join(revisions)}")
+        parts.append(f"Changes: {' / '.join(revisions)}")
     responses = [
         clean_text(item.get("response"), settings.max_deliberation_chars)
         for item in strategy.get("feedback_responses", [])[:3]
     ]
     if any(responses):
-        parts.append(f"指摘への回答: {' / '.join(item for item in responses if item)}")
+        parts.append(f"Responses to feedback: {' / '.join(item for item in responses if item)}")
     return summarize_text(" ".join(parts), settings.max_deliberation_chars)
 
 
@@ -93,14 +93,14 @@ def challenge_turn_content(challenge: dict) -> str:
     """重大な反論を優先し、空の場合も反証結果を短い発言へ変換する"""
     parts: list[str] = []
     for label, key in (
-        ("反論", "critical_challenges"),
-        ("修正要求", "revision_requests"),
-        ("不足Evidence", "missing_evidence"),
-        ("確認できた点", "valid_points"),
+        ("Objections", "critical_challenges"),
+        ("Requested changes", "revision_requests"),
+        ("Missing evidence", "missing_evidence"),
+        ("Confirmed points", "valid_points"),
     ):
         values = clean_items(challenge.get(key), 3, settings.max_deliberation_chars)
         if values:
             parts.append(f"{label}: {' / '.join(values)}")
         if len(parts) >= 3:
             break
-    return summarize_text(" ".join(parts), settings.max_deliberation_chars) or "重大な反論は特定されませんでした。"
+    return summarize_text(" ".join(parts), settings.max_deliberation_chars) or "No major objections were identified."

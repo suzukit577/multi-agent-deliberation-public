@@ -22,7 +22,7 @@ def get_discussion_manager(request: Request) -> DiscussionManager:
     manager = getattr(request.app.state, "discussion_manager", None)
     if manager is None:
         # lifespan外の直接呼び出しを暗黙に初期化せず、resource ownershipの誤りとして扱う
-        raise RuntimeError("DiscussionManagerが初期化されていません。")
+        raise RuntimeError("DiscussionManager has not been initialized.")
     return cast(DiscussionManager, manager)
 
 
@@ -34,7 +34,7 @@ def view_or_404(discussion_id: str, manager: DiscussionManager) -> DiscussionVie
     try:
         return manager.view(discussion_id)
     except DiscussionNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="議論が見つかりません。") from exc
+        raise HTTPException(status_code=404, detail="Discussion not found.") from exc
 
 
 @router.post("", response_model=DiscussionView, status_code=status.HTTP_202_ACCEPTED)
@@ -114,7 +114,7 @@ def create_intervention(
         response.headers["Location"] = f"/api/v1/discussions/{discussion_id}"
         return view
     except DiscussionNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="議論が見つかりません。") from exc
+        raise HTTPException(status_code=404, detail="Discussion not found.") from exc
     except DiscussionInputError as exc:
         # 再開指示は現在のcheckpointに依存するため、schemaだけで判定できない不正値を422へ揃える
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -129,7 +129,7 @@ def delete_discussion(discussion_id: str, manager: ManagerDependency) -> Respons
         manager.delete(discussion_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     except DiscussionNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="議論が見つかりません。") from exc
+        raise HTTPException(status_code=404, detail="Discussion not found.") from exc
     except InvalidDiscussionStateError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -139,7 +139,7 @@ def download_report(discussion_id: str, manager: ManagerDependency) -> Response:
     """議論内容をMarkdown成果物として返す"""
     view = view_or_404(discussion_id, manager)
     if view.state is None:
-        raise HTTPException(status_code=409, detail="レポートはまだ生成されていません。")
+        raise HTTPException(status_code=409, detail="The report is not ready yet.")
     return Response(
         content=build_markdown_report(
             view.state.model_dump(),
@@ -155,7 +155,7 @@ def download_trace(discussion_id: str, manager: ManagerDependency) -> Response:
     """議論state・prompt・メトリクスをJSON成果物として返す"""
     view = view_or_404(discussion_id, manager)
     if view.state is None:
-        raise HTTPException(status_code=409, detail="実行トレースはまだ生成されていません。")
+        raise HTTPException(status_code=409, detail="The run trace is not ready yet.")
     return Response(
         # 成果物層はPydanticへ依存させず、schema境界でJSON互換表現へ落とす
         content=build_trace_json(

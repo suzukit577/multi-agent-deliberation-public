@@ -100,7 +100,7 @@ class DeliberationAgentTest(unittest.TestCase):
 
         self.assertEqual(summary, "")
         self.assertEqual(evidence, [])
-        self.assertIn("Web検索に失敗", warnings[0])
+        self.assertIn("Web search failed", warnings[0])
         self.assertFalse(metrics["structured_ok"])
         self.assertNotIn("parsing_error", metrics)
 

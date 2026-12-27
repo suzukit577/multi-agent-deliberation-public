@@ -57,7 +57,7 @@ def normalize_issue_audit(
     generated_warnings: list[str] = []
     unclassified_ids = [str(item["id"]) for item in issue_ledger if item.get("criterion") == UNCLASSIFIED_CRITERION]
     if unclassified_ids:
-        generated_warnings.append(f"判断基準が未分類の論点: {', '.join(unclassified_ids)}")
+        generated_warnings.append(f"Issues with no assigned criterion: {', '.join(unclassified_ids)}")
     covered_ids = {issue_id for item in coverage for issue_id in item["issue_ids"]}
     unlinked_cross_cutting = [
         str(item["id"])
@@ -67,7 +67,7 @@ def normalize_issue_audit(
         and item.get("id") not in covered_ids
     ]
     if unlinked_cross_cutting:
-        generated_warnings.append(f"判断基準への対応が不明な横断論点: {', '.join(unlinked_cross_cutting)}")
+        generated_warnings.append(f"Cross-cutting issues with no linked criteria: {', '.join(unlinked_cross_cutting)}")
     reported_clarity = clean_items(
         raw_audit.get("clarity_warnings"), settings.max_brief_items, settings.max_brief_item_chars
     )

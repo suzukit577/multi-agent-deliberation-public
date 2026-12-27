@@ -56,14 +56,25 @@ export function PromptInspector({
           Prompt sent
         </summary>
         <div className="prompt-parts">
-          {Object.entries(prompt).map(([name, content]) => (
-            <section key={name} className="prompt-part">
-              <span>
-                {name === "system" ? "System instructions" : "User input"}
-              </span>
-              <pre>{content}</pre>
-            </section>
-          ))}
+          {Object.entries(prompt).map(([name, content]) => {
+            // 専門レビューでは視点名付きのキーを使う。監査用の本文は送信内容のまま表示する
+            const isSystem = name === "system" || name.endsWith(" system");
+            const perspective = name.replace(/(?:^| )(?:system|user)$/, "");
+            const japaneseInstructions =
+              isSystem && /\p{Script=Hiragana}/u.test(content);
+            return (
+              <section key={name} className="prompt-part">
+                <span>
+                  {perspective && `${perspective} — `}
+                  {isSystem ? "System instructions" : "User input"}
+                  {japaneseInstructions && " (Japanese)"}
+                </span>
+                <pre lang={japaneseInstructions ? "ja" : undefined}>
+                  {content}
+                </pre>
+              </section>
+            );
+          })}
         </div>
       </details>
       <details className="inspector">

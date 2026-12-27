@@ -72,6 +72,21 @@ describe("IssueLedgerView", () => {
     expect(screen.getByText("Related issues: I1")).toBeInTheDocument();
   });
 
+  it("labels reserved issue classifications and preserves custom criteria", () => {
+    render(
+      <IssueLedgerView
+        issues={["横断", "未分類", "主要リスク"].map((criterion, index) => ({
+          ...issues[0],
+          id: `I${index + 1}`,
+          criterion,
+        }))}
+      />,
+    );
+    expect(screen.getByText("Criteria: Cross-cutting")).toBeInTheDocument();
+    expect(screen.getByText("Criteria: Unclassified")).toBeInTheDocument();
+    expect(screen.getByText("Criteria: 主要リスク")).toBeInTheDocument();
+  });
+
   it("shows issue-specific responses and proposal changes", () => {
     /** 再設計結果が一般的な要約へ埋もれず、論点IDと変更内容で追跡できることを保護する */
     render(

@@ -93,4 +93,4 @@ def content_for(role: AgentRole, state: AgentState) -> Any:
     try:
         return values[role]
     except KeyError as exc:
-        raise ValueError(f"未知のロールです: {role}") from exc
+        raise ValueError(f"Unknown role: {role}") from exc

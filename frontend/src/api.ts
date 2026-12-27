@@ -29,8 +29,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     let message = `API request failed (${response.status})`;
     try {
-      const payload = (await response.json()) as { detail?: string };
-      message = payload.detail || message;
+      const { detail }: { detail?: unknown } = await response.json();
+      // FastAPI の検証エラーは配列で返る。入力値や内部情報を含むオブジェクト全体は表示しない
+      if (typeof detail === "string" && detail) {
+        message = detail;
+      } else if (Array.isArray(detail) && typeof detail[0]?.msg === "string") {
+        message = detail[0].msg.replace(/^Value error, /, "") || message;
+      }
     } catch {
       // HTMLなどJSONでないエラーでも、HTTP statusを失わず共通エラーとして扱う
     }

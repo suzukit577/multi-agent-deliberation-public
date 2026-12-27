@@ -32,6 +32,39 @@ describe("api client", () => {
     );
   });
 
+  it("displays the validation message without exposing the submitted input", async () => {
+    const detail = [
+      {
+        msg: "Value error, Enter a decision question.",
+        input: "not for display",
+      },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ detail }), { status: 422 }),
+        ),
+    );
+
+    await expect(
+      api.createDiscussion({
+        question: " ",
+        context: "",
+        constraints: [],
+        stakeholders: [],
+        run_profile: "focused",
+        model: "gpt-test",
+        reasoning_effort: "low",
+        web_search_enabled: false,
+      }),
+    ).rejects.toMatchObject({
+      status: 422,
+      message: "Enter a decision question.",
+    });
+  });
+
   it("accepts an empty 204 response when deleting a discussion", async () => {
     const fetchMock = vi
       .fn()

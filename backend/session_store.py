@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 _SCHEMA_VERSION = 1
 _ACTIVE_STATUSES = frozenset({"starting", "running", "stopping"})
 _KNOWN_STATUSES = _ACTIVE_STATUSES | frozenset({"waiting_brief", "waiting_decision", "stopped", "complete", "failed"})
-_RESTART_ERROR = "サーバー再起動により実行が中断されました。保存済みの内容を確認して、新しい議論を開始してください。"
+_RESTART_ERROR = "The server restarted and interrupted this run. Review the saved work and start a new discussion."
 
 
 def create_sqlite_checkpointer(path: Path) -> SqliteSaver:
@@ -180,4 +180,4 @@ def _json_default(value: Any) -> str:
     """session payloadに含まれるdatetimeをISO 8601文字列へ変換する"""
     if isinstance(value, datetime):
         return value.isoformat()
-    raise TypeError(f"JSONへ変換できない型です: {type(value).__name__}")
+    raise TypeError(f"Cannot convert this type to JSON: {type(value).__name__}")

@@ -18,27 +18,31 @@ from utils.examples import load_examples
 
 def build_parser() -> argparse.ArgumentParser:
     """CLI引数のparserを構築する"""
-    parser = argparse.ArgumentParser(description="根拠付きのマルチエージェント熟議をヘッドレス実行します。")
+    parser = argparse.ArgumentParser(
+        description="Run an evidence-based discussion with multiple agents from the command line."
+    )
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--question", help="決めたいことを直接指定します。")
-    source.add_argument("--example", choices=tuple(load_examples()), help="examples内の意思決定例を指定します。")
-    parser.add_argument("--context", default="", help="判断に必要な背景を指定します。")
-    parser.add_argument("--context-file", type=Path, help="背景をUTF-8ファイルから読み込みます。")
-    parser.add_argument("--model", help="モデルID。省略時は環境設定の既定値を使用します。")
+    source.add_argument("--question", help="Enter the decision question.")
+    source.add_argument(
+        "--example", choices=tuple(load_examples()), help="Choose a decision scenario from the examples directory."
+    )
+    parser.add_argument("--context", default="", help="Supply background for the decision.")
+    parser.add_argument("--context-file", type=Path, help="Read the background from a UTF-8 file.")
+    parser.add_argument("--model", help="Select a model ID. The default comes from the environment.")
     parser.add_argument(
         "--reasoning-effort",
         choices=tuple(OPENAI_REASONING_OPTIONS),
         default=settings.openai_reasoning_effort,
-        help="OpenAI APIの内部推論強度です。",
+        help="Set the reasoning effort for the OpenAI API.",
     )
     parser.add_argument(
         "--profile",
         choices=tuple(RUN_PROFILES),
         default=settings.default_run_profile,
     )
-    parser.add_argument("--output", type=Path, help="Markdownレポートの保存先です。")
-    parser.add_argument("--trace", type=Path, help="JSON実行トレースの保存先です。")
-    parser.add_argument("--no-web-search", action="store_true", help="Hosted Web Searchを無効にします。")
+    parser.add_argument("--output", type=Path, help="Save the Markdown report to this path.")
+    parser.add_argument("--trace", type=Path, help="Save the JSON run trace to this path.")
+    parser.add_argument("--no-web-search", action="store_true", help="Disable hosted web search.")
     return parser
 
 
@@ -53,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             context = args.context_file.read_text(encoding="utf-8").strip()
         except OSError as exc:
-            print(f"背景ファイルを読めません: {exc}", file=sys.stderr)
+            print(f"Could not read the background file: {exc}", file=sys.stderr)
             return 2
     elif args.example:
         context = load_examples()[args.example][1]
@@ -61,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
         context = args.context.strip()
     question = load_examples()[args.example][0] if args.example else args.question.strip()
     if not question:
-        print("決めたいことが空です。", file=sys.stderr)
+        print("Enter a decision question.", file=sys.stderr)
         return 2
     request = RunRequest(
         question=question,
@@ -78,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         state, messages = run_to_completion(runner, request, _print_progress)
     except Exception as exc:
-        print(f"実行に失敗しました: {exc}", file=sys.stderr)
+        print(f"The discussion failed: {exc}", file=sys.stderr)
         return 1
 
     report = build_markdown_report(state, messages)
@@ -90,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.trace:
             args.trace.write_text(build_trace_json(state, messages, []), encoding="utf-8")
     except OSError as exc:
-        print(f"成果物を書き込めません: {exc}", file=sys.stderr)
+        print(f"Could not write the output files: {exc}", file=sys.stderr)
         return 1
     return 0
 
