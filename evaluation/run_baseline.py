@@ -38,8 +38,12 @@ def revision() -> str:
     return sha.decode("ascii").strip()
 
 
-def manifest(cases: list[dict], profile: str = "standard", max_usd: float | None = None) -> dict:
+def manifest(
+    cases: list[dict], profile: str = "standard", max_usd: float | None = None, *, verbosity: str = "medium"
+) -> dict:
     """API利用前に実行版、条件、提示順、採点者別の対応表を固定する"""
+    if verbosity not in {"medium", "low"} or (verbosity == "low" and profile != "focused"):
+        raise ValueError("Low verbosity is defined only for the focused comparison")
     paths = [
         *sorted((ROOT / "prompts").glob("*.txt")),
         *sorted((BASE / "inputs").glob("*.txt")),
@@ -77,7 +81,7 @@ def manifest(cases: list[dict], profile: str = "standard", max_usd: float | None
         files={str(p.relative_to(ROOT)): digest(p.read_bytes()) for p in paths},
         model=MODEL,
         reasoning="low",
-        verbosity="medium",
+        verbosity=verbosity,
         max_retries=0,
         web_search=False,
         profile=profile,
@@ -92,9 +96,9 @@ def manifest(cases: list[dict], profile: str = "standard", max_usd: float | None
     )
 
 
-def execute(case: dict, trial: dict, root: Path) -> dict:
+def execute(case: dict, trial: dict, root: Path, *, verbosity: str = "medium") -> dict:
     """失敗も分母に残す。例外本文や生成結果は公開用の集計へ含めない"""
-    meter = Meter(fixed_text(case))
+    meter = Meter(fixed_text(case), verbosity=verbosity)
     if trial["method"] not in (SINGLE, PANEL, FOCUSED):
         raise ValueError("Unknown comparison method")
     state = initial(case, "focused" if trial["method"] == FOCUSED else "standard")
@@ -136,6 +140,7 @@ def execute(case: dict, trial: dict, root: Path) -> dict:
         meter.flags.add("no_record")
     result = dict(
         **trial,
+        verbosity=verbosity,
         elapsed_seconds=elapsed,
         usage_tokens=meter.tokens if "usage_unknown" not in meter.flags else None,
         tool_calls=0,
@@ -170,15 +175,26 @@ def main() -> None:
         "--focused", action="store_true", help="Compare one round with two reviewers against single pass"
     )
     parser.add_argument("--max-usd", type=float, help="Estimated spend target for this batch, in USD")
+    parser.add_argument("--verbosity", choices=("medium", "low"), default="medium")
     args = parser.parse_args()
+    if args.verbosity == "low" and not args.focused:
+        parser.error("--verbosity low requires --focused")
     if args.focused and args.live and args.max_usd is None:
         parser.error("--focused --live requires --max-usd")
     if args.max_usd is not None and (not math.isfinite(args.max_usd) or args.max_usd <= 0):
         parser.error("--max-usd must be finite and positive")
     cases = load_cases()
-    plan = manifest(cases, "focused" if args.focused else "standard", args.max_usd)
+    plan = manifest(cases, "focused" if args.focused else "standard", args.max_usd, verbosity=args.verbosity)
     if not args.live:
-        print("Verified", plan["profile"], len(cases), "cases and", len(plan["trials"]), "planned trials")
+        print(
+            "Verified",
+            plan["profile"],
+            plan["verbosity"],
+            len(cases),
+            "cases and",
+            len(plan["trials"]),
+            "planned trials",
+        )
         return
     root = ROOT / "tmp" / ("baseline-" + uuid4().hex)
     for sub in ("audit", "review", "scores/r1", "scores/r2", "effort/r1", "effort/r2"):
@@ -193,7 +209,7 @@ def main() -> None:
             check_trial_budget(plan, spent)
             if revision() != plan["commit"]:
                 raise ValueError("Revision changed")
-            row = execute(by_id[trial["case_id"]], trial, root)
+            row = execute(by_id[trial["case_id"]], trial, root, verbosity=plan["verbosity"])
             print(json.dumps(row, ensure_ascii=False), file=out, flush=True)
             print(
                 n,

@@ -36,6 +36,7 @@ class Meter:
     flags: set[str] = field(default_factory=set)
     lock: Lock = field(default_factory=Lock)
     raw_record: dict | None = None
+    verbosity: str = "medium"
 
     @property
     def tokens(self) -> int:
@@ -135,7 +136,7 @@ class Meter:
         client = ChatOpenAI(
             model=model,
             reasoning_effort="low",
-            verbosity="medium",
+            verbosity=self.verbosity,
             max_retries=0,
             max_completion_tokens=max_output_tokens,
             timeout=settings.openai_timeout,

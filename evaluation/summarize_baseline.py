@@ -71,6 +71,10 @@ def summarize(plan: dict, rows: list[dict]) -> dict:
     profile = plan.get("profile", "standard")
     if profile not in PANELS:
         raise ValueError("Unknown comparison profile")
+    # 過去の明細にこの項目はなく、比較コマンドは medium 固定だった
+    verbosity = plan.get("verbosity", "medium")
+    if verbosity not in {"medium", "low"} or (verbosity == "low" and profile != "focused"):
+        raise ValueError("Unexpected verbosity")
     expected = schedule(load_cases(), profile)
     trials = plan["trials"]
     if (
@@ -92,6 +96,8 @@ def summarize(plan: dict, rows: list[dict]) -> dict:
             counts[method]["unattempted"] += 1
             continue
         row = rows[i]
+        if row.get("verbosity", "medium") != verbosity:
+            raise ValueError("Trial verbosity differs from the plan")
         if any(row[key] != trial[key] for key in ("artifact_id", "case_id", "method", "repeat")):
             raise ValueError("Trial does not match the plan")
         flags = set(row["flags"])
@@ -115,7 +121,15 @@ def summarize(plan: dict, rows: list[dict]) -> dict:
                 **usage(row, digest(fixed_text(case).encode())),
             )
         )
-    return dict(commit=plan["commit"], planned=len(trials), attempted=len(rows), counts=counts, results=results)
+    return dict(
+        commit=plan["commit"],
+        profile=profile,
+        verbosity=verbosity,
+        planned=len(trials),
+        attempted=len(rows),
+        counts=counts,
+        results=results,
+    )
 
 
 def main() -> None:

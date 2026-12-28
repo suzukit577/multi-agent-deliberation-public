@@ -185,6 +185,29 @@ class ComparisonTest(TestCase):
         with self.assertRaises(ValueError):
             summarize(dict(plan, profile="standard"), rows)
 
+    def test_low_verbosity_is_applied_to_both_arms_and_checked_on_replay(self):
+        """回答の詳しさだけを両方式で変更し、別条件の記録を同じ測定へ混ぜない"""
+        cases = load_cases()
+        with patch("evaluation.run_baseline.revision", return_value="a" * 40):
+            plan = manifest(cases, "focused", 5, verbosity="low")
+            with self.assertRaises(ValueError):
+                manifest(cases, "standard", 5, verbosity="low")
+        rows = []
+        with TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "audit").mkdir()
+            (root / "review").mkdir()
+            for trial in plan["trials"][:2]:
+                with patch("evaluation.fixed_provider.ChatOpenAI", return_value=FixtureProvider(cases[0])) as client:
+                    rows.append(execute(cases[0], trial, root, verbosity=plan["verbosity"]))
+                self.assertTrue(client.called)
+                for call in client.call_args_list:
+                    self.assertEqual(call.kwargs["verbosity"], "low")
+                    self.assertEqual(call.kwargs["reasoning_effort"], "low")
+        self.assertEqual(summarize(plan, rows)["verbosity"], "low")
+        with self.assertRaises(ValueError):
+            summarize(dict(plan, verbosity="medium"), rows)
+
     def test_reserve_accounts_for_whole_panel_and_editor(self):
         """並列レビュー後に最終生成枠を残せないときは呼び出し前に停止する"""
         meter = Meter("case")
