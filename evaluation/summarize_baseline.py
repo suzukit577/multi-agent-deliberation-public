@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from evaluation.fixed_inputs import MODEL, PANEL, SINGLE, digest, fixed_text, load_cases, schedule
+from evaluation.fixed_inputs import MODEL, PANELS, SINGLE, digest, fixed_text, load_cases, schedule
 
 FLAGS = {
     "stopped",
@@ -15,6 +15,7 @@ FLAGS = {
     "provider_failure",
     "settings_rejected",
     "budget_exceeded",
+    "editor_reserve",
     "usage_unknown",
     "incomplete",
     "fallback",
@@ -67,7 +68,10 @@ def usage(row: dict, source_hash: str) -> dict:
 
 def summarize(plan: dict, rows: list[dict]) -> dict:
     """計画の先頭から順に試行を照合し、未実行を含む方式別の件数を返す"""
-    expected = schedule(load_cases())
+    profile = plan.get("profile", "standard")
+    if profile not in PANELS:
+        raise ValueError("Unknown comparison profile")
+    expected = schedule(load_cases(), profile)
     trials = plan["trials"]
     if (
         len(trials) != len(expected)
@@ -78,7 +82,7 @@ def summarize(plan: dict, rows: list[dict]) -> dict:
     ):
         raise ValueError("Invalid comparison manifest")
 
-    counts = {method: Counter() for method in (SINGLE, PANEL)}
+    counts = {method: Counter() for method in (SINGLE, PANELS[profile])}
     results = []
     for i, (case, repeat, method) in enumerate(expected):
         trial = trials[i]

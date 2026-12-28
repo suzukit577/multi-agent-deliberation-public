@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 import random
 import shutil
@@ -11,7 +12,7 @@ from pathlib import Path
 from time import monotonic
 from uuid import uuid4
 
-from evaluation.fixed_inputs import BASE, MODEL, PANEL, digest, fixed_text, load_cases, schedule
+from evaluation.fixed_inputs import BASE, FOCUSED, MODEL, PANEL, SINGLE, digest, fixed_text, load_cases, schedule
 from evaluation.fixed_provider import CALLS, SECONDS, TOKENS, Meter
 from evaluation.fixed_workflow import deliberate, initial, inspect_record, single
 from settings import settings
@@ -37,12 +38,13 @@ def revision() -> str:
     return sha.decode("ascii").strip()
 
 
-def manifest(cases: list[dict]) -> dict:
+def manifest(cases: list[dict], profile: str = "standard", max_usd: float | None = None) -> dict:
     """API利用前に実行版、条件、提示順、採点者別の対応表を固定する"""
     paths = [
         *sorted((ROOT / "prompts").glob("*.txt")),
         *sorted((BASE / "inputs").glob("*.txt")),
         BASE / "baseline-protocol.md",
+        BASE / "README.md",
         BASE / "baseline-materials.json",
         BASE / "cases.json",
         ROOT / "uv.lock",
@@ -51,7 +53,7 @@ def manifest(cases: list[dict]) -> dict:
         Path(__file__).resolve(),
     ]
     trials = []
-    for case, repeat, mode in schedule(cases):
+    for case, repeat, mode in schedule(cases, profile):
         key = uuid4().hex
         trials.append(
             dict(
@@ -78,7 +80,8 @@ def manifest(cases: list[dict]) -> dict:
         verbosity="medium",
         max_retries=0,
         web_search=False,
-        profile="standard",
+        profile=profile,
+        max_usd=max_usd,
         max_calls=CALLS,
         max_tokens=TOKENS,
         max_seconds=SECONDS,
@@ -92,8 +95,10 @@ def manifest(cases: list[dict]) -> dict:
 def execute(case: dict, trial: dict, root: Path) -> dict:
     """失敗も分母に残す。例外本文や生成結果は公開用の集計へ含めない"""
     meter = Meter(fixed_text(case))
-    state = initial(case)
-    panel = trial["method"] == PANEL
+    if trial["method"] not in (SINGLE, PANEL, FOCUSED):
+        raise ValueError("Unknown comparison method")
+    state = initial(case, "focused" if trial["method"] == FOCUSED else "standard")
+    panel = trial["method"] != SINGLE
     error = None
     try:
         state = deliberate(state, meter) if panel else single(state, meter)
@@ -147,15 +152,33 @@ def execute(case: dict, trial: dict, root: Path) -> dict:
     return result
 
 
+def check_trial_budget(plan: dict, spent: float) -> None:
+    """次の試行の全枠を出力単価で見積もり、残額が不足すれば送信前に止める"""
+    target = plan["max_usd"]
+    if target is None:
+        return
+    estimate = plan["max_tokens"] * plan["pricing_usd_per_million"]["output"] / 1_000_000
+    if not math.isfinite(target) or target <= 0 or spent + estimate > target:
+        raise SystemExit("Comparison stopped before the next trial: insufficient estimated budget")
+
+
 def main() -> None:
     """標準出力は進捗のみとし、明示されたときだけ課金を伴う比較を開始する"""
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
+    parser.add_argument(
+        "--focused", action="store_true", help="Compare one round with two reviewers against single pass"
+    )
+    parser.add_argument("--max-usd", type=float, help="Estimated spend target for this batch, in USD")
     args = parser.parse_args()
+    if args.focused and args.live and args.max_usd is None:
+        parser.error("--focused --live requires --max-usd")
+    if args.max_usd is not None and (not math.isfinite(args.max_usd) or args.max_usd <= 0):
+        parser.error("--max-usd must be finite and positive")
     cases = load_cases()
-    plan = manifest(cases)
+    plan = manifest(cases, "focused" if args.focused else "standard", args.max_usd)
     if not args.live:
-        print("Verified", len(cases), "cases and", len(plan["trials"]), "planned trials")
+        print("Verified", plan["profile"], len(cases), "cases and", len(plan["trials"]), "planned trials")
         return
     root = ROOT / "tmp" / ("baseline-" + uuid4().hex)
     for sub in ("audit", "review", "scores/r1", "scores/r2", "effort/r1", "effort/r2"):
@@ -164,8 +187,10 @@ def main() -> None:
     save(root / "review/order.json", {"order": plan["review_order"]})
     print(root.name, flush=True)
     by_id = {c["case_id"]: c for c in cases}
+    spent = 0.0
     with (root / "results.jsonl").open("x") as out:
         for n, trial in enumerate(plan["trials"], 1):
+            check_trial_budget(plan, spent)
             if revision() != plan["commit"]:
                 raise ValueError("Revision changed")
             row = execute(by_id[trial["case_id"]], trial, root)
@@ -181,6 +206,11 @@ def main() -> None:
             )
             if "settings_rejected" in row["flags"] or "usage_unknown" in row["flags"] or row["error"]:
                 raise SystemExit("Comparison stopped before the next trial")
+            if args.max_usd is not None:
+                if row["estimated_usd"] is None:
+                    raise SystemExit("Comparison stopped: cost unknown")
+                spent += row["estimated_usd"]
+                print(f"Estimated batch cost: USD {spent:.4f}", flush=True)
 
 
 if __name__ == "__main__":

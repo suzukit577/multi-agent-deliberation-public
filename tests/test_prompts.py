@@ -1,5 +1,6 @@
 """全agentのprompt formatとstate参照契約を検証する"""
 
+import json
 import unittest
 
 from agents.challenger import build_challenger_input_prompt
@@ -83,6 +84,41 @@ class PromptContractTest(unittest.TestCase):
         self.assertTrue(prompt["system"].strip())
         self.assertTrue(prompt["user"].strip())
         self.assertNotIn("{brief}", prompt["user"])
+
+    def test_duplicate_display_fields_are_removed_only_from_agent_inputs(self) -> None:
+        """指摘本文と一致する表示項目だけを省き、異なる文と元の記録を保持する"""
+        review = dict(
+            status="incomplete",
+            concerns=["same"],
+            conditions=["extra"],
+            feedback_items=[dict(category="concern", text="same", severity="high")],
+        )
+        self.state["evaluations"] = [review]
+        self.state["challenge"] = dict(
+            critical_challenges=["new-risk"], feedback_items=[dict(category="critical_challenge", text="new-risk")]
+        )
+        for builder in (
+            build_challenger_input_prompt,
+            build_strategist_response_input_prompt,
+            build_synthesis_input_prompt,
+            build_decision_editor_input_prompt,
+        ):
+            prompt = builder(self.state)["user"]
+            self.assertEqual(prompt.count('"same"'), 1)
+            self.assertEqual(prompt.count('"new-risk"'), 1)
+            self.assertIn('"extra"', prompt)
+            self.assertIn('"incomplete"', prompt)
+        self.assertEqual(review["concerns"], ["same"])
+        self.assertEqual(self.state["challenge"]["critical_challenges"], ["new-risk"])
+
+    def test_compact_context_preserves_text_and_legacy_feedback(self) -> None:
+        """文字列内の空白と改行を変えず、構造化前の反証も残す"""
+        from deliberation.context import feedback_context, prompt_json
+
+        record = {"critical_challenges": ["旧形式  の反証\nline 2"]}
+        encoded = prompt_json(feedback_context(record))
+        self.assertEqual(json.loads(encoded), record)
+        self.assertNotIn("\n", encoded)
 
     def test_all_role_prompts_are_renderable(self) -> None:
         """8責務のprompt builderが代表stateから例外なく入力を生成する"""

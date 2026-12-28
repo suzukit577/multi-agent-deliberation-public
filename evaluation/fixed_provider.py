@@ -51,7 +51,16 @@ class Meter:
             or monotonic() - self.started >= SECONDS
         ):
             self.flags.add("budget_exceeded")
-        if self.flags & {"usage_unknown", "budget_exceeded", "settings_rejected", "provider_failure"}:
+        if self.flags & {"usage_unknown", "budget_exceeded", "settings_rejected", "provider_failure", "editor_reserve"}:
+            raise StopRun
+
+    def check_intermediate(self, count: int, output_cap: int) -> None:
+        """短い合議では並列処理の前に最終記録用の1回と出力枠を残せるか確認する"""
+        self.check(count)
+        # 未送信の入力や実行中の応答の長さは未確定なので、実際の超過も従来どおり検査する
+        planned_output = count * output_cap + settings.decision_editor_max_output_tokens
+        if len(self.calls) + count + 1 > CALLS or self.tokens + planned_output >= TOKENS:
+            self.flags.add("editor_reserve")
             raise StopRun
 
     def invoke(self, chain, messages, config, cap: int, schema: type[BaseModel]) -> dict:

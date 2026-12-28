@@ -14,11 +14,12 @@ from langchain_openai import ChatOpenAI
 from openai import RateLimitError
 from pydantic import SecretStr
 
-from evaluation.fixed_inputs import MODEL, PANEL, SINGLE, fixed_text, load_cases, schedule
+from evaluation.fixed_inputs import FOCUSED, MODEL, PANEL, SINGLE, fixed_text, load_cases, schedule
 from evaluation.fixed_provider import CALLS, TOKENS, MeasuredModel, Meter, StopRun
 from evaluation.fixed_workflow import Option, SingleOutput, initial, inspect_record
-from evaluation.run_baseline import ROOT, execute, manifest, revision
+from evaluation.run_baseline import ROOT, check_trial_budget, execute, manifest, revision
 from evaluation.summarize_baseline import summarize
+from settings import settings
 
 
 class FixtureProvider:
@@ -155,6 +156,66 @@ class ComparisonTest(TestCase):
             result = summarize(plan, rows)
             self.assertEqual(result["counts"], {SINGLE: {"complete": 9}, PANEL: {"complete": 9}})
             self.assertCountEqual(plan["review_order"], [row["artifact_id"] for row in rows])
+
+    def test_focused_plan_preserves_inputs_and_reaches_the_editor_after_one_round(self):
+        """3事例とも単独と短い合議を別々に記録し、最終生成と2視点の取得を確認する"""
+        cases = load_cases()
+        with patch("evaluation.run_baseline.revision", return_value="b" * 40):
+            plan = manifest(cases, "focused", 10)
+        self.assertEqual(plan["max_usd"], 10)
+        rows = []
+        with TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "audit").mkdir()
+            (root / "review").mkdir()
+            for (case, _, mode), trial in zip(schedule(cases, "focused"), plan["trials"], strict=True):
+                fixture = FixtureProvider(case)
+                with patch("evaluation.fixed_provider.ChatOpenAI", return_value=fixture):
+                    row = execute(case, trial, root)
+                rows.append(row)
+                self.assertTrue(all(text.endswith(fixed_text(case)) for text in fixture.sent))
+                self.assertTrue((root / trial["packet"]).is_file())
+                if mode == FOCUSED:
+                    self.assertEqual(row["cycles"], 1)
+                    names = [c["schema"] for c in row["calls"]]
+                    self.assertEqual(names.count("ReviewOutput"), 2)
+                    self.assertEqual(names[-1], "DecisionRecordOutput")
+                    self.assertIn("ChallengeOutput", names)
+        self.assertEqual(summarize(plan, rows)["counts"], {SINGLE: {"complete": 9}, FOCUSED: {"complete": 9}})
+        with self.assertRaises(ValueError):
+            summarize(dict(plan, profile="standard"), rows)
+
+    def test_reserve_accounts_for_whole_panel_and_editor(self):
+        """並列レビュー後に最終生成枠を残せないときは呼び出し前に停止する"""
+        meter = Meter("case")
+        meter.calls = [{}] * (CALLS - 3)
+        meter.check_intermediate(2, settings.reviewer_max_output_tokens)
+        with self.assertRaises(StopRun):
+            meter.check_intermediate(3, settings.reviewer_max_output_tokens)
+        self.assertEqual(meter.flags, {"editor_reserve"})
+        meter = Meter("case")
+        meter.calls = [
+            dict(
+                input=TOKENS - settings.decision_editor_max_output_tokens - settings.reviewer_max_output_tokens,
+                output=0,
+                cached=0,
+            )
+        ]
+        meter.check()
+        with self.assertRaises(StopRun):
+            meter.check_intermediate(1, settings.reviewer_max_output_tokens)
+        self.assertEqual(meter.flags, {"editor_reserve"})
+
+    def test_spend_target_is_checked_before_starting_each_trial(self):
+        """次の試行の概算を含めて目安を超えるときと無効な値で停止する"""
+        with patch("evaluation.run_baseline.revision", return_value="a" * 40):
+            plan = manifest(load_cases(), "focused", 10)
+        check_trial_budget(plan, 8)
+        with self.assertRaises(SystemExit):
+            check_trial_budget(plan, 8.01)
+        for limit in [0, -1, float("nan"), float("inf")]:
+            with self.assertRaises(SystemExit):
+                check_trial_budget(dict(plan, max_usd=limit), 0)
 
     def test_limits_unknown_usage_and_incomplete(self):
         """上限に収まらない並列要求と使用量不明後の追加要求を禁止する"""

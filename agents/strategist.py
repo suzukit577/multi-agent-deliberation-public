@@ -6,10 +6,12 @@ from agents.common import invoke_structured
 from agents.strategist_models import StrategyOutput
 from deliberation.context import (
     evidence_ids,
+    feedback_context,
     human_directives_prompt_context,
     option_ids,
     prompt_json,
     research_backlog_context,
+    reviews_context,
 )
 from deliberation.feedback import actionable_feedback_items, normalize_feedback_responses
 from deliberation.ids import next_id
@@ -40,8 +42,8 @@ def _build_strategist_input_prompt(state: AgentState, user_prompt: str) -> dict[
             if state["options"]
             else "なし",
             previous_synthesis=prompt_json(state["synthesis"]) if state["synthesis"] else "なし",
-            previous_challenge=prompt_json(state["challenge"]) if state["challenge"] else "なし",
-            evaluations=prompt_json(state["evaluations"]),
+            previous_challenge=prompt_json(feedback_context(state["challenge"])) if state["challenge"] else "なし",
+            evaluations=reviews_context(state),
             feedback_items=prompt_json(actionable_feedback_items(state)),
             relevant_turns=prompt_json(relevant_turns),
             issue_ledger=prompt_json(state["issue_ledger"]),

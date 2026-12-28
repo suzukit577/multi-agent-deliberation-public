@@ -1,4 +1,4 @@
-"""事前登録した入力で単独生成と標準グラフを実行し、出力の参照を検査する"""
+"""事前登録した入力で単独生成と合議グラフを実行し、出力の参照を検査する"""
 
 from typing import cast
 
@@ -32,11 +32,11 @@ class SingleOutput(BaseModel):
     record: DecisionRecordOutput
 
 
-def initial(case: dict) -> AgentState:
-    """既存の標準プロファイルを読み、外部調査を無効にして資料を事前登録する"""
+def initial(case: dict, profile: str = "standard") -> AgentState:
+    """指定した実行プロファイルを読み、外部調査を無効にして資料を事前登録する"""
     title, _, body = case["original"].partition("\n")
     state = build_initial_state(
-        title, body, run_profile="standard", model=MODEL, reasoning_effort="low", web_search_enabled=False
+        title, body, run_profile=profile, model=MODEL, reasoning_effort="low", web_search_enabled=False
     )
     state["evidence"] = [dict(source, kind="fixture", case_id=case["case_id"]) for source in case["sources"]]
     return state
@@ -67,7 +67,7 @@ def single(state: AgentState, meter: Meter) -> AgentState:
 
 
 def deliberate(state: AgentState, meter: Meter) -> AgentState:
-    """標準グラフを1ノードずつ進め、二つの確認点を無編集で承認する"""
+    """合議グラフを1ノードずつ進め、二つの確認点を無編集で承認する"""
     graph = build_graph(model_factory=meter.factory)
     config: RunnableConfig = {"configurable": {"thread_id": "comparison"}}
     request = state
@@ -88,7 +88,18 @@ def deliberate(state: AgentState, meter: Meter) -> AgentState:
         else:
             request = None
             try:
-                meter.check(state["reviewer_count"] if node == "review_panel" else 1)
+                count = state["reviewer_count"] if node == "review_panel" else 1
+                if state["run_profile"] == "focused" and node != "decision_editor":
+                    cap = {
+                        "strategist": settings.strategist_max_output_tokens,
+                        "review_panel": settings.reviewer_max_output_tokens,
+                        "challenger": settings.challenger_max_output_tokens,
+                        "strategist_response": settings.strategist_max_output_tokens,
+                        "facilitator_synthesis": settings.synthesis_max_output_tokens,
+                    }[node]
+                    meter.check_intermediate(count, cap)
+                else:
+                    meter.check(count)
             except StopRun:
                 return state
         if state.get("strategy", {}).get("status") == "fallback":

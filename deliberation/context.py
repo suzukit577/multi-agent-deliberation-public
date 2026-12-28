@@ -8,8 +8,36 @@ from deliberation.state import AgentState
 
 
 def prompt_json(value: Any) -> str:
-    """日本語をescapeせず、field順を維持した読みやすいJSONを返す"""
-    return json.dumps(value, ensure_ascii=False, indent=2, default=str)
+    """日本語とフィールド順を保ち、字下げ用の空白を省いたJSONを返す"""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
+
+
+def feedback_context(record: dict) -> dict:
+    """構造化した指摘と一致する分類別の表示項目だけをプロンプトから省く"""
+    items = record.get("feedback_items")
+    if not isinstance(items, list) or not all(isinstance(item, dict) and "text" in item for item in items):
+        return record
+    fields = {
+        "concerns": "concern",
+        "conditions": "condition",
+        "evidence_gaps": "evidence_gap",
+        "critical_challenges": "critical_challenge",
+        "unverified_assumptions": "unverified_assumption",
+        "missing_evidence": "missing_evidence",
+        "failure_scenarios": "failure_scenario",
+        "revision_requests": "revision_request",
+    }
+    # 過去の記録に分類別の項目だけが残っているときは、その指摘も渡す
+    result = record.copy()
+    for key, category in fields.items():
+        if key in result and result[key] == [item["text"] for item in items if item.get("category") == category]:
+            del result[key]
+    return result
+
+
+def reviews_context(state: AgentState) -> str:
+    """各専門家の評価を順序と取得状態を保って渡す"""
+    return prompt_json([feedback_context(review) for review in state["evaluations"]])
 
 
 def evidence_ids(state: AgentState) -> set[str]:

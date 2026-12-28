@@ -7,10 +7,12 @@ from pydantic import BaseModel, Field
 from agents.common import invoke_structured
 from deliberation.context import (
     evidence_ids,
+    feedback_context,
     human_directives_prompt_context,
     option_ids,
     prompt_json,
     research_backlog_context,
+    reviews_context,
 )
 from deliberation.state import AgentState
 from llm.provider_errors import raise_for_fatal_provider_error
@@ -71,8 +73,8 @@ def build_decision_editor_input_prompt(state: AgentState) -> dict[str, str]:
             evidence=prompt_json(state["evidence"]),
             research_backlog=research_backlog_context(state),
             options=prompt_json(state["options"]),
-            evaluations=prompt_json(state["evaluations"]),
-            challenge=prompt_json(state["challenge"]),
+            evaluations=reviews_context(state),
+            challenge=prompt_json(feedback_context(state["challenge"])),
             issue_ledger=prompt_json(state["issue_ledger"]),
             synthesis=prompt_json(state["synthesis"]),
             feedback=human_directives_prompt_context(state),

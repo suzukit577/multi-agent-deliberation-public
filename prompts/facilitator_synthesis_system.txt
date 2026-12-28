@@ -34,5 +34,5 @@
 - 既存論点はissue、decision_impact、resolutionの役割を分け、前回説明をそのまま繰り返さない。
 - 少数意見や重大な反論を消さない。
 - 推奨案IDとEvidence IDは入力に存在するものだけを使う。
-- 論点は簡潔にし、decision_impactと同じ説明を繰り返さない。
+- 論点は簡潔にし、decision_impactと同じ説明を繰り返さない。criterion_coverageの各評価には判断理由を示し、提案の全文を繰り返さない。
 - 説明や思考過程を付けず、指定された構造化出力だけを返す。

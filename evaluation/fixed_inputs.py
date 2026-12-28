@@ -9,6 +9,8 @@ MATERIAL_DIGEST = "2048f2a00e8eaf0abcf5f994ffbf25efc448a64b97d39a7610840094b9a4e
 MODEL = "gpt-6.1-sol"
 SINGLE = "single"
 PANEL = "deliberation-standard"
+FOCUSED = "deliberation-focused"
+PANELS = {"standard": PANEL, "focused": FOCUSED}
 
 
 def digest(data: bytes) -> str:
@@ -38,11 +40,12 @@ def fixed_text(case: dict) -> str:
     return "\n".join(parts)
 
 
-def schedule(cases: list[dict]) -> list[tuple[dict, int, str]]:
+def schedule(cases: list[dict], profile: str = "standard") -> list[tuple[dict, int, str]]:
     """各事例を3反復し、ケース番号と反復番号の和の偶奇で先行方式を変える"""
+    panel = PANELS[profile]
     return [
         (case, repeat, mode)
         for i, case in enumerate(cases, 1)
         for repeat in (1, 2, 3)
-        for mode in ((SINGLE, PANEL) if (i + repeat) % 2 == 0 else (PANEL, SINGLE))
+        for mode in ((SINGLE, panel) if (i + repeat) % 2 == 0 else (panel, SINGLE))
     ]

@@ -6,10 +6,12 @@ from agents.common import invoke_structured
 from agents.facilitator_models import DecisionBriefOutput, SynthesisOutput
 from deliberation.context import (
     evidence_ids,
+    feedback_context,
     human_directives_prompt_context,
     option_ids,
     prompt_json,
     research_backlog_context,
+    reviews_context,
 )
 from deliberation.feedback import feedback_ids
 from deliberation.issues import fallback_issue_updates, issue_ids
@@ -93,8 +95,8 @@ def build_synthesis_input_prompt(state: AgentState) -> dict[str, str]:
         "user": load_prompt("facilitator_synthesis_user").format(
             brief=prompt_json(state["brief"]),
             options=prompt_json({"options": state["options"], **state["strategy"]}),
-            evaluations=prompt_json(state["evaluations"]),
-            challenge=prompt_json(state["challenge"]),
+            evaluations=reviews_context(state),
+            challenge=prompt_json(feedback_context(state["challenge"])),
             issue_ledger=prompt_json(state["issue_ledger"]),
             feedback_items=prompt_json(state.get("feedback_items", [])),
             research_backlog=research_backlog_context(state),

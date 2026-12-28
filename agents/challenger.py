@@ -7,7 +7,14 @@ from pydantic import BaseModel, Field
 
 from agents.common import invoke_structured
 from agents.feedback_models import FeedbackItemOutput, normalize_feedback_outputs
-from deliberation.context import evidence_ids, human_directives_prompt_context, prompt_json, research_backlog_context
+from deliberation.context import (
+    evidence_ids,
+    feedback_context,
+    human_directives_prompt_context,
+    prompt_json,
+    research_backlog_context,
+    reviews_context,
+)
 from deliberation.issues import issue_ids
 from deliberation.state import AgentState
 from llm.provider_errors import raise_for_fatal_provider_error
@@ -43,11 +50,11 @@ def build_challenger_input_prompt(state: AgentState) -> dict[str, str]:
         "user": load_prompt("challenger_user").format(
             brief=prompt_json(state["brief"]),
             strategy=prompt_json({"options": state["options"], **state["strategy"]}),
-            evaluations=prompt_json(state["evaluations"]),
+            evaluations=reviews_context(state),
             evidence=prompt_json(state["evidence"]),
             research_backlog=research_backlog_context(state),
             issue_ledger=prompt_json(state["issue_ledger"]),
-            previous_challenge=prompt_json(state["challenge"]) if state["challenge"] else "なし",
+            previous_challenge=prompt_json(feedback_context(state["challenge"])) if state["challenge"] else "なし",
             feedback=human_directives_prompt_context(state),
         ),
     }
