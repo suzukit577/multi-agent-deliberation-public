@@ -60,6 +60,8 @@ To summarize one saved batch offline, replace `BATCH` with its directory name an
 
 ## One-round comparison (v2)
 
+The [results for both batches](../docs/reports/fixed-information-v2.md) include every trial and a separate check of the revised editor instructions.
+
 Run `uv run --locked python -m evaluation.run_baseline --focused` from a clean checkout to check the plan offline. Adding `--live --max-usd AMOUNT` sends the same public fictional cases as v1 to the API. Choose a positive dollar amount for this batch. The estimate cannot enforce a provider-side spending limit.
 
 Can the Quick workflow finish a traceable record within the original allowance? Keep the [v1 cases, order, three repetitions, model, checks and scoring rules](baseline-protocol.md). Compare a fresh single pass with `deliberation-focused` (two reviewers, one round). Keep the challenge, required replies and both unedited checkpoints. Pass compact JSON to the agents. Omit a category list only if its entries match the structured feedback exactly. Keep the full trace. Give each role the original materials and preserve objections, unresolved questions and missing reviews. Do not rerun resolved issues by starting another round.

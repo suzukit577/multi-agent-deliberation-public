@@ -21,7 +21,7 @@ Start with a question, the available evidence and your constraints. A facilitato
 
 The [sample Markdown record](docs/examples/decision-record-example.md) uses a different fictional case about market entry. Both examples illustrate the format. Whether a group of agents improves decision quality over one agent remains an open research question. A person with the relevant authority must verify facts, figures, permissions and legal or data handling requirements before acting.
 
-Can both approaches finish under the same budget? In [18 trials on three fictional cases](docs/reports/fixed-information-v1.md), single-pass generation produced a record 9 times out of 9. Standard deliberation exhausted the 200,000-token allowance before the final editor ran in all 9 trials. The median times were 54.1 seconds to finish a single-pass record and 573.2 seconds to stop a deliberation. With no pair of records to score, the test leaves recommendation quality unresolved.
+In the [first comparison](docs/reports/fixed-information-v1.md), Standard deliberation exhausted the 200,000-token allowance in all nine trials before it could produce a record. In the [one-round comparison](docs/reports/fixed-information-v2.md), Quick finished 5 of 9 trials at medium verbosity and 6 of 9 at low verbosity. A single pass finished all nine trials in each batch and cost less.
 
 ## Run the scripted demo locally
 
@@ -59,6 +59,8 @@ Set `OPENAI_API_KEY` in your local `.env`, then run `uv run --locked python -m b
 | `focused` | 2 | 1 | 1 | 1 |
 | `standard` | 3 | 2–3 | 2 | 2 |
 | `thorough` | 3 | 3–4 | 3 | 3 |
+
+To try the shorter workflow, set `OPENAI_VERBOSITY=low` in `.env` before starting the server and choose **Quick** in the form. Standard remains the default. The [comparison runner](evaluation/README.md#one-round-comparison-v2) uses fixed documents and disables web search. Its spending checks apply only to that runner.
 
 ### Command line
 
