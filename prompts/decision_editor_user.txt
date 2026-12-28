@@ -25,4 +25,7 @@
 【人間の指示履歴（最新優先）】
 {feedback}
 
+【supporting_evidence_ids に使える資料ID】
+{allowed_evidence_ids}
+
 熟議結果をDecision Recordとして確定してください。

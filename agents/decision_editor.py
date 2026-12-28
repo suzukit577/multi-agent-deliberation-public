@@ -71,6 +71,7 @@ def build_decision_editor_input_prompt(state: AgentState) -> dict[str, str]:
         "user": load_prompt("decision_editor_user").format(
             brief=prompt_json(state["brief"]),
             evidence=prompt_json(state["evidence"]),
+            allowed_evidence_ids=prompt_json(sorted(evidence_ids(state))),
             research_backlog=research_backlog_context(state),
             options=prompt_json(state["options"]),
             evaluations=reviews_context(state),

@@ -120,6 +120,17 @@ class PromptContractTest(unittest.TestCase):
         self.assertEqual(json.loads(encoded), record)
         self.assertNotIn("\n", encoded)
 
+    def test_editor_lists_only_supplied_evidence_ids(self):
+        """設問中の文字列や選択肢IDを、引用できる資料IDへ追加しない"""
+        self.state["brief"]["constraints"] = ["E99"]
+        self.state["evidence"].append({"id": "E2", "title": "E3", "claim": "O7"})
+        prompt = build_decision_editor_input_prompt(self.state)
+        label = "【supporting_evidence_ids に使える資料ID】"
+        ids = prompt["user"].split(label)[1].strip().splitlines()[0]
+        self.assertEqual(json.loads(ids), ["E1", "E2"])
+        self.state["evidence"] = []
+        self.assertIn(label + "\n[]", build_decision_editor_input_prompt(self.state)["user"])
+
     def test_all_role_prompts_are_renderable(self) -> None:
         """8責務のprompt builderが代表stateから例外なく入力を生成する"""
         prompts = [
