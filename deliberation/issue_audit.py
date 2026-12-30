@@ -1,4 +1,4 @@
-"""論点集合の網羅性、重複、明瞭性に関する監査結果を正規化する"""
+"""Normalize audit findings on issue coverage, overlap and clarity."""
 
 from typing import Any
 
@@ -15,7 +15,7 @@ def normalize_issue_audit(
     state: AgentState,
     issue_ledger: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Facilitatorの意味監査をDecision Briefと論点IDに照合して正規化する"""
+    """Check the Facilitator's semantic audit against the Decision Brief and issue IDs."""
     criteria = decision_criteria(state)
     raw_audit = raw_audit if isinstance(raw_audit, dict) else {}
     raw_coverage = raw_audit.get("criterion_coverage", [])
@@ -34,12 +34,12 @@ def normalize_issue_audit(
         reported_ids = (
             [value for value in raw_issue_ids if value in valid_issue_ids] if isinstance(raw_issue_ids, list) else []
         )
-        # 横断論点は複数基準から参照できるため、Facilitatorの参照と直接分類を統合する
+        # Merge Facilitator references with direct assignments because an issue can span criteria.
         linked_ids = list(dict.fromkeys(direct_ids + reported_ids))
         open_ids = [value for value in linked_ids if issues_by_id[value].get("status") == "open"]
         status = str(item.get("status", "uncertain")) if item else "uncertain"
         status = status if status in AUDIT_STATUSES else "uncertain"
-        # 未解決論点がある基準をclearにすると、監査表示と台帳が矛盾する
+        # Marking a criterion clear while issues remain open would contradict the issue register.
         if open_ids:
             status = "tracked"
         elif status == "tracked" and not linked_ids:

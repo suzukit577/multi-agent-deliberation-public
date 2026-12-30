@@ -1,1 +1,1 @@
-"""Multi-Agent Deliberationの熟議ドメイン契約を公開する"""
+"""Expose the domain contracts for Multi-Agent Deliberation."""

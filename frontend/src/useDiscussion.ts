@@ -45,10 +45,10 @@ export function useDiscussion() {
     restored.current = true;
     const id = recoverableDiscussionId();
     if (!id) return;
-    // localStorageにはIDだけを置き、機密内容はserver snapshotから復元する
+    // Store only the ID in localStorage and restore sensitive content from the server snapshot.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh(id).catch((reason: unknown) => {
-      // 保持上限や別databaseでIDが消えた場合は、新規開始画面へ静かに戻す
+      // Return quietly to the start screen when retention limits or a different database leave the ID unavailable.
       if (reason instanceof ApiError && reason.status === 404) return;
       setError(
         reason instanceof Error
@@ -68,7 +68,7 @@ export function useDiscussion() {
     if (!id || isTerminal) {
       return;
     }
-    // snapshot取得後のイベントだけを購読し、再描画時に過去のtoken差分を二重適用しない
+    // Subscribe after the snapshot cursor so rerenders cannot apply token deltas twice.
     const source = new EventSource(
       `/api/v1/discussions/${id}/events?after=${eventCursor}`,
     );
@@ -84,7 +84,7 @@ export function useDiscussion() {
     source.onopen = () => setConnected(true);
     source.onerror = () => {
       setConnected(false);
-      // server再起動後は古いSSE cursorを再生できないため、RESTの永続snapshotへ同期する
+      // Resync from the persisted REST snapshot when a server restart invalidates the SSE cursor.
       sync();
     };
     source.addEventListener("agent.started", (event) => {
@@ -120,7 +120,7 @@ export function useDiscussion() {
       source.addEventListener(name, sync);
     }
     return () => source.close();
-    // 確定snapshotのcursorが進んだ時だけ接続を張り直し、token差分中の再接続は避ける
+    // Reconnect only when the confirmed snapshot cursor advances to avoid reconnecting mid-stream.
   }, [eventCursor, id, isTerminal, refresh]);
 
   const runAction = useCallback(
@@ -196,7 +196,7 @@ export function useDiscussion() {
       if (terminalStatuses.has(final.status))
         await api.deleteDiscussion(final.id);
     } catch {
-      // 画面の新規開始を優先し、サーバー側は保持上限による自動破棄に任せる
+      // Prioritize a fresh view and leave server-side eviction to the retention limit.
     }
   }, [discussion]);
 

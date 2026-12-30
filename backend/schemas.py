@@ -1,4 +1,4 @@
-"""FastAPIが受理するrequest schema"""
+"""Define the request schemas accepted by FastAPI."""
 
 from typing import Annotated, Literal, cast
 
@@ -12,34 +12,34 @@ InputItem = Annotated[str, Field(max_length=settings.max_input_item_chars)]
 BriefItem = Annotated[str, Field(max_length=settings.max_brief_item_chars)]
 IssueId = Annotated[str, Field(max_length=32)]
 
-# Providerへ渡る設定値もAPI境界で抑え、極端に大きなpayloadをworkerまで運ばない
+# Bound provider settings at the API boundary to keep excessive payloads out of the worker queue.
 ModelId = Annotated[str, Field(max_length=120)]
 RunProfileName = Literal["focused", "standard", "thorough"]
 ReasoningEffortName = Literal["none", "low", "medium"]
 
 
 def _default_run_profile() -> RunProfileName:
-    """環境設定を公開APIで受理できるrun profileへ制限する"""
+    """Restrict configured run profiles to values the public API accepts."""
     if settings.default_run_profile in {"focused", "standard", "thorough"}:
         return cast(RunProfileName, settings.default_run_profile)
     return "standard"
 
 
 def _default_reasoning_effort() -> ReasoningEffortName:
-    """環境設定を公開APIで受理できる推論強度へ制限する"""
+    """Restrict configured reasoning effort to values the public API accepts."""
     if settings.openai_reasoning_effort in {"none", "low", "medium"}:
         return cast(ReasoningEffortName, settings.openai_reasoning_effort)
     return "low"
 
 
 class StrictRequest(BaseModel):
-    """公開requestに未定義fieldを混入させない共通schema"""
+    """Base schema that rejects undeclared request fields."""
 
     model_config = ConfigDict(extra="forbid")
 
 
 class DiscussionCreate(StrictRequest):
-    """新しい熟議で固定するintakeとOpenAI実行設定"""
+    """Initial input and OpenAI settings fixed for a new deliberation."""
 
     question: str = Field(min_length=1, max_length=settings.max_question_length)
     context: str = Field(default="", max_length=settings.max_context_length)
@@ -53,8 +53,8 @@ class DiscussionCreate(StrictRequest):
     @field_validator("question")
     @classmethod
     def validate_question(cls, value: str) -> str:
-        """空白だけの意思決定質問を拒否し、正規化済み文字列を返す"""
-        # downstreamの成果物やproviderで終端扱いされ得るNULをAPI境界でも除去する
+        """Reject blank decision questions and return normalized text."""
+        # Remove NUL at the boundary because downstream artifacts and providers may treat it as a terminator.
         normalized = value.strip().replace("\x00", "")
         if not normalized:
             raise ValueError("Enter a decision question.")
@@ -62,7 +62,7 @@ class DiscussionCreate(StrictRequest):
 
 
 class BriefSubmission(StrictRequest):
-    """ユーザーが確認・編集したDecision Brief"""
+    """Decision Brief reviewed or edited by the user."""
 
     decision_statement: str = Field(default="", max_length=settings.max_brief_chars)
     scope: str = Field(default="", max_length=settings.max_brief_chars)
@@ -76,14 +76,14 @@ class BriefSubmission(StrictRequest):
     @field_validator("selected_perspectives")
     @classmethod
     def validate_perspectives(cls, values: list[str]) -> list[str]:
-        """登録外の専門視点IDをAPI境界で拒否する"""
+        """Reject unregistered specialist perspective IDs at the API boundary."""
         if any(value not in PERSPECTIVE_IDS for value in values):
             raise ValueError("Select only the review perspectives listed.")
         return values
 
 
 class DecisionSubmission(StrictRequest):
-    """最終Human Checkpointの承認または追加検討指示"""
+    """Approval or request for more deliberation at the final Human Checkpoint."""
 
     action: Literal["accept", "continue"] = "accept"
     feedback: str = Field(default="", max_length=settings.max_feedback_length)
@@ -91,14 +91,14 @@ class DecisionSubmission(StrictRequest):
 
 
 class BriefInterventionCreate(StrictRequest):
-    """Decision Briefの確認・編集結果を提出する介入"""
+    """Submit a confirmed or edited Decision Brief."""
 
     type: Literal["brief_submission"]
     brief: BriefSubmission
 
 
 class DecisionInterventionCreate(StrictRequest):
-    """最終推奨の承認または追加検討を提出する介入"""
+    """Approve the final recommendation or request further deliberation."""
 
     type: Literal["decision_submission"]
     action: Literal["accept", "continue"] = "accept"
@@ -107,7 +107,7 @@ class DecisionInterventionCreate(StrictRequest):
 
 
 class StopInterventionCreate(StrictRequest):
-    """実行中または入力待ちの議論に停止を要求する介入"""
+    """Request a stop while running or awaiting input."""
 
     type: Literal["stop_request"]
 

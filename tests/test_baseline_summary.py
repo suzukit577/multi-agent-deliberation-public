@@ -1,4 +1,4 @@
-"""実行が中断しても未試行や使用量不明を落とさずに集計する"""
+"""Include unattempted trials and unknown usage in summaries of interrupted runs."""
 
 import json
 from copy import deepcopy
@@ -9,10 +9,10 @@ from evaluation.summarize_baseline import summarize
 
 
 class SummaryTest(TestCase):
-    """架空の明細で照合エラーと集計の単位を確認する"""
+    """Check reconciliation errors and aggregation units with fictional records."""
 
     def setUp(self):
-        """順序を固定した全計画と冒頭の単独・合議各1回を用意する"""
+        """Create the full ordered plan and the first single-pass and deliberation trials."""
         cases = load_cases()
         trials = [
             dict(case_id=case["case_id"], repeat=repeat, method=method, artifact_id=f"private-{i}")
@@ -43,7 +43,7 @@ class SummaryTest(TestCase):
         ]
 
     def test_missing_usage_keeps_reported_subtotals_and_original_denominator(self):
-        """欠けた応答をゼロ扱いせず、未実行と採点不能を分ける"""
+        """Keep missing usage unknown and distinguish unattempted trials from unscorable results."""
         row = self.rows[1]
         first = row["calls"][0]
         row["calls"].append(dict(source_sha256=first["source_sha256"], prompt_sha256="b" * 64))
@@ -62,12 +62,12 @@ class SummaryTest(TestCase):
         self.assertNotIn("hidden", json.dumps(data))
 
     def test_readable_fallback_is_incomplete(self):
-        """記録があっても代替処理を経た試行を完了に数えない"""
+        """Exclude fallback trials from completed counts even when they have a record."""
         self.rows[1]["flags"] = ["fallback"]
         self.assertEqual(summarize(self.plan, self.rows)["results"][1]["status"], "incomplete")
 
     def test_mismatches_are_not_aggregated(self):
-        """順序、対応表、資料、使用量の矛盾を拒否する"""
+        """Reject inconsistencies in order, mappings, sources and usage."""
         for rows in (self.rows[::-1], self.rows * 2, [self.rows[1]]):
             with self.assertRaises(ValueError):
                 summarize(self.plan, rows)

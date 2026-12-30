@@ -1,4 +1,4 @@
-"""Decision Brief作成と熟議結果の統合を担当するFacilitatorを実装する"""
+"""Draft the Decision Brief and synthesize the deliberation."""
 
 import logging
 
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 def _fallback_brief(state: AgentState) -> dict:
-    """構造化出力失敗時も人が修正できる最小Decision Briefを返す"""
+    """Return a minimal editable Decision Brief when structured output fails."""
     return {
         "decision_statement": state["question"],
         "scope": "Compare feasible options within the supplied context and constraints.",
@@ -41,7 +41,7 @@ def _fallback_brief(state: AgentState) -> dict:
 
 
 def _normalize_brief(data: dict, state: AgentState) -> dict:
-    """Briefを表示・再編集可能な上限へ揃え、専門視点IDを検証する"""
+    """Limit the brief for display and editing and validate specialist perspective IDs."""
     fallback = _fallback_brief(state)
     result = {
         key: clean_text(data.get(key), settings.max_brief_chars) or fallback[key]
@@ -58,7 +58,7 @@ def _normalize_brief(data: dict, state: AgentState) -> dict:
 
 
 def build_brief_input_prompt(state: AgentState) -> dict[str, str]:
-    """UI表示とLLM呼び出しで共有するBrief生成promptを返す"""
+    """Return the brief prompt shared by the UI and the model call."""
     catalog = "\n".join(f"- {item.id}: {item.label} — {item.mandate}" for item in PERSPECTIVES.values())
     return {
         "system": load_prompt("facilitator_brief_system").format(
@@ -74,7 +74,7 @@ def build_brief_input_prompt(state: AgentState) -> dict[str, str]:
 
 
 def run_brief(llm, state: AgentState) -> tuple[dict, dict]:
-    """正規化したDecision BriefとLLMメトリクスを返す"""
+    """Return the normalized Decision Brief and model metrics."""
     prompt = build_brief_input_prompt(state)
     try:
         parsed, metrics = invoke_structured(llm, DecisionBriefOutput, prompt["system"], prompt["user"])
@@ -86,7 +86,7 @@ def run_brief(llm, state: AgentState) -> tuple[dict, dict]:
 
 
 def build_synthesis_input_prompt(state: AgentState) -> dict[str, str]:
-    """UI表示とLLM呼び出しで共有する統合promptを返す"""
+    """Return the synthesis prompt shared by the UI and the model call."""
     return {
         "system": load_prompt("facilitator_synthesis_system").format(
             max_initial_issues=settings.max_initial_issues,
@@ -109,7 +109,7 @@ def build_synthesis_input_prompt(state: AgentState) -> dict[str, str]:
 
 
 def _fallback_synthesis(state: AgentState) -> dict:
-    """統合生成失敗時も、暫定推奨と主要な反論をHuman Checkpointへ残す"""
+    """Keep the provisional recommendation and key objections at the Human Checkpoint if synthesis fails."""
     recommendation_id = str(state.get("strategy", {}).get("recommended_option_id", ""))
     recommended = next(
         (item for item in state["options"] if item.get("id") == recommendation_id),
@@ -148,13 +148,13 @@ def _fallback_synthesis(state: AgentState) -> dict:
 
 
 def run_synthesis(llm, state: AgentState) -> tuple[dict, dict]:
-    """レビューと反証を統合し、推奨案と追加調査要否を返す"""
+    """Combine reviews and challenges into a recommendation and a decision on further research."""
     prompt = build_synthesis_input_prompt(state)
     try:
         parsed, metrics = invoke_structured(llm, SynthesisOutput, prompt["system"], prompt["user"])
     except Exception as exc:
         raise_for_fatal_provider_error(exc)
-        # 統合失敗で熟議全体を失わず、暫定推奨を人が修正できるcheckpointへ進める
+        # On synthesis failure, preserve progress and let a person edit the provisional recommendation.
         logger.warning("Facilitator synthesis failed: %s", exc)
         return _fallback_synthesis(state), failed_metrics()
     if parsed is None:
@@ -190,7 +190,7 @@ def run_synthesis(llm, state: AgentState) -> tuple[dict, dict]:
             for item in parsed.research_requests[: settings.max_new_research_requests_per_cycle]
             if clean_text(item.question, settings.max_brief_item_chars)
         ],
-        # 正常応答の空配列は「更新なし」という判断なので、失敗時fallbackで上書きしない
+        # An empty list in a valid response means no updates. Preserve that choice.
         "issue_updates": [item.model_dump() for item in parsed.issue_updates],
         "issue_audit": parsed.issue_audit.model_dump(),
     }

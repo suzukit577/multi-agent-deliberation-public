@@ -1,4 +1,4 @@
-"""Multi-Agent Deliberationのstate初期化と実行プロファイルを検証する"""
+"""Check deliberation state initialization and run profiles."""
 
 import unittest
 
@@ -8,10 +8,10 @@ from services.discussion_models import RunRequest
 
 
 class DeliberationStateTest(unittest.TestCase):
-    """熟議budgetとOpenAI設定がrun開始時に固定されることを保護する"""
+    """Fix budgets and OpenAI settings at startup."""
 
     def test_standard_profile_initializes_bounded_workflow(self) -> None:
-        """Standardが3視点・最低2cycle・2調査・2回の人間継続に制限される"""
+        """Check Standard with three perspectives, two to three cycles and caps of two research passes and two user continuations."""
         state = build_initial_state(
             "生成AI施策を決める",
             context="背景",
@@ -36,7 +36,7 @@ class DeliberationStateTest(unittest.TestCase):
         self.assertEqual(state["issue_audit"], {})
 
     def test_unknown_profile_and_reasoning_use_stable_defaults(self) -> None:
-        """外部入力の未知値がgraph内へ流れず、既定値へ正規化される"""
+        """Map unknown input values to defaults before graph execution."""
         state = build_initial_state("判断", run_profile="unknown", reasoning_effort="extreme")
 
         self.assertEqual(state["run_profile"], "standard")
@@ -45,7 +45,7 @@ class DeliberationStateTest(unittest.TestCase):
         self.assertEqual(reasoning_effort_for_model("gpt-6-luna", "none"), "none")
 
     def test_run_request_resolves_reasoning_for_every_agent(self) -> None:
-        """Web検索を含む全agentがモデル対応済みの推論強度を共有する"""
+        """Share a supported reasoning effort across all agents including web search."""
         request = RunRequest(
             question="判断",
             context="",
@@ -59,13 +59,13 @@ class DeliberationStateTest(unittest.TestCase):
         self.assertEqual(request.reasoning_effort, "low")
 
     def test_context_preserves_paragraphs_for_prompt_input(self) -> None:
-        """長い背景の論理区分をpromptへ渡す前に失わない"""
+        """Preserve paragraph structure in long background text passed to prompts."""
         state = build_initial_state("判断", context="前提A\n\n例外B", model="gpt-test")
 
         self.assertEqual(state["context"], "前提A\n\n例外B")
 
     def test_thorough_profile_allows_three_bounded_iterations(self) -> None:
-        """詳細モードが最低3cycleを保証し、追加処理を3回までに制限する"""
+        """Check Thorough with three to four cycles and caps of three research passes and three user continuations."""
         state = build_initial_state("複雑な判断", run_profile="thorough", model="gpt-test")
 
         self.assertEqual(state["reviewer_count"], 3)

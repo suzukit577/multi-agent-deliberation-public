@@ -1,4 +1,4 @@
-"""固定入力の18試行を順に実行し、生成履歴と採点資料を別々にローカル保存する"""
+"""Run the 18 fixed-input trials in order and store generation history and scoring material separately on disk."""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ import math
 import os
 import random
 import shutil
-import subprocess  # nosec B404 版と変更の有無の確認だけに使う
+import subprocess  # nosec B404 Used only to check the revision and working tree status
 from datetime import UTC, datetime
 from pathlib import Path
 from time import monotonic
@@ -21,27 +21,27 @@ ROOT = BASE.parent
 
 
 def save(path: Path, payload: dict) -> None:
-    """以前の試行と混ざらないよう、既存の結果があれば停止する"""
+    """Stop if results already exist to avoid mixing trials."""
     with path.open("x", encoding="utf-8") as out:
         json.dump(payload, out, ensure_ascii=False, indent=2)
 
 
 def revision() -> str:
-    """試行間でコードを混ぜないよう、未記録の変更があるときは実行しない"""
-    # 作業ディレクトリ内の同名ファイルや利用者の入力を実行しない
+    """Require a clean working tree to keep the code version consistent across trials."""
+    # Exclude user input and executables of the same name in the working directory.
     git = shutil.which("git", path=os.defpath)
     if not git or not Path(git).is_absolute():
         raise ValueError("Git is required on the system search path")
-    if subprocess.check_output([git, "status", "--porcelain"], cwd=ROOT, shell=False):  # nosec B603 固定引数のみ
+    if subprocess.check_output([git, "status", "--porcelain"], cwd=ROOT, shell=False):  # nosec B603 Fixed arguments only
         raise ValueError("A clean checkout is required")
-    sha = subprocess.check_output([git, "rev-parse", "HEAD"], cwd=ROOT, shell=False)  # nosec B603 固定引数のみ
+    sha = subprocess.check_output([git, "rev-parse", "HEAD"], cwd=ROOT, shell=False)  # nosec B603 Fixed arguments only
     return sha.decode("ascii").strip()
 
 
 def manifest(
     cases: list[dict], profile: str = "standard", max_usd: float | None = None, *, verbosity: str = "medium"
 ) -> dict:
-    """API利用前に実行版、条件、提示順、採点者別の対応表を固定する"""
+    """Fix the revision, conditions, presentation order and reviewer mappings before any API use."""
     if verbosity not in {"medium", "low"} or (verbosity == "low" and profile != "focused"):
         raise ValueError("Low verbosity is defined only for the focused comparison")
     paths = [
@@ -97,7 +97,7 @@ def manifest(
 
 
 def execute(case: dict, trial: dict, root: Path, *, verbosity: str = "medium") -> dict:
-    """失敗も分母に残す。例外本文や生成結果は公開用の集計へ含めない"""
+    """Keep failures in the denominator and omit exception text and generated content from public summaries."""
     meter = Meter(fixed_text(case), verbosity=verbosity)
     if trial["method"] not in (SINGLE, PANEL, FOCUSED):
         raise ValueError("Unknown comparison method")
@@ -117,7 +117,7 @@ def execute(case: dict, trial: dict, root: Path, *, verbosity: str = "medium") -
         meter.flags.add("structure")
     record = state["final_report"]
     if record:
-        # 方式名や運用メトリクスを除き、原文と判断に必要な欄だけを評価者へ渡す
+        # Give reviewers only original text and decision fields. Withhold method names and runtime metrics.
         supplied = {
             k: v
             for k, v in record.items()
@@ -158,7 +158,7 @@ def execute(case: dict, trial: dict, root: Path, *, verbosity: str = "medium") -
 
 
 def check_trial_budget(plan: dict, spent: float) -> None:
-    """次の試行の全枠を出力単価で見積もり、残額が不足すれば送信前に止める"""
+    """Price the next token allowance at the output rate and stop before sending if the estimate exceeds the budget."""
     target = plan["max_usd"]
     if target is None:
         return
@@ -168,7 +168,7 @@ def check_trial_budget(plan: dict, spent: float) -> None:
 
 
 def main() -> None:
-    """標準出力は進捗のみとし、明示されたときだけ課金を伴う比較を開始する"""
+    """Print only progress to stdout and start the paid comparison only on explicit request."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
     parser.add_argument(

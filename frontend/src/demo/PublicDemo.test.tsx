@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PublicDemo } from "./PublicDemo";
 
 beforeEach(() => {
-  // Test中の自動遷移を止め、ユーザー操作だけで状態を検証する
+  // Disable automatic transitions so the test controls state through user actions.
   vi.stubGlobal(
     "matchMedia",
     vi.fn(() => ({ matches: true })),
@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("PublicDemo", () => {
-  it("動きの抑制を指定した場合は自動で進まない", () => {
+  it("keeps the initial stage when reduced motion is enabled", () => {
     vi.useFakeTimers();
     const { container } = render(<PublicDemo />);
     act(() => vi.advanceTimersByTime(6500));
@@ -28,7 +28,7 @@ describe("PublicDemo", () => {
   });
 
   it.each(["focus", "pointer"] as const)(
-    "自動再生中の%s操作で現在の段階を保つ",
+    "pauses playback at the current stage on %s interaction",
     (interaction) => {
       vi.useFakeTimers();
       vi.stubGlobal("matchMedia", () => ({ matches: false }));
@@ -50,8 +50,8 @@ describe("PublicDemo", () => {
     },
   );
 
-  // 完成画面全体を描画するため、並列実行時のCI負荷だけを個別に許容する
-  it("固定fixtureだけで議論と最終記録を表示する", () => {
+  // Allow extra time for this full-screen render on parallel CI workers.
+  it("displays the discussion and final record from fixtures", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     render(<PublicDemo />);

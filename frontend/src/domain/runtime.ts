@@ -6,7 +6,7 @@ import type {
   Synthesis,
 } from "./deliberation";
 
-// REST・SSEでFrontendへ届くruntime契約をBackend responseと同じ形で管理する
+// Match the REST and SSE types used by the client to backend responses.
 export type SessionStatus =
   | "starting"
   | "running"

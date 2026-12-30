@@ -1,8 +1,8 @@
-"""熟議stateを監査可能なDecision Recordへ編集するDecision Editor"""
+"""Turn deliberation state into an auditable Decision Record."""
 
 import logging
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from agents.common import invoke_structured
 from deliberation.context import (
@@ -25,14 +25,18 @@ logger = logging.getLogger(__name__)
 
 
 class CriterionAssessment(BaseModel):
-    """単一判断基準に対する最終評価"""
+    """Final assessment against one criterion."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "単一判断基準に対する最終評価"})
 
     criterion: str
     assessment: str
 
 
 class OptionDisposition(BaseModel):
-    """比較した選択肢の採否と理由"""
+    """Decision and rationale for a candidate option."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "比較した選択肢の採否と理由"})
 
     option_id: str
     disposition: str
@@ -40,7 +44,9 @@ class OptionDisposition(BaseModel):
 
 
 class ActionItem(BaseModel):
-    """Decision Recordに残す担当と時期を伴う次アクション"""
+    """Next action with an owner and timing for the Decision Record."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "Decision Recordに残す担当と時期を伴う次アクション"})
 
     action: str
     owner: str
@@ -48,7 +54,9 @@ class ActionItem(BaseModel):
 
 
 class DecisionRecordOutput(BaseModel):
-    """Decision Editorが返す最終成果物schema"""
+    """Schema for the Decision Editor's final output."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "Decision Editorが返す最終成果物schema"})
 
     title: str
     recommendation: str
@@ -65,7 +73,7 @@ class DecisionRecordOutput(BaseModel):
 
 
 def build_decision_editor_input_prompt(state: AgentState) -> dict[str, str]:
-    """UI表示とLLM呼び出しで共有するDecision Editor入力を返す"""
+    """Return the Decision Editor input shared by the UI and the model call."""
     return {
         "system": load_prompt("decision_editor_system"),
         "user": load_prompt("decision_editor_user").format(
@@ -84,7 +92,7 @@ def build_decision_editor_input_prompt(state: AgentState) -> dict[str, str]:
 
 
 def _fallback_record(state: AgentState) -> dict:
-    """最終生成失敗時も推奨・異論・残課題を失わないDecision Recordを返す"""
+    """Preserve the recommendation, dissent and open questions if final generation fails."""
     synthesis = state["synthesis"]
     open_issues = [item for item in state["issue_ledger"] if item.get("status") == "open"]
     accepted_risks = [item.get("issue", "") for item in state["issue_ledger"] if item.get("status") == "accepted_risk"]
@@ -114,7 +122,7 @@ def _fallback_record(state: AgentState) -> dict:
 
 
 def _normalize_record(parsed: DecisionRecordOutput, state: AgentState) -> dict:
-    """最終成果物の参照ID、件数、文字数をstate契約へ揃える"""
+    """Constrain final reference IDs, counts and text lengths to the state contract."""
     valid_options = option_ids(state)
     valid_evidence = evidence_ids(state)
     recommended = parsed.recommended_option_id
@@ -170,7 +178,7 @@ def _normalize_record(parsed: DecisionRecordOutput, state: AgentState) -> dict:
 
 
 def _research_gaps(state: AgentState) -> list[str]:
-    """引用で回答できなかった調査要求を最終記録の残課題として返す"""
+    """List research requests without a cited answer as open questions in the final record."""
     return [
         clean_text(item.get("question"), settings.max_record_item_chars)
         for item in state.get("research_backlog", [])
@@ -179,7 +187,7 @@ def _research_gaps(state: AgentState) -> list[str]:
 
 
 def _unresolved_research_request_ids(state: AgentState) -> list[str]:
-    """未完了の調査要求IDを自然言語の表示上限とは別に返す"""
+    """Return outstanding research request IDs independently of display limits on prose."""
     return [
         str(item.get("id", ""))
         for item in state.get("research_backlog", [])
@@ -188,7 +196,7 @@ def _unresolved_research_request_ids(state: AgentState) -> list[str]:
 
 
 def _missing_review_perspective_ids(state: AgentState) -> list[str]:
-    """正常に取得できなかった専門レビュー視点IDを返す"""
+    """Return IDs of specialist reviews that could not be retrieved."""
     return [
         str(item.get("perspective_id", ""))
         for item in state.get("evaluations", [])
@@ -197,7 +205,7 @@ def _missing_review_perspective_ids(state: AgentState) -> list[str]:
 
 
 def _remaining_questions(generated: list[str], state: AgentState) -> list[str]:
-    """決定論的な残課題を優先し、生成項目を残り枠へ追加する"""
+    """Reserve space for known open questions before adding generated items."""
     open_issues = [item.get("issue", "") for item in state["issue_ledger"] if item.get("status") == "open"]
     required = open_issues + _research_gaps(state) + state["research_warnings"]
     return clean_items(
@@ -208,7 +216,7 @@ def _remaining_questions(generated: list[str], state: AgentState) -> list[str]:
 
 
 def run_decision_editor(llm, state: AgentState) -> tuple[dict, dict]:
-    """Decision RecordとLLMメトリクスを返す"""
+    """Return the Decision Record and model metrics."""
     prompt = build_decision_editor_input_prompt(state)
     try:
         parsed, metrics = invoke_structured(llm, DecisionRecordOutput, prompt["system"], prompt["user"])

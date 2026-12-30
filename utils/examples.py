@@ -1,13 +1,13 @@
-"""UIとCLIで共有するデモテーマファイルの読み込み"""
+"""Read demo topics shared by the UI and CLI."""
 
 from functools import cache
 from pathlib import Path
 
 
-# 例題は実行中に変化しない静的資産なので、API要求ごとのファイルI/Oを避ける
+# Examples are static during a run. Avoid reading files on every API request.
 @cache
 def load_examples() -> dict[str, tuple[str, str]]:
-    """各ファイルの1行目をラベル、残りをテーマ本文として返す"""
+    """Use the first line as the label and the remaining lines as the topic."""
     examples_dir = Path(__file__).resolve().parents[1] / "examples"
     result: dict[str, tuple[str, str]] = {}
     if not examples_dir.is_dir():
@@ -18,7 +18,7 @@ def load_examples() -> dict[str, tuple[str, str]]:
             continue
         lines = content.split("\n", 1)
         label = lines[0].strip()
-        # 1行だけのファイルも選択不能にせず、その行を表示名と本文の両方へ使う
+        # Keep single-line examples selectable by using the line as both label and body.
         text = lines[1].strip() if len(lines) > 1 else label
         result[path.stem.removeprefix("theme_")] = (label, text)
     return result

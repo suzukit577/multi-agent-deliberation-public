@@ -1,4 +1,4 @@
-"""ヘルスチェックと開始画面向けランタイム設定APIを提供する"""
+"""Serve health checks and the runtime settings for the start screen."""
 
 from fastapi import APIRouter
 
@@ -14,14 +14,14 @@ router = APIRouter(prefix="/api/v1", tags=["system"])
 
 @router.get("/health")
 def health() -> dict[str, str]:
-    """プロセスがHTTP要求を処理できることを返す"""
+    """Indicate that the process can serve HTTP requests."""
     return {"status": "ok"}
 
 
 @router.get("/config", response_model=RuntimeConfigView)
 def runtime_config() -> RuntimeConfigView:
-    """開始画面に必要な実行候補、制限値、例題を返す"""
-    # 環境変数の未知値をbrowserへ渡さず、実行時と同じ正規化規則を初期値にも使う
+    """Return the options, limits and examples used on the start screen."""
+    # Normalize defaults as at runtime to keep unknown environment values out of the browser.
     default_profile = normalize_run_profile(settings.default_run_profile)
     return RuntimeConfigView.model_validate({
         "defaults": {

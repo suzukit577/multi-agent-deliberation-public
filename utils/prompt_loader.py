@@ -1,4 +1,4 @@
-"""外部promptテンプレートをプロセス内キャッシュ付きで読み込む"""
+"""Load external prompt templates with a process-local cache."""
 
 from functools import cache
 from pathlib import Path
@@ -6,8 +6,8 @@ from pathlib import Path
 _PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 
 
-# promptは実行中に不変として扱い、複数agent・複数sessionからの重複読み込みを避ける
+# Treat prompts as fixed during a run to avoid repeated reads across agents and sessions.
 @cache
 def load_prompt(name: str) -> str:
-    """prompts/<name>.txtを読み込んで返す。同一nameはcacheで再読込しない"""
+    """Read prompts/<name>.txt once and reuse the cached template for the same name."""
     return (_PROMPTS_DIR / f"{name}.txt").read_text(encoding="utf-8")

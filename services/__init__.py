@@ -1,1 +1,1 @@
-"""UI に依存しないアプリケーションサービス"""
+"""Provide application services independent of the UI."""

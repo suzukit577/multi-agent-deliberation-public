@@ -1,4 +1,4 @@
-"""LangChainとResponses APIで共有するOpenAI client factoryを提供する"""
+"""Provide OpenAI clients for LangChain and the Responses API."""
 
 import importlib.util
 import os
@@ -12,11 +12,11 @@ from settings import settings
 
 
 class OpenAIConfigurationError(RuntimeError):
-    """OpenAI APIを安全に構成できない場合の例外"""
+    """OpenAI cannot be configured safely."""
 
 
 def setup_error() -> str:
-    """OpenAI依存またはAPI keyが不足していれば公開可能な説明を返す"""
+    """Return a public explanation for missing OpenAI dependencies or API keys."""
     if importlib.util.find_spec("langchain_openai") is None:
         return "Install langchain-openai to use the OpenAI API."
     if not os.getenv("OPENAI_API_KEY"):
@@ -30,7 +30,7 @@ def get_chat_model(
     max_output_tokens: int,
     reasoning_effort: str,
 ) -> BaseChatModel:
-    """構造化エージェント用のResponses API対応ChatOpenAIを返す"""
+    """Return a Responses API ChatOpenAI instance for structured agents."""
     if error := setup_error():
         raise OpenAIConfigurationError(error)
     from langchain_openai import ChatOpenAI
@@ -48,7 +48,7 @@ def get_chat_model(
         "use_responses_api": True,
         "truncation": "disabled",
     }
-    # reasoning利用時に未対応のtemperatureを送らず、API request自体の失敗を避ける
+    # Omit unsupported temperature settings during reasoning to avoid request rejection.
     if effort == "none":
         options["temperature"] = temperature
     return ChatOpenAI(**options)
@@ -56,7 +56,7 @@ def get_chat_model(
 
 @cache
 def get_responses_client() -> OpenAI:
-    """Hosted tools用のOpenAI clientをプロセス内で再利用する"""
+    """Reuse a process-local OpenAI client for hosted tools."""
     if error := setup_error():
         raise OpenAIConfigurationError(error)
     return OpenAI(timeout=settings.openai_timeout, max_retries=settings.openai_max_retries)

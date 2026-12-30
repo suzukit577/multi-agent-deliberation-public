@@ -1,4 +1,4 @@
-"""人手で採点した意味品質scorecardを検証・集計する"""
+"""Validate and summarize human scorecards for semantic quality."""
 
 import argparse
 import json
@@ -19,7 +19,7 @@ DIMENSIONS = (
 
 
 def validate_scorecard(payload: dict[str, Any]) -> dict[str, Any]:
-    """人手scorecardの必須metadataと1〜5点の全評価軸を検証する"""
+    """Check required metadata and every rating on the 1–5 scale."""
     for field in ("case_id", "reviewer", "model", "profile", "reviewed_at"):
         if not isinstance(payload.get(field), str) or not payload[field].strip():
             raise ValueError(f"{field} must be a nonempty string.")
@@ -50,7 +50,7 @@ def validate_scorecard(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def summarize_scorecards(scorecards: list[dict[str, Any]]) -> dict[str, Any]:
-    """複数reviewerの採点を評価軸別平均と全体平均へ集約する"""
+    """Aggregate reviewer scores by dimension and overall."""
     if not scorecards:
         raise ValueError("Provide at least one scorecard.")
     validated = [validate_scorecard(item) for item in scorecards]
@@ -66,7 +66,7 @@ def summarize_scorecards(scorecards: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    """指定したJSON scorecardを検証し、比較可能な集計JSONを標準出力へ返す"""
+    """Validate a JSON scorecard and write comparable aggregate JSON to stdout."""
     parser = argparse.ArgumentParser(description="Human semantic quality scorecard aggregator")
     parser.add_argument("scorecards", type=Path, nargs="+", help="JSON scorecards completed by human reviewers")
     args = parser.parse_args()

@@ -1,4 +1,4 @@
-"""FastAPI起動entryのloopbackとport選択を検証する"""
+"""Verify loopback binding and port selection at FastAPI startup."""
 
 import os
 import tempfile
@@ -10,10 +10,10 @@ from backend.__main__ import main, server_port
 
 
 class BackendMainTest(unittest.TestCase):
-    """local serverを外部公開せず、port衝突だけ回避できることを検証する"""
+    """Avoid local port conflicts while keeping the server private."""
 
     def test_valid_custom_port_is_used_with_fixed_loopback_host(self) -> None:
-        """有効なcustom portを使ってもbind先をloopbackから変更しない"""
+        """Bind to loopback when a valid custom port is selected."""
         with patch.dict("os.environ", {"APP_PORT": "8765"}), patch("backend.__main__.uvicorn.run") as run:
             main()
 
@@ -26,14 +26,14 @@ class BackendMainTest(unittest.TestCase):
         )
 
     def test_invalid_port_uses_default(self) -> None:
-        """数値外またはTCP範囲外の設定で起動不能にせず既定値へ戻す"""
-        # parse失敗とTCP範囲の上下限を1つのfallback契約として確認する
+        """Fall back to the default for nonnumeric or out-of-range ports."""
+        # Check port fallback on parsing failures and both ends of the TCP range.
         for value in ("invalid", "0", "65536"):
             with self.subTest(value=value), patch.dict("os.environ", {"APP_PORT": value}):
                 self.assertEqual(server_port(), 8000)
 
     def test_port_is_loaded_from_dotenv_before_uvicorn_configuration(self) -> None:
-        """shell環境にAPP_PORTがなくてもproject rootの.envを起動portへ反映する"""
+        """Use APP_PORT from the root .env when it is absent from the shell."""
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, ".env").write_text("APP_PORT=8766\n", encoding="utf-8")
             with (

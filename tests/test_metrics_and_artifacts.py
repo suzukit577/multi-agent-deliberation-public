@@ -1,4 +1,4 @@
-"""共通メトリクスと成果物生成のテスト"""
+"""Test common metrics and artifact generation."""
 
 import unittest
 from types import SimpleNamespace
@@ -14,10 +14,10 @@ from utils.llm_metrics import (
 
 
 class MetricsTest(unittest.TestCase):
-    """OpenAI応答のusageとcontent blockを共通形式へ変換できることを検証する"""
+    """Normalize usage and content blocks from OpenAI responses."""
 
     def test_openai_usage_metadata_is_extracted(self) -> None:
-        """OpenAI 系の usage_metadata を共通キーへ変換する"""
+        """Map OpenAI usage_metadata to common keys."""
         message = SimpleNamespace(
             response_metadata={},
             additional_kwargs={},
@@ -36,7 +36,7 @@ class MetricsTest(unittest.TestCase):
         self.assertFalse(metrics["output_incomplete"])
 
     def test_incomplete_response_is_exposed_without_provider_details(self) -> None:
-        """出力上限による不完全応答をUI向けの限定情報として識別する"""
+        """Expose limited information about incomplete responses at the output cap."""
         message = SimpleNamespace(
             response_metadata={
                 "status": "incomplete",
@@ -52,11 +52,11 @@ class MetricsTest(unittest.TestCase):
         self.assertFalse(metrics["structured_ok"])
 
     def test_content_blocks_are_flattened(self) -> None:
-        """文字列と text block の両方を表示文字列へ変換する"""
+        """Extract display text from strings and text blocks."""
         self.assertEqual(content_to_text([{"type": "text", "text": "A"}, "B"]), "AB")
 
     def test_failure_metrics_never_include_exception_text(self) -> None:
-        """ブラウザとtraceへprovider例外本文を運ばず、成否だけを公開する"""
+        """Expose status without copying provider exception text to the browser or trace."""
         structured = mark_structured_result({"prompt_tokens": 3}, None)
         failed = failed_metrics(llm_call_ms=12.0)
 
@@ -64,7 +64,7 @@ class MetricsTest(unittest.TestCase):
         self.assertNotIn("parsing_error", failed)
 
     def test_responses_api_incomplete_status_is_preserved(self) -> None:
-        """Responses API直接利用時も不完全理由を正常完了として扱わない"""
+        """Detect incomplete responses in direct Responses API calls."""
         response = SimpleNamespace(
             status="incomplete",
             incomplete_details=SimpleNamespace(reason="max_output_tokens"),
@@ -82,7 +82,7 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(metrics["incomplete_reason"], "max_output_tokens")
 
     def test_parallel_metrics_aggregate_all_reviewers(self) -> None:
-        """Review Panelのtokenと失敗状態を最後の1件だけで代表しない"""
+        """Account for all panel calls when reporting tokens and failures."""
         metrics = aggregate_parallel_metrics([
             {"prompt_tokens": 10, "eval_tokens": 3, "llm_call_ms": 100, "structured_ok": True},
             {"prompt_tokens": 20, "eval_tokens": 4, "llm_call_ms": 150, "structured_ok": False},

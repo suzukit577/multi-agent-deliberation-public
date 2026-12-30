@@ -1,4 +1,4 @@
-"""意味品質scorecardの入力契約と集計結果を検証する"""
+"""Check the semantic quality scorecard input contract and aggregate scores."""
 
 import unittest
 
@@ -6,7 +6,7 @@ from evaluation.semantic_rubric import DIMENSIONS, summarize_scorecards, validat
 
 
 def scorecard(score: int = 4) -> dict:
-    """全評価軸を同じ点数で満たす最小scorecardを返す"""
+    """Build a minimal scorecard with the same rating on every dimension."""
     return {
         "case_id": "market-entry",
         "reviewer": "reviewer-a",
@@ -20,10 +20,10 @@ def scorecard(score: int = 4) -> dict:
 
 
 class SemanticRubricTest(unittest.TestCase):
-    """主観評価を比較可能な同一契約へ揃える振る舞いを保護する"""
+    """Enforce a consistent format for comparing subjective evaluations."""
 
     def test_summary_averages_each_dimension(self) -> None:
-        """複数reviewerの点数を評価軸別と全体へ平均する"""
+        """Average reviewer scores by dimension and overall."""
         result = summarize_scorecards([scorecard(3), scorecard(5)])
 
         self.assertEqual(result["scorecard_count"], 2)
@@ -31,7 +31,7 @@ class SemanticRubricTest(unittest.TestCase):
         self.assertTrue(all(value == 4.0 for value in result["by_dimension"].values()))
 
     def test_missing_dimension_is_rejected(self) -> None:
-        """評価軸の欠落によって変更前後の比較条件がずれることを防ぐ"""
+        """Require all dimensions so comparisons use the same criteria."""
         payload = scorecard()
         del payload["scores"][DIMENSIONS[0]]
 
@@ -39,7 +39,7 @@ class SemanticRubricTest(unittest.TestCase):
             validate_scorecard(payload)
 
     def test_boolean_is_not_accepted_as_score(self) -> None:
-        """Pythonで整数扱いされるbooleanを1点として誤集計しない"""
+        """Reject booleans as ratings even though Python treats them as integers."""
         payload = scorecard()
         payload["scores"][DIMENSIONS[0]] = True
 

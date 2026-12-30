@@ -1,4 +1,4 @@
-"""熟議ワークフロー全体で共有する構造化stateと初期化規則を定義する"""
+"""Define shared deliberation state and initialization rules."""
 
 from typing import Literal, TypedDict
 
@@ -9,7 +9,7 @@ from utils.output_guard import clean_items, clean_multiline_text, clean_text
 
 
 class AgentState(TypedDict):
-    """LangGraph、実行サービス、UI が共有する熟議状態のフィールドと型を定義する"""
+    """Fields and types shared by LangGraph, the execution service and the UI."""
 
     question: str
     context: str
@@ -48,12 +48,12 @@ class AgentState(TypedDict):
 
 
 def snapshot_has_interrupt(snapshot) -> bool:
-    """LangGraph snapshotがinterrupt待ち状態を持つかを返す"""
+    """Check whether a LangGraph snapshot has a pending interrupt."""
     return bool(snapshot.tasks and snapshot.tasks[0].interrupts)
 
 
 def snapshot_interrupt_value(snapshot):
-    """LangGraph snapshotの先頭interrupt値を返す"""
+    """Return the first interrupt value in a LangGraph snapshot."""
     return snapshot.tasks[0].interrupts[0].value
 
 
@@ -67,13 +67,13 @@ def build_initial_state(
     reasoning_effort: str | None = None,
     web_search_enabled: bool = True,
 ) -> AgentState:
-    """検証済みintakeからLangGraphの初期stateを構築する"""
+    """Build initial LangGraph state from validated input."""
     profile_name = normalize_run_profile(run_profile)
     profile = get_run_profile(profile_name)
-    # UIの変更が進行中runへ混入しないよう、modelとbudgetを開始時点のstateへ固定する
+    # Fix the model and budget at startup so UI changes cannot affect a run in progress.
     return {
         "question": clean_text(question, settings.max_question_length),
-        # 背景の段落は前提・例外・引用範囲を分けるため、1行へ圧縮せず保持する
+        # Preserve paragraph breaks that distinguish assumptions, exceptions and quoted material.
         "context": clean_multiline_text(context, settings.max_context_length),
         "input_constraints": clean_items(constraints or [], settings.max_input_items, settings.max_input_item_chars),
         "stakeholders": clean_items(stakeholders or [], settings.max_input_items, settings.max_input_item_chars),

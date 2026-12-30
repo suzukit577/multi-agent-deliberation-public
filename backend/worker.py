@@ -1,4 +1,4 @@
-"""単一議論をLangGraph上で進め、実行結果をセッションへ反映する"""
+"""Advance one discussion through LangGraph and update its session."""
 
 import logging
 
@@ -15,16 +15,16 @@ logger = logging.getLogger(__name__)
 
 
 class DiscussionWorker:
-    """HTTP管理処理から独立して、agent実行と状態遷移を担当する"""
+    """Run agents and transition state independently of HTTP session management."""
 
     def __init__(self, runner: DiscussionRunner):
-        """共有するLangGraph runnerを保持する"""
+        """Keep a reference to the shared LangGraph runner."""
         self._runner = runner
 
     def start(self, session: DiscussionSession) -> None:
-        """Facilitator実行を準備し、通常の自動進行へ接続する"""
+        """Prepare the Facilitator and start automatic execution."""
         try:
-            # promptをSSEで先に公開するため、runnerの一括startではなくprepareとexecuteを分ける
+            # Separate preparation from execution so SSE can deliver the prompt first.
             prepared = self._runner.prepare_start(session.request, session.id)
             with session.lock:
                 session.state = prepared.state_before
@@ -34,14 +34,16 @@ class DiscussionWorker:
                 return
             self._execute(session, prepared)
             self.drive(session)
-        except Exception as exc:  # HTTP境界へ内部例外を流さないためworker最上位で捕捉する
+        except (
+            Exception
+        ) as exc:  # Catch exceptions at the worker boundary to keep internal details out of HTTP responses.
             self._fail(session, exc)
 
     def drive(self, session: DiscussionSession) -> None:
-        """次のinterruptまたは完了へ到達するまで通常ノードを順番に進める"""
+        """Advance through ordinary nodes until the next interrupt or completion."""
         try:
             while True:
-                # 同期LLM呼び出しは途中停止できないため、ノード境界ごとに協調停止を確認する
+                # Check stop requests between nodes because synchronous model calls cannot be interrupted.
                 if self.stop_if_requested(session):
                     return
                 snapshot = self._runner.snapshot(session.id)
@@ -51,19 +53,19 @@ class DiscussionWorker:
                 if snapshot.complete:
                     with session.lock:
                         session.status = "complete"
-                    # clientはイベント受信後にsnapshotを取得するため、巨大stateをイベント履歴へ複製しない
+                    # Clients fetch snapshots after events. Avoid copying the full state into event history.
                     session.publish("discussion.completed")
                     return
                 if snapshot.waiting_for_input:
-                    # 入力待ちではworkerを占有せず、HTTP経由の再開要求が新しいtaskを投入する
+                    # Release the worker while waiting for input. An HTTP resume request submits a new task.
                     self._wait_for_input(session, snapshot)
                     return
                 self._execute(session, self._runner.prepare_next(snapshot))
-        except Exception as exc:  # background taskの失敗を必ず公開用状態へ変換する
+        except Exception as exc:  # Always translate background failures into a state the client can display.
             self._fail(session, exc)
 
     def require_snapshot(self, session: DiscussionSession, expected_node: str) -> DiscussionSnapshot:
-        """現在のLangGraph snapshotが想定interruptであることを検証して返す"""
+        """Verify that the current LangGraph snapshot contains the expected interrupt and return it."""
         snapshot = self._runner.snapshot(session.id)
         if snapshot is None or snapshot.next_node != expected_node or not snapshot.waiting_for_input:
             raise InvalidDiscussionStateError(f"The discussion is not waiting for input at {expected_node}.")
@@ -71,7 +73,7 @@ class DiscussionWorker:
 
     @staticmethod
     def store_snapshot(session: DiscussionSession, snapshot: DiscussionSnapshot) -> None:
-        """runner snapshotを再接続用のセッション表示状態へ反映する"""
+        """Copy the runner snapshot into the session view used for reconnection."""
         with session.lock:
             session.state = snapshot.state
             session.next_node = snapshot.next_node
@@ -79,7 +81,7 @@ class DiscussionWorker:
 
     @staticmethod
     def stop_if_requested(session: DiscussionSession) -> bool:
-        """協調停止要求をterminal状態へ確定し、停止したかを返す"""
+        """Finalize a cooperative stop request and report whether execution stopped."""
         with session.lock:
             if not session.stop_requested:
                 return False
@@ -89,7 +91,7 @@ class DiscussionWorker:
         return True
 
     def _execute(self, session: DiscussionSession, prepared: PreparedNode) -> None:
-        """単一agentを実行し、token差分と確定メッセージをイベント化する"""
+        """Run an agent and emit events for token deltas and the completed message."""
         with session.lock:
             session.status = "running"
             session.active_role = prepared.role
@@ -107,27 +109,27 @@ class DiscussionWorker:
         )
 
         def on_delta(delta: str) -> None:
-            """表示復元用の全文を保持しつつ、通信は差分だけを配信する"""
+            """Keep the full text for restoring the view and send only deltas over the wire."""
             with session.lock:
                 session.active_output += delta
-            # tokenごとのdisk writeは生成速度を落とすため、確定messageだけを永続化する
+            # Persist only completed messages to avoid a disk write for every token.
             session.publish("agent.delta", {"role": prepared.role, "delta": delta}, persist=False)
 
         execution = self._runner.execute(prepared, on_delta)
         message = execution.to_message()
         with session.lock:
-            # 確定履歴へ移した後にactive表示を消し、再接続時の二重表示を避ける
+            # Clear the active message after moving it to history to avoid duplicates on reconnect.
             session.messages.append(message)
             session.state = execution.state
             session.active_role = None
             session.active_prompt = {}
             session.active_output = ""
-        # 完了イベントでは役割とラウンドだけを通知し、メッセージと状態は GET で再取得する
+        # Send only the role and round on completion. Clients fetch messages and state via GET.
         session.publish("agent.completed", {"role": prepared.role, "round": prepared.round_number})
 
     @staticmethod
     def _wait_for_input(session: DiscussionSession, snapshot: DiscussionSnapshot) -> None:
-        """LangGraph interruptをReactが処理できる入力要求へ変換する"""
+        """Convert a LangGraph interrupt into an input request for the React client."""
         if snapshot.next_node == "brief_review":
             status: SessionStatus = "waiting_brief"
             data = snapshot.interrupt_value or {"kind": "brief"}
@@ -142,8 +144,8 @@ class DiscussionWorker:
 
     @staticmethod
     def _fail(session: DiscussionSession, exc: Exception) -> None:
-        """内部例外をログへ残し、ブラウザーには定型エラーだけを公開する"""
-        # provider由来のrequest情報や認証情報がHTTP responseへ混入しない公開文面に限定する
+        """Log the exception internally and expose only a standard error to the browser."""
+        # Use fixed public messages to keep provider request details and credentials out of HTTP responses.
         public_message = (
             exc.public_message
             if isinstance(exc, DiscussionExecutionError)

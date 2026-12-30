@@ -1,4 +1,4 @@
-"""`python -m backend`でAPIとproduction buildを起動する"""
+"""Start the API and serve the production build with `python -m backend`."""
 
 import os
 from pathlib import Path
@@ -10,8 +10,8 @@ _DEFAULT_PORT = 8000
 
 
 def server_port() -> int:
-    """環境変数の有効なTCP portを返し、不正値は既定値へ戻す"""
-    # uvicornがbackend.appをimportする前にportを読むため、entrypoint側で.envを先に反映する
+    """Return a valid TCP port from the environment or the default for invalid input."""
+    # Load .env at the entry point because uvicorn needs the port before it imports backend.app.
     load_dotenv(Path.cwd() / ".env", override=False)
     try:
         port = int(os.getenv("APP_PORT", str(_DEFAULT_PORT)))
@@ -21,8 +21,8 @@ def server_port() -> int:
 
 
 def main() -> None:
-    """loopback限定でFastAPIサーバーを起動する"""
-    # portは変更可能にするがhostは固定し、設定ミスによる未認証APIの外部公開を避ける
+    """Run FastAPI on the loopback interface."""
+    # Only the port is configurable to avoid exposing an unauthenticated API by accident.
     uvicorn.run(
         "backend.app:app",
         host="127.0.0.1",
@@ -32,6 +32,6 @@ def main() -> None:
     )
 
 
-# import時にサーバーを起動せず、テストがappを安全に読み込めるようにする
+# Tests can import the application without starting a server.
 if __name__ == "__main__":
     main()

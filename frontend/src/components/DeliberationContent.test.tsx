@@ -5,7 +5,7 @@ import { DeliberationContent } from "./DeliberationContent";
 
 describe("DeliberationContent", () => {
   it("allows only stored evidence links from model-authored Markdown", () => {
-    /** 未信頼summaryの任意URLを無効化し、検証済みEvidenceだけを遷移可能にする */
+    /** Disable arbitrary links in untrusted summaries and allow navigation only to validated evidence. */
     render(
       <DeliberationContent
         role="researcher"

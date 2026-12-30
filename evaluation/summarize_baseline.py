@@ -1,4 +1,4 @@
-"""固定資料の比較を1回分だけ読み、生成文や採点者情報を含めずに集計する"""
+"""Summarize one fixed-source comparison without generated text or reviewer information."""
 
 import argparse
 import json
@@ -26,7 +26,7 @@ FLAGS = {
 
 
 def usage(row: dict, source_hash: str) -> dict:
-    """資料と使用量の整合性を確認し、応答が欠けた試行の合計は不明のままにする"""
+    """Check source and usage consistency and leave totals unknown for trials with missing responses."""
     inputs_total = outputs_total = 0
     cached_total: int | None = 0
     reported = 0
@@ -41,7 +41,7 @@ def usage(row: dict, source_hash: str) -> dict:
         reported += 1
         inputs_total += inputs
         outputs_total += outputs
-        # キャッシュ内訳が不明でも入力と出力の合計は残せる
+        # Input and output totals remain usable without cache details.
         if cached is None:
             cached_total = None
         elif type(cached) is not int or not 0 <= cached <= inputs:
@@ -67,11 +67,11 @@ def usage(row: dict, source_hash: str) -> dict:
 
 
 def summarize(plan: dict, rows: list[dict]) -> dict:
-    """計画の先頭から順に試行を照合し、未実行を含む方式別の件数を返す"""
+    """Match trials from the start of the plan and count each method's trials including unstarted runs."""
     profile = plan.get("profile", "standard")
     if profile not in PANELS:
         raise ValueError("Unknown comparison profile")
-    # 過去の明細にこの項目はなく、比較コマンドは medium 固定だった
+    # Earlier records omitted this field because the comparison command fixed effort at medium.
     verbosity = plan.get("verbosity", "medium")
     if verbosity not in {"medium", "low"} or (verbosity == "low" and profile != "focused"):
         raise ValueError("Unexpected verbosity")
@@ -103,7 +103,7 @@ def summarize(plan: dict, rows: list[dict]) -> dict:
         flags = set(row["flags"])
         if flags - FLAGS or row["tool_calls"] != 0 or ("no_record" in flags) != (not row["record_available"]):
             raise ValueError("Inconsistent trial outcome")
-        # 生成に失敗しても読める記録があれば、人が未完了として採点できる
+        # Reviewers can score a readable record as incomplete even after generation fails.
         status = "complete" if not flags else ("incomplete" if row["record_available"] else "unscorable")
         counts[method][status] += 1
         seconds = row["elapsed_seconds"]
@@ -133,7 +133,7 @@ def summarize(plan: dict, rows: list[dict]) -> dict:
 
 
 def main() -> None:
-    """指定した実行ディレクトリの計画と明細を読み、集計結果だけを出力する"""
+    """Read the plan and records from a run directory and print only aggregates."""
     parser = argparse.ArgumentParser()
     parser.add_argument("batch", type=Path)
     root = parser.parse_args().batch

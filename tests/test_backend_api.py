@@ -1,4 +1,4 @@
-"""FastAPIの入力検証、REST resource、SSE公開契約を検証する"""
+"""Check FastAPI input validation, REST resources and the SSE contract."""
 
 import unittest
 from unittest.mock import MagicMock, patch
@@ -17,24 +17,24 @@ from settings import settings
 
 
 class BackendApiTest(unittest.TestCase):
-    """外部LLMを呼ばずに確認できるHTTP境界を保護する"""
+    """Exercise the HTTP boundary without calling external models."""
 
     @classmethod
     def setUpClass(cls) -> None:
-        """同一FastAPIアプリのTestClientをテスト間で共有する"""
+        """Share a TestClient for one FastAPI application across tests."""
         cls.client = TestClient(app, base_url="http://localhost")
 
     def setUp(self) -> None:
-        """各テスト専用managerをdependency overrideへ登録する"""
+        """Override the manager dependency with a test-specific instance."""
         self.manager = MagicMock(spec=DiscussionManager)
         app.dependency_overrides[get_discussion_manager] = lambda: self.manager
 
     def tearDown(self) -> None:
-        """manager overrideを除去し、他テストへ状態を持ち越さない"""
+        """Remove the override to isolate subsequent tests."""
         app.dependency_overrides.clear()
 
     def test_runtime_config_exposes_openai_profiles_and_web_defaults(self) -> None:
-        """開始画面がOpenAI候補、専門視点、拡張された入力上限を取得できる"""
+        """Expose OpenAI options, specialist perspectives and extended input limits on the start screen."""
         self.assertEqual(self.client.get("/api/v1/health").json(), {"status": "ok"})
 
         response = self.client.get("/api/v1/config")
@@ -56,7 +56,7 @@ class BackendApiTest(unittest.TestCase):
         self.assertNotIn("providers", payload)
 
     def test_blank_or_nul_question_is_rejected_before_worker_start(self) -> None:
-        """判断対象が空のrunを作らず、API境界で422にする"""
+        """Reject empty decision questions with HTTP 422 before creating a run."""
         for value in ("   ", "\x00"):
             with self.subTest(value=repr(value)):
                 response = self.client.post("/api/v1/discussions", json={"question": value})
@@ -64,7 +64,7 @@ class BackendApiTest(unittest.TestCase):
                 self.assertIn("Enter a decision question.", response.text)
 
     def test_nested_input_and_provider_settings_are_bounded(self) -> None:
-        """配列要素とprovider設定の過大入力をworker起動前に拒否する"""
+        """Reject oversized list entries and provider settings before worker startup."""
         cases = (
             {"question": "判断する", "constraints": ["x" * (settings.max_input_item_chars + 1)]},
             {"question": "判断する", "model": "m" * 121},
@@ -82,7 +82,7 @@ class BackendApiTest(unittest.TestCase):
                 self.manager.create.assert_not_called()
 
     def test_unknown_discussion_returns_public_not_found(self) -> None:
-        """内部例外を公開せず、不明IDを一貫した404へ変換する"""
+        """Return consistent 404 responses for unknown IDs without exposing internal exceptions."""
         self.manager.view.side_effect = DiscussionNotFoundError("missing")
 
         response = self.client.get("/api/v1/discussions/missing")
@@ -91,14 +91,14 @@ class BackendApiTest(unittest.TestCase):
         self.assertEqual(response.json()["detail"], "Discussion not found.")
 
     def test_unknown_api_path_does_not_fall_back_to_react(self) -> None:
-        """APIのtypoへindex.htmlを返さず、機械判定可能な404を維持する"""
+        """Return a machine-readable 404 for unknown API paths even when index.html exists."""
         response = self.client.get("/api/v1/unknown")
 
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["detail"], "API endpoint not found.")
 
     def test_terminal_sse_event_preserves_cursor_and_event_name(self) -> None:
-        """再接続可能なSSE framingを標準のID・event・JSON dataで返す"""
+        """Use standard SSE IDs, event names and JSON data to support reconnection."""
         snapshot = DiscussionView(id="event-test", status="complete", event_cursor=8)
         event = {"id": 8, "type": "discussion.completed", "data": {}}
         self.manager.view.return_value = snapshot
@@ -111,7 +111,7 @@ class BackendApiTest(unittest.TestCase):
         self.assertEqual(self.manager.events_after.call_args_list[0].args, ("event-test", 7))
 
     def test_resource_creation_returns_accepted_and_location(self) -> None:
-        """非同期discussion作成を202で受理し、snapshot URLをLocationへ返す"""
+        """Accept asynchronous creation with HTTP 202 and return the snapshot URL in Location."""
         snapshot = DiscussionView(id="created-test", status="starting")
         self.manager.create.return_value = snapshot
 
@@ -121,7 +121,7 @@ class BackendApiTest(unittest.TestCase):
         self.assertEqual(response.headers["location"], "/api/v1/discussions/created-test")
 
     def test_intervention_uses_discriminator_and_single_resource_path(self) -> None:
-        """停止を型付きinterventionとして受理し、旧操作endpointをOpenAPIへ残さない"""
+        """Accept typed stop interventions and keep obsolete action endpoints out of OpenAPI."""
         snapshot = DiscussionView(id="intervention-test", status="stopping")
         self.manager.create_intervention.return_value = snapshot
 
@@ -139,7 +139,7 @@ class BackendApiTest(unittest.TestCase):
         self.assertNotIn("/api/v1/discussions/{discussion_id}/stop", paths)
 
     def test_unknown_intervention_type_is_rejected_by_schema(self) -> None:
-        """未登録の介入種別をmanagerへ渡さず、discriminator検証で422にする"""
+        """Reject unknown intervention types with 422 at the discriminator before reaching the manager."""
         response = self.client.post(
             "/api/v1/discussions/intervention-test/interventions",
             json={"type": "unknown"},
@@ -149,7 +149,7 @@ class BackendApiTest(unittest.TestCase):
         self.manager.create_intervention.assert_not_called()
 
     def test_invalid_decision_targets_are_reported_as_unprocessable(self) -> None:
-        """checkpoint依存の追加検討入力エラーを内部エラーにせず422で返す"""
+        """Return 422 for invalid checkpoint-specific requests for further deliberation."""
         self.manager.create_intervention.side_effect = DiscussionInputError(
             "Choose only open issues for the next round."
         )
@@ -168,7 +168,7 @@ class BackendApiTest(unittest.TestCase):
         self.assertIn("open issues", response.json()["detail"])
 
     def test_delete_returns_no_content(self) -> None:
-        """terminal discussionの削除成功時にbodyを返さない"""
+        """Return an empty body after deleting a finished discussion."""
         response = self.client.delete("/api/v1/discussions/delete-test")
 
         self.assertEqual(response.status_code, 204)
@@ -176,7 +176,7 @@ class BackendApiTest(unittest.TestCase):
         self.manager.delete.assert_called_once_with("delete-test")
 
     def test_public_state_contract_tracks_internal_state_fields(self) -> None:
-        """内部state追加時にREST read modelの更新漏れを検出する"""
+        """Detect internal state additions missing from the REST view."""
         self.assertEqual(set(AgentState.__annotations__), set(DiscussionStateView.model_fields))
         schemas = self.client.get("/api/openapi.json").json()["components"]["schemas"]
         self.assertIn("DiscussionStateView", schemas)
@@ -199,7 +199,7 @@ class BackendApiTest(unittest.TestCase):
         self.assertEqual(config_schema["$ref"], "#/components/schemas/RuntimeConfigView")
 
     def test_application_lifespan_owns_manager_shutdown(self) -> None:
-        """route importではなくFastAPI lifespanがmanagerを生成・解放する"""
+        """Create and release the manager within FastAPI's lifespan independently of route imports."""
         with patch("backend.app.DiscussionManager") as manager_type:
             with TestClient(app, base_url="http://localhost") as client:
                 self.assertEqual(client.get("/api/v1/health").status_code, 200)

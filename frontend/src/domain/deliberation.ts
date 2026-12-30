@@ -1,4 +1,4 @@
-// 熟議stateの型を集約し、構造化出力と表示componentの参照契約を揃える
+// Share deliberation types between structured output and display components.
 export interface DecisionBrief {
   decision_statement: string;
   scope: string;

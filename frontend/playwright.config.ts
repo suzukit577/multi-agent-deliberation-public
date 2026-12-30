@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** build済み静的デモを実browserで検査し、配信artifactとE2E対象を一致させる */
+/** Test the built static demo in a browser against the artifact intended for deployment. */
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -14,7 +14,7 @@ export default defineConfig({
   webServer: {
     command: "npm run preview:demo",
     url: "http://127.0.0.1:4173",
-    // dev serverの再利用で未buildのsourceを検査しないよう、毎回previewを所有する
+    // Start a fresh preview each time to avoid testing unbuilt source on a reused development server.
     reuseExistingServer: false,
     timeout: 120_000,
   },

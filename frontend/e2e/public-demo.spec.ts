@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("公開デモの主要状態を切り替えられる", async ({ page }) => {
+test("switches demo stages without external requests", async ({ page }) => {
   const unexpectedRequests: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -46,7 +46,9 @@ test("公開デモの主要状態を切り替えられる", async ({ page }) => 
   expect(unexpectedRequests).toEqual([]);
 });
 
-test("公開デモに横方向overflowとWCAG A/AA違反がない", async ({ page }) => {
+test("checks the final record for horizontal overflow and axe A/AA violations", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Final record" }).click();
 

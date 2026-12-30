@@ -1,1 +1,1 @@
-"""プロバイダー非依存の単体テスト"""
+"""Provider-independent unit tests."""

@@ -72,7 +72,7 @@
   text-transform: uppercase;
 }
 
-/* ページ全体を一つの読み順にし、狭い独立スクロール領域へ情報を閉じ込めない */
+/* Keep one reading order across the page and avoid small nested scroll areas. */
 .workspace-column-body {
   padding: 14px 0 0;
 }
@@ -108,7 +108,7 @@
       "decision";
   }
 
-  /* 狭い画面では操作だけを先行させ、補助的な判断詳細で議論を遠ざけない */
+  /* On narrow screens put controls first and keep secondary details from displacing the discussion. */
   .workspace-sidebar {
     display: contents;
   }

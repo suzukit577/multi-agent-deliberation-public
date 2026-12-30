@@ -7,7 +7,7 @@ import type {
 
 const API_BASE = "/api/v1";
 
-/** HTTP statusと公開可能なAPIエラー文面をUIへ伝える */
+/** Expose the HTTP status and a public error message to the UI. */
 export class ApiError extends Error {
   readonly status: number;
 
@@ -30,14 +30,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let message = `API request failed (${response.status})`;
     try {
       const { detail }: { detail?: unknown } = await response.json();
-      // FastAPI の検証エラーは配列で返る。入力値や内部情報を含むオブジェクト全体は表示しない
+      // FastAPI returns validation errors in an array. Avoid exposing whole objects with inputs or internal details.
       if (typeof detail === "string" && detail) {
         message = detail;
       } else if (Array.isArray(detail) && typeof detail[0]?.msg === "string") {
         message = detail[0].msg.replace(/^Value error, /, "") || message;
       }
     } catch {
-      // HTMLなどJSONでないエラーでも、HTTP statusを失わず共通エラーとして扱う
+      // Keep the HTTP status when mapping HTML and other non-JSON responses to a general error.
     }
     throw new ApiError(message, response.status);
   }
@@ -45,7 +45,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** versioned REST APIのrequest形式とresponse型を一箇所で固定する */
+/** Define request shapes and response types for the versioned REST API in one place. */
 export const api = {
   config: () => request<RuntimeConfig>(`${API_BASE}/config`),
   getDiscussion: (id: string) =>

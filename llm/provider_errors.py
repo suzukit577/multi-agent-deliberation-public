@@ -1,4 +1,4 @@
-"""fallbackへ変換してはいけないOpenAI provider errorを分類する"""
+"""Classify provider errors that must bypass fallback handling."""
 
 from openai import (
     AuthenticationError,
@@ -23,7 +23,7 @@ _FATAL_PROVIDER_ERRORS = (
 
 
 def raise_for_fatal_provider_error(error: Exception) -> None:
-    """回復不能なprovider errorを再送出し、それ以外はcallerのfallback判断へ戻す"""
-    # SDK内の再試行後も残る認証・設定・quota問題は、成果物を完成扱いせずrunを失敗させる
+    """Reraise fatal provider errors and leave other fallback decisions to the caller."""
+    # Fail the run if authentication, configuration or quota errors persist after SDK retries.
     if isinstance(error, _FATAL_PROVIDER_ERRORS):
         raise error

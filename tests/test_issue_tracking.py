@@ -1,4 +1,4 @@
-"""論点台帳のID、件数、状態遷移の制約を検証する"""
+"""Check issue ID, count and transition constraints."""
 
 import unittest
 
@@ -8,17 +8,17 @@ from deliberation.state import build_initial_state
 
 
 class IssueTrackingTest(unittest.TestCase):
-    """LLM出力が揺れても論点台帳の参照整合性を維持することを保護する"""
+    """Preserve issue references across variations in model output."""
 
     def setUp(self) -> None:
-        """OptionとEvidence参照を検証できる代表stateを作る"""
+        """Create representative state for option and evidence reference checks."""
         self.state = build_initial_state("導入方針を決める", model="gpt-test")
         self.state["brief"] = {"decision_criteria": ["期待効果", "実現可能性", "主要リスク"]}
         self.state["options"] = [{"id": "O1", "name": "限定導入"}]
         self.state["evidence"] = [{"id": "E1", "title": "資料"}]
 
     def test_initial_cycle_registers_at_most_three_valid_issues(self) -> None:
-        """初回に論点を最大3件だけ採番し、未知の参照IDを除去する"""
+        """Assign IDs to at most three initial issues and remove unknown references."""
         updates = [
             {
                 "criterion": "実現可能性",
@@ -41,7 +41,7 @@ class IssueTrackingTest(unittest.TestCase):
         self.assertEqual(result[0]["criterion"], "実現可能性")
 
     def test_later_cycle_preserves_omitted_issue_and_limits_new_issue(self) -> None:
-        """更新対象から漏れた既存論点を失わず、新規追加を1件へ制限する"""
+        """Preserve existing issues omitted from an update and add at most one new issue."""
         self.state["issue_ledger"] = [
             {
                 "id": "I1",
@@ -69,7 +69,7 @@ class IssueTrackingTest(unittest.TestCase):
         self.assertEqual(result[0]["issue"], "責任者が未定")
 
     def test_resolution_without_reason_stays_open(self) -> None:
-        """解決根拠のない機械的な状態変更を未解決へ戻す"""
+        """Reopen issues marked resolved without supporting reasons."""
         self.state["issue_ledger"] = [
             {
                 "id": "I1",
@@ -88,7 +88,7 @@ class IssueTrackingTest(unittest.TestCase):
         self.assertEqual(result[0]["status"], "open")
 
     def test_audit_links_criteria_to_open_issues(self) -> None:
-        """判断基準ごとの評価と論点IDを整合させ、警告がなければreadyにする"""
+        """Reconcile criterion assessments with issue IDs and report readiness when no warnings remain."""
         ledger = [
             {
                 "id": "I1",
@@ -115,7 +115,7 @@ class IssueTrackingTest(unittest.TestCase):
         self.assertEqual(audit["status"], "ready")
 
     def test_audit_exposes_unclassified_issue_and_missing_criterion_review(self) -> None:
-        """未知の判断基準や未評価の基準を正常扱いせず、要確認として残す"""
+        """Flag unknown or unassessed criteria for review."""
         ledger = normalize_issue_ledger(
             [{"criterion": "費用", "issue": "予算上限はいくらか？", "status": "open"}],
             self.state,
@@ -129,7 +129,7 @@ class IssueTrackingTest(unittest.TestCase):
         self.assertIn("I1", audit["clarity_warnings"][0])
 
     def test_cross_cutting_issue_can_cover_multiple_criteria(self) -> None:
-        """横断論点を複数基準から同じIDで参照し、論点の重複登録を避ける"""
+        """Reference cross-cutting issues by the same ID across criteria to avoid duplicates."""
         ledger = [{"id": "I1", "criterion": "横断", "status": "open"}]
         raw = {
             "criterion_coverage": [

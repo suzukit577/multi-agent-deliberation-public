@@ -1,9 +1,9 @@
-"""推奨案の前提・証拠・失敗条件を反証するChallenger"""
+"""Challenge the assumptions, evidence and failure conditions behind the recommendation."""
 
 import logging
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from agents.common import invoke_structured
 from agents.feedback_models import FeedbackItemOutput, normalize_feedback_outputs
@@ -27,7 +27,9 @@ logger = logging.getLogger(__name__)
 
 
 class IssueAssessmentOutput(BaseModel):
-    """既存論点が修正版で解消されたかを検証する出力"""
+    """Assess whether a revision resolves an existing issue."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "既存論点が修正版で解消されたかを検証する出力"})
 
     issue_id: str
     status: Literal["open", "resolved", "accepted_risk"] = "open"
@@ -35,7 +37,9 @@ class IssueAssessmentOutput(BaseModel):
 
 
 class ChallengeOutput(BaseModel):
-    """推奨案に対する支持点と重大な反論を分離した出力"""
+    """Separate support for a recommendation from material objections."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "推奨案に対する支持点と重大な反論を分離した出力"})
 
     valid_points: list[str] = Field(default_factory=list)
     feedback_items: list[FeedbackItemOutput] = Field(default_factory=list)
@@ -44,7 +48,7 @@ class ChallengeOutput(BaseModel):
 
 
 def build_challenger_input_prompt(state: AgentState) -> dict[str, str]:
-    """UI表示とLLM呼び出しで共有するChallenger入力を返す"""
+    """Return the Challenger input shared by the UI and the model call."""
     return {
         "system": load_prompt("challenger_system"),
         "user": load_prompt("challenger_user").format(
@@ -61,7 +65,7 @@ def build_challenger_input_prompt(state: AgentState) -> dict[str, str]:
 
 
 def run_challenger(llm, state: AgentState) -> tuple[dict, dict]:
-    """正規化済み反証結果とLLMメトリクスを返す"""
+    """Return the normalized challenge and model metrics."""
     prompt = build_challenger_input_prompt(state)
     data: dict[str, Any]
     try:
@@ -102,7 +106,7 @@ def run_challenger(llm, state: AgentState) -> tuple[dict, dict]:
         "failure_scenarios": "failure_scenario",
         "revision_requests": "revision_request",
     }
-    # FacilitatorやDecision Editorの既存契約には分類別の読み取り専用viewを供給する
+    # Provide read-only views by category for the existing Facilitator and Decision Editor contracts.
     result.update({
         key: [item["text"] for item in feedback if item["category"] == category]
         for key, category in category_fields.items()
@@ -119,7 +123,7 @@ def run_challenger(llm, state: AgentState) -> tuple[dict, dict]:
         for item in data.get("issue_assessments", [])[: settings.max_tracked_issues]
         if item.get("issue_id") in valid_issues and clean_text(item.get("assessment"), settings.max_deliberation_chars)
     ]
-    # 完全な空出力は検証成功に見えるため、評価不能であることを明示する
+    # An empty result could pass validation. Flag the missing assessment explicitly.
     if not any(result[key] for key in ("valid_points", "critical_challenges", "missing_evidence")):
         fallback = {
             "category": "missing_evidence",

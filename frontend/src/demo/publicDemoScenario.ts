@@ -35,7 +35,7 @@ const checkpoint: DecisionCheckpoint = {
   issues: publicDemoIssues.filter((item) => item.status === "open"),
 };
 
-/** 指定段階に必要なstateだけを投影し、静的デモの状態遷移を再現する */
+/** Project only the state needed for the requested stage of the static demo. */
 export function publicDemoDiscussion(stage: PublicDemoStage): DiscussionView {
   const state: AgentState = {
     ...publicDemoBaseState,

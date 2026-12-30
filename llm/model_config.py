@@ -1,4 +1,4 @@
-"""OpenAIモデル候補と推論強度の正規化規則を提供する"""
+"""Define OpenAI model options and reasoning effort normalization."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -8,13 +8,13 @@ type ReasoningEffort = Literal["none", "low", "medium"]
 
 @dataclass(frozen=True, slots=True)
 class OpenAIModelPreset:
-    """OpenAIモデル選択肢の表示名と想定用途"""
+    """Display name and intended use of an OpenAI model option."""
 
     label: str
     description: str
 
 
-# 候補外のモデルIDも許可するが、用途を比較しやすい既知モデルだけを開始画面へ並べる
+# Accept custom model IDs but show only known options with comparable use cases at startup.
 OPENAI_MODEL_PRESETS = {
     "gpt-6.1-sol": OpenAIModelPreset(
         label="Balanced",
@@ -38,7 +38,7 @@ OPENAI_REASONING_OPTIONS = {"none": "Speed", "low": "Balanced", "medium": "Quali
 
 
 def normalize_reasoning_effort(value: str | None) -> ReasoningEffort:
-    """UI・環境変数由来の推論強度を対応値へ正規化する"""
+    """Normalize reasoning effort from the UI or environment to a supported setting."""
     normalized = (value or "low").strip().lower()
     if normalized == "none":
         return "none"
@@ -48,8 +48,8 @@ def normalize_reasoning_effort(value: str | None) -> ReasoningEffort:
 
 
 def reasoning_effort_for_model(model: str, value: str | None) -> ReasoningEffort:
-    """モデルが受理できるOpenAI推論強度へ補正する"""
+    """Adjust reasoning effort to the selected model's supported range."""
     effort = normalize_reasoning_effort(value)
-    # GPT-6 Astra/Sol系はnoneを受理しないため、UI共通値を最小のlowへ寄せる
+    # Map none to low for the configured GPT-6 Astra and Sol models.
     no_none_models = ("gpt-6-astra", "gpt-6.1-sol")
     return "low" if model.startswith(no_none_models) and effort == "none" else effort

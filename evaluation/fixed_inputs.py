@@ -1,4 +1,4 @@
-"""事前登録した日本語の設問と架空資料を検査し、両方式に同じ順で渡す"""
+"""Validate the preregistered Japanese questions and fictional sources and preserve their order for both methods."""
 
 import hashlib
 import json
@@ -14,12 +14,12 @@ PANELS = {"standard": PANEL, "focused": FOCUSED}
 
 
 def digest(data: bytes) -> str:
-    """入力バイト列を実行記録と照合する"""
+    """Check input bytes against the run record."""
     return hashlib.sha256(data).hexdigest()
 
 
 def load_cases(base: Path = BASE) -> list[dict]:
-    """公開例題の翻訳とは別に、比較計画で指定した原文だけを許可する"""
+    """Accept only the source text specified by the comparison plan, excluding translated examples."""
     data = (base / "baseline-materials.json").read_bytes()
     if digest(data) != MATERIAL_DIGEST:
         raise ValueError("Changed source bundle")
@@ -33,7 +33,7 @@ def load_cases(base: Path = BASE) -> list[dict]:
 
 
 def fixed_text(case: dict) -> str:
-    """元の改行、文書順、制約を維持する。資料に検索日時やURLを補わない"""
+    """Preserve line breaks, document order and constraints. Never add retrieval times or URLs to the sources."""
     parts = [case["original"], "判断基準", *case["decision_criteria"]]
     for doc in case["sources"]:
         parts.extend([doc["id"], doc["title"], doc["text"], doc["limitations"]])
@@ -41,7 +41,7 @@ def fixed_text(case: dict) -> str:
 
 
 def schedule(cases: list[dict], profile: str = "standard") -> list[tuple[dict, int, str]]:
-    """各事例を3反復し、ケース番号と反復番号の和の偶奇で先行方式を変える"""
+    """Repeat each case three times and alternate the first method by the parity of the case and run numbers."""
     panel = PANELS[profile]
     return [
         (case, repeat, mode)

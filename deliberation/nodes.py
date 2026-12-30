@@ -1,4 +1,4 @@
-"""Multi-Agent Deliberationの各LangGraphノードとstate更新規則を定義する"""
+"""Define LangGraph nodes and their updates to deliberation state."""
 
 from collections.abc import Callable
 from functools import cache
@@ -43,19 +43,19 @@ ModelFactory = Callable[[str, float, int, str], Any]
 
 @cache
 def _llm(model: str, temperature: float, max_output_tokens: int, reasoning_effort: str):
-    """同じ生成設定のChatOpenAIを再利用し、接続初期化とclient生成を抑える"""
+    """Reuse ChatOpenAI instances with matching settings to avoid repeated client and connection setup."""
     return get_chat_model(model, temperature, max_output_tokens, reasoning_effort)
 
 
 def _append_metrics(state: AgentState, role: str, values: list[dict]) -> dict[str, list[dict]]:
-    """既存stateを変更せず、ロール別メトリクスを追記したdictを返す"""
+    """Append per-role metrics to a new mapping without mutating existing state."""
     current = {key: list(items) for key, items in state.get("agent_metrics", {}).items()}
     current[role] = current.get(role, []) + values
     return current
 
 
 def node_facilitator_brief(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
-    """FacilitatorがDecision Briefと専門視点を作成する"""
+    """Have the Facilitator draft a Decision Brief and choose specialist perspectives."""
     brief, metrics = run_brief(
         (model_factory or _llm)(state["model"], 0.2, settings.facilitator_max_output_tokens, state["reasoning_effort"]),
         state,
@@ -64,7 +64,7 @@ def node_facilitator_brief(state: AgentState, *, model_factory: ModelFactory | N
 
 
 def node_brief_review(state: AgentState) -> dict:
-    """Decision Briefを人間が編集・承認するまでinterruptする"""
+    """Pause for human edits and approval of the Decision Brief."""
     brief = interrupt({"kind": "brief", "brief": state["brief"]})
     return {
         "brief": brief,
@@ -76,7 +76,7 @@ def node_brief_review(state: AgentState) -> dict:
 
 
 def node_researcher(state: AgentState) -> dict:
-    """Hosted Web Searchを実行し、重複排除したEvidenceをstateへ追加する"""
+    """Run hosted search and add deduplicated evidence to state."""
     active_requests = pending_research_requests(state)
     active_ids = [str(item.get("id", "")) for item in active_requests]
     summary, new_evidence, warnings, metrics = run_researcher(state)
@@ -121,7 +121,7 @@ def node_researcher(state: AgentState) -> dict:
 
 
 def node_strategist(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
-    """StrategistがEvidenceに基づく複数案と暫定推奨を作る"""
+    """Have the Strategist develop options and a provisional recommendation from the evidence."""
     options, strategy, metrics = run_strategist(
         (model_factory or _llm)(state["model"], 0.5, settings.strategist_max_output_tokens, state["reasoning_effort"]),
         state,
@@ -135,7 +135,7 @@ def node_strategist(state: AgentState, *, model_factory: ModelFactory | None = N
 
 
 def node_review_panel(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
-    """選択された専門ロールを並列実行して評価を置き換える"""
+    """Run the selected specialist roles in parallel and replace their assessments."""
     evaluations, metrics = run_review_panel(
         (model_factory or _llm)(state["model"], 0.3, settings.reviewer_max_output_tokens, state["reasoning_effort"]),
         state,
@@ -148,7 +148,7 @@ def node_review_panel(state: AgentState, *, model_factory: ModelFactory | None =
 
 
 def node_challenger(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
-    """Challengerが推奨案の前提・証拠・失敗条件を反証する"""
+    """Have the Challenger test the recommendation's assumptions, evidence and failure conditions."""
     challenge, metrics = run_challenger(
         (model_factory or _llm)(state["model"], 0.2, settings.challenger_max_output_tokens, state["reasoning_effort"]),
         state,
@@ -165,7 +165,7 @@ def node_challenger(state: AgentState, *, model_factory: ModelFactory | None = N
 
 
 def node_strategist_response(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
-    """Strategistが同じcycleのレビューと反証へ回答し、選択肢を更新する"""
+    """Respond to reviews and challenges in this cycle and revise the options."""
     options, strategy, metrics = run_strategist_response(
         (model_factory or _llm)(state["model"], 0.3, settings.strategist_max_output_tokens, state["reasoning_effort"]),
         state,
@@ -179,7 +179,7 @@ def node_strategist_response(state: AgentState, *, model_factory: ModelFactory |
 
 
 def node_facilitator_synthesis(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
-    """Facilitatorが熟議を統合し、推奨案、調査要否、完了cycle数を更新する"""
+    """Synthesize the discussion and update the recommendation, research needs and completed cycle count."""
     synthesis, metrics = run_synthesis(
         (model_factory or _llm)(state["model"], 0.1, settings.synthesis_max_output_tokens, state["reasoning_effort"]),
         state,
@@ -198,7 +198,7 @@ def node_facilitator_synthesis(state: AgentState, *, model_factory: ModelFactory
     if has_pending_research and not can_research:
         research_backlog = mark_pending_unresolved(research_backlog)
         has_pending_research = False
-    # 構造化要求があればbooleanの出し忘れを補い、検索不能時はcheckpointへ進める
+    # Infer a missing flag from structured requests and proceed to a checkpoint if search is unavailable.
     synthesis["needs_more_research"] = bool(
         (synthesis.get("needs_more_research") or research_requests) and has_pending_research and can_research
     )
@@ -208,14 +208,14 @@ def node_facilitator_synthesis(state: AgentState, *, model_factory: ModelFactory
         "issue_audit": issue_audit,
         "research_backlog": research_backlog,
         "deliberation_turns": turns_after_synthesis(state, synthesis, issue_ledger),
-        # Synthesisまで完了した一組を1cycleとし、再設計前の途中状態を数えない
+        # Count a cycle only after synthesis to exclude partial work before revision.
         "deliberation_cycles": state.get("deliberation_cycles", 0) + 1,
         "agent_metrics": _append_metrics(state, "facilitator", [metrics]),
     }
 
 
 def node_decision_review(state: AgentState) -> dict:
-    """推奨案を人間へ提示し、承認またはbudget内の追加検討を受け取る"""
+    """Present the recommendation for approval or a request for further work within budget."""
     can_continue = state["human_continuations"] < state["max_human_continuations"]
     open_issues = [item for item in state["issue_ledger"] if item.get("status") == "open"]
     response = interrupt({
@@ -250,7 +250,7 @@ def node_decision_review(state: AgentState) -> dict:
 
 
 def node_decision_editor(state: AgentState, *, model_factory: ModelFactory | None = None) -> dict:
-    """Decision Editorが最終Decision Recordを生成する"""
+    """Have the Decision Editor produce the final Decision Record."""
     report, metrics = run_decision_editor(
         (model_factory or _llm)(
             state["model"], 0.2, settings.decision_editor_max_output_tokens, state["reasoning_effort"]

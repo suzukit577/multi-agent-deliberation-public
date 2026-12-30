@@ -1,7 +1,7 @@
 const STORAGE_KEY = "multi-agent-deliberation.active-discussion";
 const QUERY_KEY = "discussion";
 
-/** URLで明示されたsessionを優先し、なければ直前に開いたIDを返す */
+/** Prefer an explicit session in the URL and otherwise return the last opened ID. */
 export function recoverableDiscussionId(): string {
   const fromUrl = new URL(window.location.href).searchParams
     .get(QUERY_KEY)
@@ -9,7 +9,7 @@ export function recoverableDiscussionId(): string {
   return fromUrl || localStorage.getItem(STORAGE_KEY) || "";
 }
 
-/** session内容を露出せずIDだけをURLとlocalStorageへ記録する */
+/** Store only the session ID in the URL and localStorage to avoid exposing session contents. */
 export function rememberDiscussion(id: string): void {
   localStorage.setItem(STORAGE_KEY, id);
   const url = new URL(window.location.href);
@@ -17,7 +17,7 @@ export function rememberDiscussion(id: string): void {
   window.history.replaceState(null, "", url);
 }
 
-/** 新規開始時に復元先を両方から除き、古いsessionへ戻らないようにする */
+/** Clear both references on a fresh start so the client cannot reopen the old session. */
 export function forgetDiscussion(): void {
   localStorage.removeItem(STORAGE_KEY);
   const url = new URL(window.location.href);

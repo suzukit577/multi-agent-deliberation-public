@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 
 const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** rootのAPP_PORTを共有し、FastAPIとVite proxyの接続先を一致させる */
+/** Share the root APP_PORT between FastAPI and the Vite proxy. */
 export default defineConfig(({ mode }) => {
   const environment = loadEnv(mode, projectRoot, "");
   const configuredPort = Number(
@@ -20,14 +20,14 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
-    // サブディレクトリからの配信に対応し、同梱ライブラリの権利表示を添える
+    // Support subdirectory hosting and include notices for bundled dependencies.
     base: mode === "demo" ? "./" : "/",
     build: {
       license:
         mode === "demo" ? { fileName: "third-party-licenses.txt" } : false,
     },
     server: {
-      // APIキーをブラウザーへ渡さず、開発時もbackend経由の同一URLとして扱う
+      // Use the same backend URL during development to keep the API key out of the browser.
       proxy:
         mode === "demo"
           ? undefined
@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: "./src/test/setup.ts",
-      // Playwright suiteをVitestへ読み込まず、browser lifecycleを各runnerへ分離する
+      // Keep Playwright suites outside Vitest so each runner owns its browser lifecycle.
       include: ["src/**/*.test.{ts,tsx}"],
     },
   };

@@ -1,4 +1,4 @@
-"""各agentの構造化出力を、返信関係を持つDeliberation Turnへ変換する"""
+"""Turn structured agent output into linked deliberation turns."""
 
 from typing import cast
 
@@ -14,7 +14,7 @@ def turns_after_research(
     research_request_ids: list[str],
     evidence_ids: list[str],
 ) -> list[dict]:
-    """Researcherの要約を次の提案者・検証者へ向けたEvidence発言として追加する"""
+    """Append the Researcher's summary as evidence for the next proposal and review."""
     return append_turn(
         state,
         speaker="researcher",
@@ -36,7 +36,7 @@ def turns_after_research(
 
 
 def turns_after_strategy(state: AgentState, options: list[dict], strategy: dict, *, response: bool) -> list[dict]:
-    """Strategistの提案または反証回答を、対象発言へひも付けて追加する"""
+    """Append a Strategist proposal or rebuttal linked to the relevant turn."""
     cycle = state.get("deliberation_cycles", 0) + 1
     if response:
         challenge = state.get("challenge", {})
@@ -47,7 +47,7 @@ def turns_after_strategy(state: AgentState, options: list[dict], strategy: dict,
             "failure_scenarios",
             "revision_requests",
         )
-        # Challengerが実質的な反証を出していない場合は、応答を要求したreviewへ直接ひも付ける
+        # Link directly to the review requesting a response if the Challenger raised no substantive objection.
         response_ids = [str(item.get("feedback_id", "")) for item in strategy.get("feedback_responses", [])]
         feedback_by_id = {str(item.get("id", "")): item for item in state.get("feedback_items", [])}
         reply_to_ids = [
@@ -90,7 +90,7 @@ def turns_after_strategy(state: AgentState, options: list[dict], strategy: dict,
 
 
 def turns_after_reviews(state: AgentState, evaluations: list[dict]) -> list[dict]:
-    """並列レビューを同じ提案への独立した返信として順番に追加する"""
+    """Append parallel reviews in order as independent replies to the same proposal."""
     cycle = state.get("deliberation_cycles", 0) + 1
     reply_to = latest_turn_id(state, ["strategist"], cycle)
     turns = state.get("deliberation_turns", [])
@@ -121,7 +121,7 @@ def turns_after_reviews(state: AgentState, evaluations: list[dict]) -> list[dict
 
 
 def turns_after_challenge(state: AgentState, challenge: dict) -> list[dict]:
-    """Challengerの反証を同じcycleの提案への返信として追加する"""
+    """Append the challenge as a reply to this cycle's proposal."""
     cycle = state.get("deliberation_cycles", 0) + 1
     return append_turn(
         state,
@@ -138,7 +138,7 @@ def turns_after_challenge(state: AgentState, challenge: dict) -> list[dict]:
 
 
 def turns_after_synthesis(state: AgentState, synthesis: dict, issue_ledger: list[dict]) -> list[dict]:
-    """Facilitatorの統合結果を直前の回答または反証への返信として追加する"""
+    """Append the Facilitator's synthesis as a reply to the preceding response or challenge."""
     cycle = state.get("deliberation_cycles", 0) + 1
     turn_state = cast(AgentState, {**state, "issue_ledger": issue_ledger})
     recommendation = clean_text(synthesis.get("recommendation"), settings.max_deliberation_chars)
@@ -166,7 +166,7 @@ def turns_after_synthesis(state: AgentState, synthesis: dict, issue_ledger: list
 
 
 def turns_after_human_directive(state: AgentState, feedback: str, target_issue_ids: list[str]) -> list[dict]:
-    """追加検討指示をHuman Turnとして残し、対象論点との関係を永続化する"""
+    """Record further instructions as a human turn and persist links to the relevant issues."""
     return append_turn(
         state,
         speaker="human",

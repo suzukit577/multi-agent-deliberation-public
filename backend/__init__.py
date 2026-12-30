@@ -1,1 +1,1 @@
-"""Multi-Agent DeliberationのHTTP APIと議論セッション管理"""
+"""Provide the HTTP API and manage deliberation sessions."""

@@ -1,10 +1,12 @@
-"""Strategistの選択肢、論点回答、Feedback回答の構造化出力を定義する"""
+"""Define structured options, issue responses and feedback responses for the Strategist."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class OptionOutput(BaseModel):
-    """比較対象となる単一の選択肢"""
+    """One option under consideration."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "比較対象となる単一の選択肢"})
 
     option_id: str = ""
     name: str
@@ -16,7 +18,9 @@ class OptionOutput(BaseModel):
 
 
 class IssueResponseOutput(BaseModel):
-    """既存論点に対して提案へ反映した変更"""
+    """Change to the proposal in response to an existing issue."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "既存論点に対して提案へ反映した変更"})
 
     issue_id: str
     response: str
@@ -25,7 +29,9 @@ class IssueResponseOutput(BaseModel):
 
 
 class FeedbackResponseOutput(BaseModel):
-    """単一Feedback Itemへの回答と提案上の変更"""
+    """Response to a Feedback Item and resulting change to the proposal."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "単一Feedback Itemへの回答と提案上の変更"})
 
     feedback_id: str
     response: str
@@ -34,7 +40,11 @@ class FeedbackResponseOutput(BaseModel):
 
 
 class StrategyOutput(BaseModel):
-    """複数案、暫定推奨、参照可能な回答をまとめたStrategist出力"""
+    """Strategist output with options, a provisional recommendation and traceable responses."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "複数案、暫定推奨、参照可能な回答をまとめたStrategist出力"}
+    )
 
     options: list[OptionOutput] = Field(default_factory=list)
     recommended_option_name: str = ""

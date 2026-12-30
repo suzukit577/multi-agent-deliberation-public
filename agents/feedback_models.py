@@ -1,9 +1,9 @@
-"""Review PanelとChallengerが共有するFeedback Item出力契約を定義する"""
+"""Define the Feedback Item contract shared by the Review Panel and Challenger."""
 
 from collections.abc import Iterable
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from settings import settings
 from utils.output_guard import clean_items, clean_text
@@ -22,7 +22,9 @@ FeedbackSeverity = Literal["high", "medium", "low"]
 
 
 class FeedbackItemOutput(BaseModel):
-    """単一の指摘と、提案修正が必要かを構造化して返す"""
+    """Describe one finding and whether it requires a proposal change."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "単一の指摘と、提案修正が必要かを構造化して返す"})
 
     category: FeedbackCategory
     text: str
@@ -40,7 +42,7 @@ def normalize_feedback_outputs(
     valid_evidence: set[str],
     limit: int = 6,
 ) -> list[dict[str, Any]]:
-    """LLM出力を許可済み分類・参照ID・上限へ正規化する"""
+    """Restrict generated categories, reference IDs and field sizes to their allowed values."""
     normalized: list[dict[str, Any]] = []
     for item in list(items)[:limit]:
         category = str(item.get("category", ""))
@@ -49,7 +51,7 @@ def normalize_feedback_outputs(
             continue
         severity = str(item.get("severity", "medium"))
         severity = severity if severity in {"high", "medium", "low"} else "medium"
-        # lowは改善候補として記録するが、追加のLLM呼び出しを発生させない
+        # Keep low-priority items as possible improvements without triggering more model calls.
         requires_revision = bool(item.get("requires_revision")) and severity != "low"
         normalized.append({
             "category": category,

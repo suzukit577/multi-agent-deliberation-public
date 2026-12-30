@@ -1,4 +1,4 @@
-"""Human Checkpointの追加指示を履歴化し、最新優先のprompt文脈を作る"""
+"""Keep a history of checkpoint instructions and prioritize recent ones in prompts."""
 
 from typing import Literal
 
@@ -16,7 +16,7 @@ def append_human_directive(
     target_issue_ids: list[str],
     action: Literal["continue", "accept"],
 ) -> list[dict]:
-    """追加指示を上書きせず、監査可能な連番ID付きで末尾へ追加する"""
+    """Append each instruction with a sequential audit ID and retain earlier instructions."""
     current = [dict(item) for item in state.get("human_directives", [])]
     text = clean_text(instruction, settings.max_feedback_length)
     if not text:
@@ -32,7 +32,7 @@ def append_human_directive(
 
 
 def human_directives_context(state: AgentState) -> dict:
-    """最新指示と過去の継続条件を、優先規則を含むboundedなdictで返す"""
+    """Return a bounded mapping of the latest instruction, earlier conditions and precedence rules."""
     directives = [dict(item) for item in state.get("human_directives", [])]
     if not directives:
         return {}

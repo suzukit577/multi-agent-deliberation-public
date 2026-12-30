@@ -1,4 +1,4 @@
-"""Agent間の発言と返信関係を、表示用のboundedな履歴として管理する"""
+"""Manage a bounded display history of contributions and replies."""
 
 from collections.abc import Iterable
 from typing import Literal, cast
@@ -14,7 +14,7 @@ _MAX_TURNS = 48
 
 
 def latest_turn_id(state: AgentState, speakers: Iterable[str], cycle: int | None = None) -> str:
-    """指定speakerとcycleに一致する、最も新しい発言IDを返す"""
+    """Return the latest turn ID for the given speaker and cycle."""
     allowed = set(speakers)
     for turn in reversed(state.get("deliberation_turns", [])):
         if str(turn.get("speaker", "")) in allowed and (cycle is None or turn.get("cycle") == cycle):
@@ -37,7 +37,7 @@ def append_turn(
     evidence_ids: Iterable[str] = (),
     cycle: int | None = None,
 ) -> list[dict]:
-    """既存履歴を変更せず、参照整合性を検証した発言を末尾へ追加する"""
+    """Validate references and append a turn without mutating the existing history."""
     current = [dict(item) for item in state.get("deliberation_turns", [])]
     body = summarize_text(content, settings.max_deliberation_chars)
     if not body:
@@ -64,12 +64,12 @@ def append_turn(
         "evidence_ids": [value for value in clean_items(list(evidence_ids), 8, 32) if value in known_evidence],
         "content": body,
     }
-    # 熟議の構造化データはそのままに、表示用の発言だけを直近の _MAX_TURNS 件まで残す
+    # Limit the display history to the latest _MAX_TURNS turns and preserve structured state.
     return (current + [turn])[-_MAX_TURNS:]
 
 
 def strategy_turn_content(options: list[dict], strategy: dict, prefix: str) -> str:
-    """暫定推奨と比較理由を、人が読める1発言へ整形する"""
+    """Format the provisional recommendation and comparison rationale as one readable turn."""
     recommended_id = str(strategy.get("recommended_option_id", ""))
     recommended = next((item for item in options if item.get("id") == recommended_id), {})
     name = clean_text(recommended.get("name"), 100) or "No recommendation yet"
@@ -90,7 +90,7 @@ def strategy_turn_content(options: list[dict], strategy: dict, prefix: str) -> s
 
 
 def challenge_turn_content(challenge: dict) -> str:
-    """重大な反論を優先し、空の場合も反証結果を短い発言へ変換する"""
+    """Summarize the challenge, prioritizing material objections and handling empty results."""
     parts: list[str] = []
     for label, key in (
         ("Objections", "critical_challenges"),

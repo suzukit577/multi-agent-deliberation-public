@@ -19,21 +19,21 @@ const frameDirectory = join(
 );
 const stages = ["Brief", "Discussion", "Decision", "Final record"];
 
-/** Viteが応答可能になるまでboundedに待ち、起動失敗を無限待機へしない */
+/** Bound the wait for Vite so a startup failure cannot hang the test. */
 async function waitForServer() {
   for (let attempt = 0; attempt < 80; attempt += 1) {
     try {
       const response = await fetch(serverUrl);
       if (response.ok) return;
     } catch {
-      // process起動直後の接続拒否は次の試行で回復可能
+      // A refused connection during startup can succeed on the next attempt.
     }
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
   }
   throw new Error("Could not start the Vite server for the public demo.");
 }
 
-/** 実browserの同一viewportを段階ごとに取得し、README用GIFへまとめる */
+/** Capture each stage at a fixed browser viewport and assemble a GIF for the README. */
 async function capture() {
   mkdirSync(frameDirectory, { recursive: true });
   const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";

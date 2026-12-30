@@ -1,1 +1,1 @@
-"""prompt、出力、メトリクス、成果物に関する共通処理"""
+"""Share helpers for prompts, output, metrics and artifacts."""

@@ -1,4 +1,4 @@
-"""SQLite文へ実行時の値を直接補間しない規約を検証する"""
+"""Check that SQLite statements exclude directly interpolated runtime values."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ SQL_METHODS = {"execute", "executemany", "executescript"}
 
 
 def _imports_sqlite3(tree: ast.AST) -> bool:
-    """標準SQLite driverを直接利用するmoduleだけを検査対象にする"""
+    """Inspect only modules using the standard SQLite driver directly."""
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import) and any(alias.name == "sqlite3" for alias in node.names):
@@ -22,10 +22,10 @@ def _imports_sqlite3(tree: ast.AST) -> bool:
 
 
 class SqlPolicyTest(TestCase):
-    """Application所有のPython sourceにSQL文字列構築の境界を適用する"""
+    """Enforce SQL construction rules in application-owned Python files."""
 
     def test_sql_statements_are_not_built_from_runtime_values(self) -> None:
-        """SQL構造へ未検証の実行時値を混ぜる文字列構築を拒否する"""
+        """Reject queries that embed unchecked runtime input in SQL structure."""
 
         problems: list[str] = []
         for path in sorted((*ROOT.joinpath("backend").rglob("*.py"), *ROOT.joinpath("services").rglob("*.py"))):

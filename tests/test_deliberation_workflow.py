@@ -1,4 +1,4 @@
-"""熟議グラフの条件分岐とbudget上限を検証する"""
+"""Check graph routing and budget limits."""
 
 import unittest
 from unittest.mock import patch
@@ -14,10 +14,10 @@ from deliberation.workflow import (
 
 
 class DeliberationWorkflowTest(unittest.TestCase):
-    """最低検討回数を満たし、調査と人間の追加検討が無限化しないことを保護する"""
+    """Enforce minimum cycles and bound additional research and user requests."""
 
     def setUp(self) -> None:
-        """各テスト用にStandardの初期stateを作る"""
+        """Create fresh Standard state for each test."""
         self.state = build_initial_state("施策を決める", model="gpt-test")
         self.state["synthesis"] = {"needs_more_research": False}
         self.state["research_backlog"] = [
@@ -31,19 +31,19 @@ class DeliberationWorkflowTest(unittest.TestCase):
         ]
 
     def test_brief_routes_around_optional_web_search(self) -> None:
-        """検索無効時はResearcherを呼ばずに選択肢設計へ進む"""
+        """Proceed directly to option design when search is disabled."""
         self.assertEqual(route_after_brief(self.state), "research")
         self.state["web_search_enabled"] = False
         self.assertEqual(route_after_brief(self.state), "deliberate")
 
     def test_brief_skips_search_without_pending_request(self) -> None:
-        """Web検索が有効でも調査要求がなければ不要なtool callを行わない"""
+        """Skip unnecessary tool calls when search is enabled but no request is pending."""
         self.state["research_backlog"] = []
 
         self.assertEqual(route_after_brief(self.state), "deliberate")
 
     def test_synthesis_research_request_respects_pass_budget(self) -> None:
-        """Facilitatorの追加調査要求を設定上限で打ち切る"""
+        """Stop additional Facilitator research at the configured limit."""
         self.state["deliberation_cycles"] = self.state["min_deliberation_cycles"]
         self.state["synthesis"] = {"needs_more_research": True}
         self.assertEqual(route_after_synthesis(self.state), "research")
@@ -51,14 +51,14 @@ class DeliberationWorkflowTest(unittest.TestCase):
         self.assertEqual(route_after_synthesis(self.state), "checkpoint")
 
     def test_standard_revises_once_before_decision_checkpoint(self) -> None:
-        """追加調査が不要でも初回反証後の再設計を省略しない"""
+        """Require revision after the first challenge even when no further research is needed."""
         self.state["deliberation_cycles"] = 1
         self.assertEqual(route_after_synthesis(self.state), "deliberate")
         self.state["deliberation_cycles"] = 2
         self.assertEqual(route_after_synthesis(self.state), "checkpoint")
 
     def test_substantive_review_routes_to_same_cycle_response(self) -> None:
-        """反証またはreview懸念があるcycleだけStrategistの直接回答を追加する"""
+        """Request a direct Strategist response only in cycles with a challenge or review concern."""
         self.state["feedback_items"] = [{"id": "F1", "cycle": 1, "severity": "high", "requires_revision": True}]
         self.assertEqual(route_after_challenger(self.state), "respond")
 
@@ -69,7 +69,7 @@ class DeliberationWorkflowTest(unittest.TestCase):
         self.assertEqual(route_after_challenger(self.state), "synthesize")
 
     def test_thorough_revises_twice_before_decision_checkpoint(self) -> None:
-        """詳細モードが2回目の再設計を終えるまで最終確認へ進まない"""
+        """In detailed mode, finish the second revision before final review."""
         state = build_initial_state("複雑な施策を決める", run_profile="thorough", model="gpt-test")
         state["synthesis"] = {"needs_more_research": False}
         state["deliberation_cycles"] = 2
@@ -78,7 +78,7 @@ class DeliberationWorkflowTest(unittest.TestCase):
         self.assertEqual(route_after_synthesis(state), "checkpoint")
 
     def test_high_open_issue_uses_only_remaining_automatic_cycle(self) -> None:
-        """最低回数後も重大論点が残れば続け、最大回数で人間へ制御を戻す"""
+        """Continue past the minimum for major issues and return control to the user at the limit."""
         self.state["deliberation_cycles"] = 2
         self.state["issue_ledger"] = [{"id": "I1", "priority": "high", "status": "open"}]
         self.assertEqual(route_after_synthesis(self.state), "deliberate")
@@ -86,13 +86,13 @@ class DeliberationWorkflowTest(unittest.TestCase):
         self.assertEqual(route_after_synthesis(self.state), "checkpoint")
 
     def test_resolved_issue_does_not_add_automatic_cycle(self) -> None:
-        """解決済み論点だけなら最低回数後に最終確認へ進む"""
+        """Proceed to final review after the minimum when all issues are resolved."""
         self.state["deliberation_cycles"] = 2
         self.state["issue_ledger"] = [{"id": "I1", "priority": "high", "status": "resolved"}]
         self.assertEqual(route_after_synthesis(self.state), "checkpoint")
 
     def test_issue_audit_warning_uses_remaining_automatic_cycle(self) -> None:
-        """重大論点がなくても、論点設計の抜けがあれば上限内で再検討する"""
+        """Reconsider gaps in issue coverage within budget even without a major outstanding issue."""
         self.state["deliberation_cycles"] = 2
         self.state["issue_audit"] = {"status": "needs_review"}
         self.assertEqual(route_after_synthesis(self.state), "deliberate")
@@ -100,7 +100,7 @@ class DeliberationWorkflowTest(unittest.TestCase):
         self.assertEqual(route_after_synthesis(self.state), "checkpoint")
 
     def test_synthesis_completion_increments_deliberation_cycle(self) -> None:
-        """検討回数を途中nodeではなくSynthesis完了時だけ加算する"""
+        """Count a cycle only when synthesis finishes."""
         with (
             patch("deliberation.nodes._llm"),
             patch(
@@ -113,7 +113,7 @@ class DeliberationWorkflowTest(unittest.TestCase):
         self.assertEqual(update["deliberation_cycles"], 1)
 
     def test_human_continue_uses_research_only_when_budget_remains(self) -> None:
-        """人間の追加指示は可能なら再調査し、枯渇後は再比較へ進む"""
+        """Research additional instructions when possible and compare again at the research pass limit."""
         self.state["decision_action"] = "continue"
         self.assertEqual(route_after_decision(self.state), "research")
         self.state["research_passes"] = self.state["max_research_passes"]

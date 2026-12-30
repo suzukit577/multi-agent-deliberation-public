@@ -1,4 +1,4 @@
-"""FastAPIアプリを初期化し、APIとproduction用React assetsを公開する"""
+"""Initialize FastAPI and serve the API and production React assets."""
 
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -19,13 +19,13 @@ _FRONTEND_DIST = _ROOT / "frontend" / "dist"
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
-    """アプリと同じ寿命で議論managerと外部resourceを所有する"""
+    """Own the discussion manager and external resources for the application's lifetime."""
     manager = DiscussionManager()
     application.state.discussion_manager = manager
     try:
         yield
     finally:
-        # route importにresource生成を持たせず、workerとSQLiteを必ず起動元で解放する
+        # Keep resource creation out of route imports so the owner can release workers and SQLite.
         manager.shutdown()
         del application.state.discussion_manager
 
@@ -38,20 +38,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# loopback bindだけではDNS rebindingを防げないため、browserが送るHostもlocal名へ限定する
+# Restrict the Host header to local names because loopback binding alone permits DNS rebinding.
 app.add_middleware(
     TrustedHostMiddleware,
     allowed_hosts=["127.0.0.1", "localhost"],
 )
 
-# 開発時のViteだけを許可し、APIキーを持つbackendを任意originから呼べる状態にしない
+# Allow only the development Vite origin to access the backend that holds the API key.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type", "Last-Event-ID"],
-    # 開発時の別origin clientも、非同期resourceの参照先をLocationから取得できるようにする
+    # Expose Location so the cross-origin development client can locate asynchronous resources.
     expose_headers=["Location"],
 )
 app.include_router(system_router)
@@ -64,18 +64,18 @@ app.include_router(discussion_router)
     include_in_schema=False,
 )
 def unknown_api(path: str) -> None:
-    """未登録のAPI pathへ、配布形態に依存しないJSON 404を返す"""
-    # SPA buildがないCIでも同じ公開契約を保つため、frontend fallbackより先にAPI名前空間を閉じる
+    """Return a JSON 404 for unknown API paths in every deployment."""
+    # Handle unknown API paths before the SPA fallback so CI without a build returns the same response.
     raise HTTPException(status_code=404, detail="API endpoint not found.")
 
 
-# production buildがある場合だけ同一originで配信し、開発時はViteのHMRを使用する
+# Serve production assets on the same origin when available. Development uses Vite's hot reload.
 if _FRONTEND_DIST.is_dir():
     app.mount("/assets", StaticFiles(directory=_FRONTEND_DIST / "assets"), name="frontend-assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     def frontend(path: str) -> FileResponse:
-        """React Routerの直接アクセスをindex.htmlへfallbackする"""
+        """Serve index.html for direct navigation to React Router paths."""
         candidate = (_FRONTEND_DIST / path).resolve()
         if path and candidate.is_file() and _FRONTEND_DIST.resolve() in candidate.parents:
             return FileResponse(candidate)

@@ -1,4 +1,4 @@
-"""全agentのprompt formatとstate参照契約を検証する"""
+"""Check prompt formatting and access to state for each agent."""
 
 import json
 import unittest
@@ -14,10 +14,10 @@ from deliberation.state import build_initial_state
 
 
 class PromptContractTest(unittest.TestCase):
-    """全agent promptが未置換変数を残さず、必要な文脈だけを参照することを保護する"""
+    """Ensure agent prompts use only required context and resolve all variables."""
 
     def setUp(self) -> None:
-        """すべての後続promptを生成できる代表stateを作る"""
+        """Create representative state for generating every downstream prompt."""
         self.state = build_initial_state("生成AI導入方法を決める", context="利用率が低い", model="gpt-test")
         self.state["brief"] = {
             "decision_statement": "初期施策を決める",
@@ -80,13 +80,13 @@ class PromptContractTest(unittest.TestCase):
         self.state["synthesis"] = {"recommendation_id": "O1", "recommendation": "段階導入"}
 
     def assert_prompt(self, prompt: dict[str, str]) -> None:
-        """system/userが空でなく、format placeholderを残していないことを確認する"""
+        """Check for nonempty system and user messages without unresolved placeholders."""
         self.assertTrue(prompt["system"].strip())
         self.assertTrue(prompt["user"].strip())
         self.assertNotIn("{brief}", prompt["user"])
 
     def test_duplicate_display_fields_are_removed_only_from_agent_inputs(self) -> None:
-        """指摘本文と一致する表示項目だけを省き、異なる文と元の記録を保持する"""
+        """Omit only display entries matching a finding and keep distinct text and original records."""
         review = dict(
             status="incomplete",
             concerns=["same"],
@@ -112,7 +112,7 @@ class PromptContractTest(unittest.TestCase):
         self.assertEqual(self.state["challenge"]["critical_challenges"], ["new-risk"])
 
     def test_compact_context_preserves_text_and_legacy_feedback(self) -> None:
-        """文字列内の空白と改行を変えず、構造化前の反証も残す"""
+        """Preserve spaces, line breaks and challenges from before structured output."""
         from deliberation.context import feedback_context, prompt_json
 
         record = {"critical_challenges": ["旧形式  の反証\nline 2"]}
@@ -121,7 +121,7 @@ class PromptContractTest(unittest.TestCase):
         self.assertNotIn("\n", encoded)
 
     def test_editor_lists_only_supplied_evidence_ids(self):
-        """設問中の文字列や選択肢IDを、引用できる資料IDへ追加しない"""
+        """Keep question text and option IDs out of the set of citable source IDs."""
         self.state["brief"]["constraints"] = ["E99"]
         self.state["evidence"].append({"id": "E2", "title": "E3", "claim": "O7"})
         prompt = build_decision_editor_input_prompt(self.state)
@@ -132,7 +132,7 @@ class PromptContractTest(unittest.TestCase):
         self.assertIn(label + "\n[]", build_decision_editor_input_prompt(self.state)["user"])
 
     def test_all_role_prompts_are_renderable(self) -> None:
-        """8責務のprompt builderが代表stateから例外なく入力を生成する"""
+        """Build prompts for all eight responsibilities from representative state."""
         prompts = [
             build_brief_input_prompt(self.state),
             build_researcher_input_prompt(self.state),
@@ -149,7 +149,7 @@ class PromptContractTest(unittest.TestCase):
                 self.assert_prompt(prompt)
 
     def test_prompts_preserve_evidence_and_human_directive_boundaries(self) -> None:
-        """最新・過去の追加指示とEvidence IDが全後続agentへ明示的に渡る"""
+        """Pass current and earlier instructions and evidence IDs to every downstream agent."""
         self.state["human_directives"] = [
             {
                 "id": "H1",

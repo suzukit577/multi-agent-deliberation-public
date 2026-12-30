@@ -1,10 +1,10 @@
-"""OpenAI応答から共通のトークン利用量と表示テキストを抽出する"""
+"""Extract usage and display text from OpenAI responses."""
 
 from typing import Any
 
 
 def _empty() -> dict:
-    """メトリクスが取得できない場合のゼロ埋め dict を返す"""
+    """Return zero-filled metrics when measurements are unavailable."""
     return {
         "prompt_tokens": 0,
         "cached_tokens": 0,
@@ -17,7 +17,7 @@ def _empty() -> dict:
 
 
 def extract_metrics(message: Any) -> dict:
-    """LangChainのOpenAI応答から利用可能なトークン数を抽出する"""
+    """Extract available token counts from a LangChain OpenAI response."""
     if message is None:
         return _empty()
     meta = getattr(message, "response_metadata", None) or {}
@@ -29,7 +29,7 @@ def extract_metrics(message: Any) -> dict:
         incomplete_details.get("reason", "") if isinstance(incomplete_details, dict) else str(incomplete_details)
     )
     response_status = str(meta.get("status", "") or "")
-    # LangChainの版差を吸収するため、正規化済みusageを優先しSDK由来metadataへ退避する
+    # Prefer normalized usage and fall back to SDK metadata across LangChain versions.
     return {
         "prompt_tokens": usage.get("input_tokens", 0) or token_usage.get("prompt_tokens", 0) or 0,
         "cached_tokens": input_details.get("cache_read", 0) or input_details.get("cached_tokens", 0) or 0,
@@ -42,7 +42,7 @@ def extract_metrics(message: Any) -> dict:
 
 
 def extract_responses_metrics(response: Any, elapsed_ms: float) -> dict:
-    """OpenAI Responses APIのstatusとusageを共通メトリクスへ変換する"""
+    """Convert Responses API status and usage into common metrics."""
     usage = getattr(response, "usage", None)
     details = getattr(usage, "input_tokens_details", None)
     status = str(getattr(response, "status", "") or "")
@@ -62,20 +62,20 @@ def extract_responses_metrics(response: Any, elapsed_ms: float) -> dict:
 
 
 def mark_structured_result(metrics: dict, parsed: object) -> dict:
-    """structured output のパース成否をメトリクスへ付加する"""
+    """Add structured parsing status to the metrics."""
     result = dict(metrics)
     result["structured_ok"] = parsed is not None and not result.get("output_incomplete", False)
     return result
 
 
 def failed_metrics(**values: object) -> dict:
-    """公開可能な失敗状態だけを持つメトリクスを返す"""
-    # 例外本文にはprovider responseや生成内容が含まれ得るため、stateとtraceへ保存しない
+    """Return metrics containing only a public failure status."""
+    # Exception messages can contain provider responses or generated text. Keep them out of state and traces.
     return {**values, "structured_ok": False}
 
 
 def aggregate_parallel_metrics(values: list[dict]) -> dict:
-    """並列LLM呼び出しをtoken合計と最長待ち時間を持つ1件へ集約する"""
+    """Combine concurrent calls by summing tokens and taking the longest wait."""
     if not values:
         return failed_metrics(call_count=0)
     incomplete_reasons = list(
@@ -88,7 +88,7 @@ def aggregate_parallel_metrics(values: list[dict]) -> dict:
         "prompt_tokens": sum(int(item.get("prompt_tokens", 0) or 0) for item in values),
         "cached_tokens": sum(int(item.get("cached_tokens", 0) or 0) for item in values),
         "eval_tokens": sum(int(item.get("eval_tokens", 0) or 0) for item in values),
-        # 並列処理の体感時間は合計ではなく最も遅い呼び出しに支配される
+        # The slowest concurrent call determines elapsed time.
         "llm_call_ms": max(float(item.get("llm_call_ms", 0.0) or 0.0) for item in values),
         "response_status": ",".join(statuses),
         "incomplete_reason": ",".join(incomplete_reasons),
@@ -101,7 +101,7 @@ def aggregate_parallel_metrics(values: list[dict]) -> dict:
 
 
 def content_to_text(content: object) -> str:
-    """LangChain の文字列または content block 群から表示用テキストを取り出す"""
+    """Extract display text from a LangChain string or sequence of content blocks."""
     if isinstance(content, str):
         return content
     if not isinstance(content, list):

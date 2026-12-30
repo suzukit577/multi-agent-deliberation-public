@@ -1,4 +1,4 @@
-"""保存済みtraceから会話参照とDecision Recordの構造品質を採点する"""
+"""Score conversation references and Decision Record structure from a saved trace."""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ from typing import Any
 
 
 def evaluate_trace(payload: dict[str, Any]) -> dict[str, Any]:
-    """trace payloadを副作用なく評価し、0〜100点と項目別結果を返す"""
+    """Evaluate a trace without side effects and return a score from 0 to 100 with item results."""
     state = payload.get("state", payload)
     turns = state.get("deliberation_turns", [])
     feedback = state.get("feedback_items", [])
@@ -26,7 +26,7 @@ def evaluate_trace(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _feedback_coverage(feedback: list[dict], turns: list[dict]) -> dict[str, Any]:
-    """修正必須FeedbackがStrategistのresponse turnから参照された割合を測る"""
+    """Measure the share of required feedback cited in Strategist response turns."""
     required = {
         str(item.get("id"))
         for item in feedback
@@ -39,7 +39,7 @@ def _feedback_coverage(feedback: list[dict], turns: list[dict]) -> dict[str, Any
 
 
 def _reply_integrity(turns: list[dict]) -> dict[str, Any]:
-    """全reply先が保存された発言IDとして存在する割合を測る"""
+    """Measure how often reply targets refer to saved turn IDs."""
     turn_ids = {str(item.get("id")) for item in turns}
     references = [str(parent) for turn in turns for parent in turn.get("reply_to_ids", [])]
     invalid = [item for item in references if item not in turn_ids]
@@ -54,7 +54,7 @@ def _reference_integrity(
     evidence: list[dict],
     research: list[dict],
 ) -> dict[str, Any]:
-    """発言が参照する ID のうち、対応するフィードバック、調査依頼、論点、根拠の一覧にある割合を測る"""
+    """Measure the share of referenced IDs found in the matching feedback, research, issue or evidence list."""
     valid = {
         "feedback_ids": {str(item.get("id")) for item in feedback},
         "research_request_ids": {str(item.get("id")) for item in research},
@@ -74,7 +74,7 @@ def _reference_integrity(
 
 
 def _criteria_coverage(state: dict[str, Any]) -> dict[str, Any]:
-    """Decision Briefの判断基準が論点監査で追跡されている割合を測る"""
+    """Measure the share of Decision Brief criteria tracked in the issue audit."""
     criteria = {str(item) for item in state.get("brief", {}).get("decision_criteria", [])}
     coverage = state.get("issue_audit", {}).get("criterion_coverage", [])
     covered = {
@@ -91,7 +91,7 @@ def _criteria_coverage(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def _record_completeness(record: dict[str, Any]) -> dict[str, Any]:
-    """Decision Recordの主要判断要素が空でない割合を測る"""
+    """Measure the share of key decision fields populated in the final record."""
     required = (
         "recommendation",
         "rationale",
@@ -105,12 +105,12 @@ def _record_completeness(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def _check(name: str, score: float, details: dict[str, Any]) -> dict[str, Any]:
-    """浮動小数の揺れを抑えた共通評価行を返す"""
+    """Return a standard scoring row with reduced floating-point noise."""
     return {"name": name, "score": round(score, 3), "passed": score == 1.0, "details": details}
 
 
 def main() -> None:
-    """指定traceを評価し、CIや目視確認で扱えるJSONを標準出力へ返す"""
+    """Score the specified trace and print JSON for CI or manual review."""
     parser = argparse.ArgumentParser(description="Multi-Agent Deliberation trace quality evaluator")
     parser.add_argument("trace", type=Path, help="A JSON trace from the web interface or CLI")
     args = parser.parse_args()

@@ -18,7 +18,7 @@ const textExtensions = new Set([
   ".txt",
 ]);
 
-/** build先を再帰的に読み、配信されるtext assetの内容を結合する */
+/** Recursively combine the text assets served from the build directory. */
 function readTextAssets(directory) {
   return readdirSync(directory, { withFileTypes: true })
     .flatMap((entry) => {
@@ -40,7 +40,7 @@ if (!existsSync(liveDirectory) || !existsSync(demoDirectory)) {
 const liveAssets = readTextAssets(liveDirectory);
 const demoAssets = readTextAssets(demoDirectory);
 
-// 固定fixtureの混入を実artifactで検出し、FastAPIがデモを配信する回帰を防ぐ
+// Check the actual artifacts for demo fixtures to keep the static demo out of FastAPI.
 if (demoMarkers.some((marker) => liveAssets.includes(marker))) {
   throw new Error("The live build includes public demo fixtures.");
 }

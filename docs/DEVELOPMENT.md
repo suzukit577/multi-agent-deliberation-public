@@ -53,6 +53,7 @@ The build check separates the live client from the standalone demo. Playwright e
 - Start with the [specifications](../specs/README.md). Trace the request from the browser through the public schema, session manager and graph. Review dependencies, state ownership, trust boundaries and failure behavior before editing and again after reviewing the diff.
 - For a new review perspective, check the registry in `deliberation/roles.py`, selection rules, review results, missing-review handling, record and tests. For routing changes, exercise both checkpoints, run limits and restart behavior.
 - For a new external tool, specify the data it receives, permissions, request limits, failures, citation policy and tests before making calls. Keep model output separate from executable instructions.
+- Pydantic can use class docstrings as schema descriptions. Keep the Japanese descriptions sent to the model in `model_config` on the agent output classes and the fixed comparison schemas. Check `model_json_schema()` after editing these classes so documentation changes preserve the experimental inputs.
 - Keep Python docstrings and explanatory comments in English. Explain TypeScript exports and important hooks and components. Keep source comments out of prompt templates.
 - Run `./scripts/format_code.sh` for automatic formatting. Review manifest and lockfile changes together. Run the dependency checks and inspect the resulting diff.
 
