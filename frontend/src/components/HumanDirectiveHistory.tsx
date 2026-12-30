@@ -1,13 +1,15 @@
+import { useText } from "../language";
 import { CornerDownRight, UserRound } from "lucide-react";
 
 import type { HumanDirective } from "../domain/deliberation";
 
-/** 追加指示を最新順に並べ、後続agentへ引き継がれた条件を監査可能にする */
+/** Show new instructions first so readers can review the constraints passed to later agents. */
 export function HumanDirectiveHistory({
   directives,
 }: {
   directives: HumanDirective[];
 }) {
+  const t = useText();
   if (!directives.length) return null;
   const newestFirst = [...directives].reverse();
 
@@ -16,7 +18,7 @@ export function HumanDirectiveHistory({
       <summary>
         <span>
           <UserRound size={16} />
-          Instructions from the reviewer
+          {t("Instructions from the reviewer")}
         </span>
         <small>{directives.length}</small>
       </summary>
@@ -29,14 +31,16 @@ export function HumanDirectiveHistory({
             <header>
               <span>{directive.id}</span>
               <strong>
-                {index === 0 ? "Latest" : `Review ${directive.created_cycle}`}
+                {index === 0
+                  ? t("Latest")
+                  : `Review ${directive.created_cycle}`}
               </strong>
             </header>
             <p>{directive.instruction}</p>
             {!!directive.target_issue_ids.length && (
               <footer>
                 <CornerDownRight size={13} />
-                Selected issues {directive.target_issue_ids.join(", ")}
+                {t("Selected issues")} {directive.target_issue_ids.join(", ")}
               </footer>
             )}
           </article>

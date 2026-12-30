@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { ChevronDown, Cpu, Search, SlidersHorizontal } from "lucide-react";
 
 import type { RuntimeConfig } from "../domain/runtime";
@@ -18,7 +19,7 @@ interface RunSettingsProps {
   onWebSearchChange: (value: boolean) => void;
 }
 
-/** 実行予算、OpenAIモデル、Web検索を開始前に確定する設定パネル */
+/** Choose the run budget, OpenAI model and web search settings before starting. */
 export function RunSettings({
   config,
   profile,
@@ -32,16 +33,17 @@ export function RunSettings({
   webSearch,
   onWebSearchChange,
 }: RunSettingsProps) {
+  const t = useText();
   const modelOptions = Object.entries(config.openai_models).map(
-    ([id, value]) => ({ id, label: `${value.label} / ${id}` }),
+    ([id, value]) => ({ id, label: `${t(value.label)} / ${id}` }),
   );
 
   return (
-    <aside className="run-settings" aria-label="Run settings">
+    <aside className="run-settings" aria-label={t("Run settings")}>
       <div className="section-heading settings-heading">
         <div>
-          <span className="eyebrow">Settings</span>
-          <h2>Run settings</h2>
+          <span className="eyebrow">{t("Settings")}</span>
+          <h2>{t("Run settings")}</h2>
         </div>
         <SlidersHorizontal size={18} />
       </div>
@@ -49,8 +51,8 @@ export function RunSettings({
         <span>
           <Search size={16} />
           <span>
-            <strong>Web search</strong>
-            <small>Find current information and sources to cite</small>
+            <strong>{t("Web search")}</strong>
+            <small>{t("Find current information and sources to cite")}</small>
           </span>
         </span>
         <input
@@ -60,7 +62,7 @@ export function RunSettings({
         />
       </label>
       <label className="field">
-        <span>Mode</span>
+        <span>{t("Mode")}</span>
         <span className="select-wrap">
           <select
             value={profile}
@@ -68,7 +70,7 @@ export function RunSettings({
           >
             {Object.entries(config.profiles).map(([id, item]) => (
               <option key={id} value={id}>
-                {item.label}
+                {t(item.label)}
               </option>
             ))}
           </select>
@@ -77,7 +79,7 @@ export function RunSettings({
         <small>{config.profiles[profile]?.description}</small>
       </label>
       <label className="field">
-        <span>OpenAI model</span>
+        <span>{t("OpenAI model")}</span>
         <span className="select-wrap">
           <select
             value={modelChoice}
@@ -88,14 +90,14 @@ export function RunSettings({
                 {option.label}
               </option>
             ))}
-            <option value={CUSTOM_MODEL}>Custom model ID</option>
+            <option value={CUSTOM_MODEL}>{t("Custom model ID")}</option>
           </select>
           <ChevronDown size={15} />
         </span>
       </label>
       {modelChoice === CUSTOM_MODEL && (
         <label className="field">
-          <span>Model ID</span>
+          <span>{t("Model ID")}</span>
           <input
             value={customModel}
             onChange={(event) => onCustomModelChange(event.target.value)}
@@ -104,7 +106,7 @@ export function RunSettings({
         </label>
       )}
       <fieldset className="field-group">
-        <legend>Reasoning effort</legend>
+        <legend>{t("Reasoning effort")}</legend>
         <div className="segmented-control three-options">
           {Object.entries(config.reasoning_options).map(([id, label]) => (
             <button
@@ -114,7 +116,7 @@ export function RunSettings({
               type="button"
             >
               <Cpu size={14} />
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>

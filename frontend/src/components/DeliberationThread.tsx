@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { ArrowRight, CornerDownRight, MessageSquareReply } from "lucide-react";
 import type { MouseEvent } from "react";
 
@@ -14,13 +15,13 @@ const kindLabels: Record<DeliberationTurn["kind"], string> = {
   human: "Additional instructions",
 };
 
-/** 内部role IDを宛先として読める短い表示名へ変換する */
+/** Use a short recipient label for each internal role ID. */
 function recipientLabel(value: string): string {
   if (value === "human") return "You";
   return roleLabels[value] || value;
 }
 
-/** 閉じたdetails内の参照先も開いてから表示位置へ移動する */
+/** Expand collapsed sections before scrolling to the reference. */
 function revealTarget(event: MouseEvent<HTMLAnchorElement>, targetId: string) {
   const target = document.getElementById(targetId);
   if (!target) return;
@@ -33,7 +34,7 @@ function revealTarget(event: MouseEvent<HTMLAnchorElement>, targetId: string) {
   target.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-/** state上の参照IDを、実際の表示要素へ遷移できるbadgeとして描画する */
+/** Link a reference ID to its matching element in the discussion. */
 function ReferenceLink({ id, targetId }: { id: string; targetId: string }) {
   return (
     <a
@@ -46,7 +47,7 @@ function ReferenceLink({ id, targetId }: { id: string; targetId: string }) {
   );
 }
 
-/** 発言IDと返信先を使い、構造化stateからagent間の議論threadを描画する */
+/** Build the thread from turn IDs and reply targets. */
 export function DeliberationThread({
   turns,
   feedbackItems,
@@ -54,6 +55,7 @@ export function DeliberationThread({
   turns: DeliberationTurn[];
   feedbackItems: FeedbackItem[];
 }) {
+  const t = useText();
   if (!turns.length) return null;
   const turnsById = new Map(turns.map((turn) => [turn.id, turn]));
   const feedbackById = new Map(feedbackItems.map((item) => [item.id, item]));
@@ -63,12 +65,14 @@ export function DeliberationThread({
   }
 
   return (
-    <section className="deliberation-thread" aria-label="Agent discussion">
+    <section className="deliberation-thread" aria-label={t("Agent discussion")}>
       {[...cycles.entries()].map(([cycle, items]) => (
         <section className="conversation-cycle" key={cycle}>
           <header className="conversation-cycle-header">
             <MessageSquareReply size={15} />
-            <span>Discussion {cycle}</span>
+            <span>
+              {t("Discussion")} {cycle}
+            </span>
           </header>
           {items.map((turn) => {
             const parentIds = turn.reply_to_ids || [];
@@ -89,7 +93,7 @@ export function DeliberationThread({
                 {!!parents.length && (
                   <div className="conversation-reply">
                     <CornerDownRight size={13} />
-                    In reply to{" "}
+                    {t("In reply to")}{" "}
                     {parents.map((parent, index) => (
                       <span key={parent.id}>
                         {index > 0 && " / "}
@@ -105,7 +109,9 @@ export function DeliberationThread({
                   {!!turn.recipients.length && (
                     <span className="conversation-recipients">
                       <ArrowRight size={12} />
-                      {turn.recipients.map(recipientLabel).join(", ")}
+                      {turn.recipients
+                        .map((role) => t(recipientLabel(role)))
+                        .join(", ")}
                     </span>
                   )}
                   {turn.research_request_ids?.map((id) => (

@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { ExternalLink } from "lucide-react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -12,7 +13,7 @@ import { ChallengeContent, SynthesisContent } from "./IssueDrivenResults";
 import { RevisionSummary } from "./IssueLedger";
 
 function list(title: string, values: unknown) {
-  /** LLM由来の未知値を配列と確認できた場合だけ意味付きリストとして表示する */
+  /** Only render model output as a list after checking that it is an array. */
   if (!Array.isArray(values) || !values.length) return null;
   return (
     <section>
@@ -27,9 +28,10 @@ function list(title: string, values: unknown) {
 }
 
 export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
-  /** Web検索の引用をタイトル・主張・URLの組で表示し、出典へ直接遷移可能にする */
+  const t = useText();
+  /** Pair each claim with the title and URL of the cited search result. */
   if (!evidence.length)
-    return <p className="muted">No sources are available to cite.</p>;
+    return <p className="muted">{t("No sources are available to cite.")}</p>;
   return (
     <div className="evidence-list">
       {evidence.map((item) => (
@@ -62,7 +64,8 @@ export function OptionGrid({
   options: DecisionOption[];
   recommendedId?: string;
 }) {
-  /** 全案を同じ情報構造で並べ、推奨案だけを視覚的に区別する */
+  const t = useText();
+  /** Give each option the same layout and highlight the recommendation. */
   return (
     <div className="option-grid">
       {options.map((option) => (
@@ -73,14 +76,16 @@ export function OptionGrid({
           <header>
             <span>{option.id}</span>
             <h4>{option.name}</h4>
-            {option.id === recommendedId && <strong>Recommended</strong>}
+            {option.id === recommendedId && <strong>{t("Recommended")}</strong>}
           </header>
           <p>{option.summary}</p>
           {list("Benefits", option.advantages)}
           {list("Drawbacks", option.drawbacks)}
           {list("Conditions", option.conditions)}
           {!!option.evidence_ids.length && (
-            <small>Evidence: {option.evidence_ids.join(", ")}</small>
+            <small>
+              {t("Evidence:")} {option.evidence_ids.join(", ")}
+            </small>
           )}
         </article>
       ))}
@@ -119,6 +124,7 @@ function ResearchContent({ content }: { content: Record<string, unknown> }) {
 }
 
 function StrategyContent({ content }: { content: Record<string, unknown> }) {
+  const t = useText();
   const options = Array.isArray(content.options)
     ? (content.options as DecisionOption[])
     : [];
@@ -132,7 +138,7 @@ function StrategyContent({ content }: { content: Record<string, unknown> }) {
     <>
       {content.status === "fallback" && (
         <p className="agent-output-warning">
-          Structured output was unavailable. Showing fallback options.
+          {t("Structured output was unavailable. Showing fallback options.")}
         </p>
       )}
       <OptionGrid
@@ -152,6 +158,7 @@ function ReviewContent({
 }: {
   content: Array<Record<string, unknown>>;
 }) {
+  const t = useText();
   return (
     <div className="review-grid">
       {content.map((review) => (
@@ -168,7 +175,7 @@ function ReviewContent({
             <p>{String(review.assessment || "")}</p>
           ) : (
             <p className="agent-output-warning">
-              This expert review is incomplete.
+              {t("This expert review is incomplete.")}
             </p>
           )}
           {list("Concerns", review.concerns)}
@@ -187,7 +194,7 @@ export function DeliberationContent({
   role: AgentRole;
   content: unknown;
 }) {
-  /** ロール別の構造化出力をJSONへ潰さず、意思決定単位の専用表示へ振り分ける */
+  /** Render each role’s structured output in the appropriate decision view. */
   if (
     role === "researcher" &&
     content &&

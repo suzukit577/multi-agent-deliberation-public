@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { ArrowRight, Check, ClipboardCheck } from "lucide-react";
 import { FormEvent, useState } from "react";
 
@@ -16,7 +17,7 @@ const emptyBrief: DecisionBrief = {
 };
 
 function lines(value: string): string[] {
-  /** 編集用改行を空要素のないAPI配列へ戻す */
+  /** Convert edited lines to an API array without blank entries. */
   return value
     .split("\n")
     .map((item) => item.trim())
@@ -36,7 +37,8 @@ export function BriefEditor({
   busy: boolean;
   onSubmit: (brief: DecisionBrief) => Promise<void>;
 }) {
-  /** LLM案を確定前に編集し、調査質問と専門視点まで人が統制できるようにする */
+  const t = useText();
+  /** Let the user edit research questions and review perspectives before approving the brief. */
   const payload =
     typeof value === "object" && value
       ? (value as Record<string, unknown>)
@@ -58,7 +60,7 @@ export function BriefEditor({
   );
 
   function togglePerspective(id: string) {
-    /** Review Panelの並列数をbudget内に保ち、選択順もFacilitator案から維持する */
+    /** Respect the review budget and preserve the order proposed by the facilitator. */
     setBrief((current) => {
       const selected = current.selected_perspectives.includes(id)
         ? current.selected_perspectives.filter((item) => item !== id)
@@ -68,7 +70,7 @@ export function BriefEditor({
   }
 
   async function submit(event: FormEvent) {
-    /** 編集欄をDecisionBrief型へ戻し、確認した内容をまとめて送信する */
+    /** Convert the fields back into one DecisionBrief before submission. */
     event.preventDefault();
     await onSubmit({
       ...brief,
@@ -85,8 +87,8 @@ export function BriefEditor({
           <ClipboardCheck size={19} />
         </span>
         <div>
-          <span className="eyebrow">Review 1 of 2</span>
-          <h2>Review the brief</h2>
+          <span className="eyebrow">{t("Review 1 of 2")}</span>
+          <h2>{t("Review the brief")}</h2>
         </div>
       </header>
       <div className="brief-grid">
@@ -99,7 +101,7 @@ export function BriefEditor({
           ] as const
         ).map(([key, label]) => (
           <label className="field" key={key}>
-            <span>{label}</span>
+            <span>{t(label)}</span>
             <textarea
               value={brief[key]}
               onChange={(event) =>
@@ -116,7 +118,7 @@ export function BriefEditor({
       </div>
       <div className="brief-grid brief-lists">
         <label className="field">
-          <span>Decision criteria</span>
+          <span>{t("Decision criteria")}</span>
           <textarea
             value={criteria}
             onChange={(event) => setCriteria(event.target.value)}
@@ -124,7 +126,7 @@ export function BriefEditor({
           />
         </label>
         <label className="field">
-          <span>Constraints and exclusions</span>
+          <span>{t("Constraints and exclusions")}</span>
           <textarea
             value={constraints}
             onChange={(event) => setConstraints(event.target.value)}
@@ -132,7 +134,7 @@ export function BriefEditor({
           />
         </label>
         <label className="field">
-          <span>Research questions</span>
+          <span>{t("Research questions")}</span>
           <textarea
             value={questions}
             onChange={(event) => setQuestions(event.target.value)}
@@ -141,7 +143,9 @@ export function BriefEditor({
         </label>
       </div>
       <fieldset className="perspective-picker">
-        <legend>Expert reviews (up to {reviewerCount} perspectives)</legend>
+        <legend>
+          {t("Expert reviews (up to")} {reviewerCount} {t("perspectives)")}
+        </legend>
         <div>
           {Object.entries(config.perspectives).map(([id, item]) => (
             <label
@@ -156,22 +160,24 @@ export function BriefEditor({
                 onChange={() => togglePerspective(id)}
               />
               <span>
-                <strong>{item.label}</strong>
-                <small>{item.mandate}</small>
+                <strong>{t(item.label)}</strong>
+                <small>{t(item.mandate)}</small>
               </span>
             </label>
           ))}
         </div>
       </fieldset>
       <footer className="intervention-actions">
-        <span>Confirm the brief to begin researching public sources.</span>
+        <span>
+          {t("Confirm the brief to begin researching public sources.")}
+        </span>
         <button
           className="primary-button"
           disabled={busy || !brief.selected_perspectives.length}
           type="submit"
         >
           <Check size={17} />
-          {busy ? "Saving…" : "Confirm and continue"}
+          {busy ? t("Saving…") : t("Confirm and continue")}
           <ArrowRight size={17} />
         </button>
       </footer>

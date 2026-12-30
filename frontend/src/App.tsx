@@ -1,3 +1,4 @@
+import { useText } from "./language";
 import { FileText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -9,8 +10,9 @@ import type { RuntimeConfig } from "./domain/runtime";
 import { useDiscussion } from "./useDiscussion";
 import { terminalStatuses } from "./utils";
 
-/** ランタイム設定と議論hookを束ね、開始画面と実行画面を切り替える */
+/** Combine runtime settings and session state to switch between setup and discussion. */
 export default function App() {
+  const t = useText();
   const [config, setConfig] = useState<RuntimeConfig | null>(null);
   const [configError, setConfigError] = useState("");
   const controls = useDiscussion();
@@ -58,7 +60,7 @@ export default function App() {
           <span>
             {configError
               ? "Could not load settings"
-              : "Loading Multi-Agent Deliberation…"}
+              : t("Loading Multi-Agent Deliberation…")}
           </span>
         </div>
       ) : controls.discussion ? (

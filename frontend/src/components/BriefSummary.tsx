@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { Target } from "lucide-react";
 
 import type { DecisionBrief } from "../domain/deliberation";
@@ -10,7 +11,8 @@ export function BriefSummary({
   brief: DecisionBrief;
   config: RuntimeConfig;
 }) {
-  /** 承認済みBriefを折りたたみ表示し、後続agentの判断境界を参照可能にする */
+  const t = useText();
+  /** Keep the approved brief available as a collapsible reference for later steps. */
   const lists = [
     ["Decision criteria", brief.decision_criteria],
     ["Constraints and exclusions", brief.constraints],
@@ -20,24 +22,24 @@ export function BriefSummary({
     <details className="framework-summary">
       <summary>
         <Target size={17} />
-        <span>Decision brief</span>
+        <span>{t("Decision brief")}</span>
         <span>{brief.decision_statement}</span>
       </summary>
       <div className="framework-core">
         <div>
-          <span>Decision</span>
+          <span>{t("Decision")}</span>
           <p>{brief.decision_statement}</p>
         </div>
         <div>
-          <span>Scope</span>
+          <span>{t("Scope")}</span>
           <p>{brief.scope}</p>
         </div>
         <div>
-          <span>Deliverable</span>
+          <span>{t("Deliverable")}</span>
           <p>{brief.desired_output}</p>
         </div>
         <div>
-          <span>Success criteria</span>
+          <span>{t("Success criteria")}</span>
           <p>{brief.success_state}</p>
         </div>
       </div>
@@ -54,7 +56,7 @@ export function BriefSummary({
         ))}
       </div>
       <div className="brief-perspectives">
-        <span>Expert reviews</span>
+        <span>{t("Expert reviews")}</span>
         {brief.selected_perspectives.map((id) => (
           <strong key={id}>{config.perspectives[id]?.label || id}</strong>
         ))}

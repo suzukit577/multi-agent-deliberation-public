@@ -50,7 +50,7 @@ npm --prefix frontend run build
 cp .env.example .env
 ```
 
-Set `OPENAI_API_KEY` in your local `.env`, then run `uv run --locked python -m backend`. Open [the application](http://127.0.0.1:8000) or [the API reference](http://127.0.0.1:8000/api/docs). Select one of the [eight fictional questions](examples/README.md) or enter your own. The interface, built-in examples and fallback messages are in English. The prompts ask agents to answer in the language of the question. Generated text can vary. The audit log shows the prompts as sent, including the Japanese instructions.
+Set `OPENAI_API_KEY` in your local `.env`, then run `uv run --locked python -m backend`. Open [the application](http://127.0.0.1:8000) or [the API reference](http://127.0.0.1:8000/api/docs). Select one of the [eight fictional questions](examples/README.md) or enter your own. The controls open in English. Choose **日本語** or **English** in the header to switch languages without resetting a draft, the current stage or the discussion. The built-in scenarios, fallback messages and scripted responses stay in English. The prompts ask agents to answer in the language of the question. Generated text can vary. The audit log shows the prompts as sent, including the Japanese instructions.
 
 ![The starting form with the question, background and run settings](docs/assets/multi-agent-deliberation-start.png)
 

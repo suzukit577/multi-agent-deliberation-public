@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { Check, Circle, LoaderCircle } from "lucide-react";
 
 import type { AgentRole, DiscussionView } from "../domain/runtime";
@@ -28,10 +29,11 @@ const steps: WorkflowStep[] = [
 ];
 
 export function WorkflowBar({ discussion }: { discussion: DiscussionView }) {
-  /** 再調査cycleの回数ではなく、意思決定工程の現在地を安定した段階で示す */
+  const t = useText();
+  /** Show the stage of the decision process independently of the number of research cycles. */
   const completed = new Set(discussion.messages.map((message) => message.role));
   return (
-    <section className="workflow-bar" aria-label="Progress">
+    <section className="workflow-bar" aria-label={t("Progress")}>
       <div
         className="workflow-progress"
         style={{ width: `${progressFor(discussion)}%` }}
@@ -60,7 +62,7 @@ export function WorkflowBar({ discussion }: { discussion: DiscussionView }) {
                 <Circle size={10} />
               )}
             </span>
-            <small>{step.label}</small>
+            <small>{t(step.label)}</small>
           </div>
         );
       })}

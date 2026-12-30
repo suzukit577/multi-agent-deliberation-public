@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { Layers3, Search, Settings2 } from "lucide-react";
 
 import type { DiscussionView, RuntimeConfig } from "../domain/runtime";
@@ -10,7 +11,7 @@ import { DecisionStatePanel } from "./DecisionStatePanel";
 import { WorkflowBar } from "./WorkflowBar";
 import { WorkspaceRail } from "./WorkspaceRail";
 
-/** sessionの進行、判断状態、Human Checkpointを役割別の領域へ配置する */
+/** Separate progress, the current decision and the human checkpoint. */
 export function DiscussionWorkspace({
   config,
   busy,
@@ -30,6 +31,7 @@ export function DiscussionWorkspace({
   artifactsEnabled?: boolean;
   connectionLabel?: string;
 }) {
+  const t = useText();
   const state = discussion.state;
   const profile = state?.run_profile
     ? config.profiles[state.run_profile]
@@ -40,8 +42,8 @@ export function DiscussionWorkspace({
     <main className="discussion-page">
       <section className="run-context">
         <div className="theme-summary">
-          <span className="eyebrow">Current question</span>
-          <h1>{state?.question || "Preparing"}</h1>
+          <span className="eyebrow">{t("Current question")}</span>
+          <h1>{state?.question || t("Preparing")}</h1>
         </div>
         <div className="run-facts">
           <span>
@@ -50,11 +52,11 @@ export function DiscussionWorkspace({
           </span>
           <span>
             <Layers3 size={14} />
-            {profile?.label || "-"}
+            {profile ? t(profile.label) : "-"}
           </span>
           <span>
             <Search size={14} />
-            Web search {state?.web_search_enabled ? "On" : "Off"}
+            {t("Web search")} {state?.web_search_enabled ? t("On") : t("Off")}
           </span>
           <span
             className={connected && !connectionLabel ? "connection-live" : ""}
@@ -62,10 +64,10 @@ export function DiscussionWorkspace({
             <span className="connection-dot" />
             {connectionLabel ||
               (connected
-                ? "Connected"
+                ? t("Connected")
                 : terminalStatuses.has(discussion.status)
-                  ? "Ended"
-                  : "Connecting")}
+                  ? t("Ended")
+                  : t("Connecting"))}
           </span>
         </div>
       </section>

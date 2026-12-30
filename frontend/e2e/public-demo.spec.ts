@@ -42,7 +42,7 @@ test("公開デモの主要状態を切り替えられる", async ({ page }) => 
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Markdown" })).toHaveCount(0);
 
-  // 固定fixtureだけで成立する公開境界を、表示ではなく実際の通信内容でも保証する
+  // Check actual requests to ensure the demo uses only its bundled data.
   expect(unexpectedRequests).toEqual([]);
 });
 
@@ -61,4 +61,24 @@ test("公開デモに横方向overflowとWCAG A/AA違反がない", async ({ pag
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("changing the display language keeps the draft and selected stage", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const first = page.locator(".brief-editor textarea").first();
+  await first.fill("Keep my edits");
+  await page.getByRole("button", { name: "日本語" }).press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await expect(first).toHaveValue("Keep my edits");
+  await page.getByRole("button", { name: "議論", exact: true }).click();
+  await expect(page.getByText("批評担当が作業中です")).toBeVisible();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator("[data-demo-stage]")).toHaveAttribute(
+    "data-demo-stage",
+    "deliberation",
+  );
+  await expect(page.getByText("Critic is working")).toBeVisible();
 });

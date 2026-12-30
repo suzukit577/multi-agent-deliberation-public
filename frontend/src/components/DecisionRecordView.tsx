@@ -1,9 +1,10 @@
+import { useText } from "../language";
 import { CheckCircle2, Download, ExternalLink, FileJson2 } from "lucide-react";
 
 import type { DecisionRecord, Evidence } from "../domain/deliberation";
 
 function TextList({ title, items }: { title: string; items?: string[] }) {
-  /** 空項目はsectionごと省き、Decision Recordの要点密度を保つ */
+  /** Omit empty sections from the decision record. */
   if (!items?.length) return null;
   return (
     <section className="record-section">
@@ -28,7 +29,8 @@ export function DecisionRecordView({
   discussionId: string;
   artifactsEnabled?: boolean;
 }) {
-  /** 推奨・比較理由・異論・実行項目を、監査可能な最終成果物として表示する */
+  const t = useText();
+  /** Show the recommendation, rationale, objections and action items together for review. */
   const evidenceById = new Map(evidence.map((item) => [item.id, item]));
   const supporting = (report.supporting_evidence_ids || [])
     .map((id) => evidenceById.get(id))
@@ -41,8 +43,8 @@ export function DecisionRecordView({
             <CheckCircle2 size={21} />
           </span>
           <div>
-            <span className="eyebrow">Decision record</span>
-            <h2>{report.title || "Decision record"}</h2>
+            <span className="eyebrow">{t("Decision record")}</span>
+            <h2>{report.title || t("Decision record")}</h2>
           </div>
         </div>
         {import.meta.env.MODE !== "demo" && artifactsEnabled && (
@@ -50,7 +52,7 @@ export function DecisionRecordView({
             <a
               className="icon-text-button"
               href={`/api/v1/discussions/${discussionId}/report`}
-              title="Download Markdown"
+              title={t("Download Markdown")}
             >
               <Download size={16} />
               Markdown
@@ -58,28 +60,28 @@ export function DecisionRecordView({
             <a
               className="icon-text-button"
               href={`/api/v1/discussions/${discussionId}/trace`}
-              title="Download run trace"
+              title={t("Download run trace")}
             >
               <FileJson2 size={16} />
-              Run log
+              {t("Run log")}
             </a>
           </div>
         )}
       </header>
       <div className="conclusion-block">
-        <span>Recommendation</span>
-        <p>{report.recommendation || "No recommendation was generated."}</p>
+        <span>{t("Recommendation")}</span>
+        <p>{report.recommendation || t("No recommendation was generated.")}</p>
         {report.executive_summary && <small>{report.executive_summary}</small>}
       </div>
       {report.rationale && (
         <section className="rationale-block">
-          <h3>Rationale</h3>
+          <h3>{t("Rationale")}</h3>
           <p>{report.rationale}</p>
         </section>
       )}
       {!!report.criteria_assessment?.length && (
         <section className="record-table-section">
-          <h3>Fit with decision criteria</h3>
+          <h3>{t("Fit with decision criteria")}</h3>
           <table className="record-table">
             <tbody>
               {report.criteria_assessment.map((item) => (
@@ -94,26 +96,29 @@ export function DecisionRecordView({
       )}
       <div className="record-grid">
         <TextList
-          title="Objections and minority views"
+          title={t("Objections and minority views")}
           items={report.dissenting_views}
         />
         <TextList
-          title="Assumptions and risks"
+          title={t("Assumptions and risks")}
           items={report.assumptions_and_risks}
         />
-        <TextList title="Open questions" items={report.remaining_questions} />
-        <TextList title="Run warnings" items={report.warnings} />
         <TextList
-          title="Missing expert reviews"
+          title={t("Open questions")}
+          items={report.remaining_questions}
+        />
+        <TextList title={t("Run warnings")} items={report.warnings} />
+        <TextList
+          title={t("Missing expert reviews")}
           items={report.missing_review_perspective_ids}
         />
         <TextList
-          title="Unfinished research requests"
+          title={t("Unfinished research requests")}
           items={report.unresolved_research_request_ids}
         />
         {!!supporting.length && (
           <section className="record-section">
-            <h3>Evidence cited</h3>
+            <h3>{t("Evidence cited")}</h3>
             <ul className="record-evidence">
               {supporting.map((item) => (
                 <li key={item.id}>
@@ -128,7 +133,7 @@ export function DecisionRecordView({
       </div>
       {!!report.options_considered?.length && (
         <section className="record-table-section">
-          <h3>Options considered</h3>
+          <h3>{t("Options considered")}</h3>
           <table className="record-table">
             <tbody>
               {report.options_considered.map((item) => (
@@ -145,13 +150,13 @@ export function DecisionRecordView({
       )}
       {!!report.action_items?.length && (
         <section className="record-table-section action-table">
-          <h3>Next steps</h3>
+          <h3>{t("Next steps")}</h3>
           <table className="record-table">
             <thead>
               <tr>
-                <th>Action</th>
-                <th>Owner</th>
-                <th>When</th>
+                <th>{t("Action")}</th>
+                <th>{t("Owner")}</th>
+                <th>{t("When")}</th>
               </tr>
             </thead>
             <tbody>

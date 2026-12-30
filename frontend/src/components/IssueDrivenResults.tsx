@@ -1,8 +1,9 @@
+import { useText } from "../language";
 import type { IssueStatus, Synthesis } from "../domain/deliberation";
 import { IssueAssessments, IssueLedgerView } from "./IssueLedger";
 
 function list(title: string, values: unknown) {
-  /** 論点関連の配列を、空値を除いて意味付きリストとして表示する */
+  /** Omit empty values when listing an issue’s details. */
   if (!Array.isArray(values) || !values.length) return null;
   return (
     <section>
@@ -16,7 +17,7 @@ function list(title: string, values: unknown) {
   );
 }
 
-/** Challengerの反証と、既存論点ごとの解消判定を同じ出力内で表示する */
+/** Pair the critique with the assessment of each previously raised issue. */
 export function ChallengeContent({
   content,
 }: {
@@ -44,13 +45,14 @@ export function ChallengeContent({
   );
 }
 
-/** Facilitatorの推奨と、その時点の論点台帳snapshotをまとめて表示する */
+/** Show the recommendation alongside the issue log at that point in time. */
 export function SynthesisContent({ content }: { content: unknown }) {
+  const t = useText();
   const synthesis = content as Synthesis;
   return (
     <div className="synthesis-content">
       <span className="eyebrow">
-        Recommendation {synthesis.recommendation_id}
+        {t("Recommendation")} {synthesis.recommendation_id}
       </span>
       <h3>{synthesis.recommendation}</h3>
       <p>{synthesis.rationale}</p>

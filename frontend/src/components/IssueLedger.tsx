@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import {
   AlertCircle,
   CheckCircle2,
@@ -19,7 +20,7 @@ const statusLabels: Record<IssueStatus, string> = {
   accepted_risk: "Risk accepted",
 };
 
-// 監査と再開に使う分類値を保ち、台帳上の表示だけを英語にする
+// Translate labels only. Keep the stored categories for audits and session recovery.
 const criterionLabels = new Map([
   ["横断", "Cross-cutting"],
   ["未分類", "Unclassified"],
@@ -31,7 +32,7 @@ const statusIcons = {
   accepted_risk: ShieldCheck,
 };
 
-/** 現在の重要論点と、その状態遷移・設計監査を安定ID単位で表示する */
+/** Track each issue, its status changes and the design audit by stable ID. */
 export function IssueLedgerView({
   issues,
   audit,
@@ -39,16 +40,19 @@ export function IssueLedgerView({
   issues: DeliberationIssue[];
   audit?: IssueAudit;
 }) {
+  const t = useText();
   if (!issues.length && !audit) return null;
   const openCount = issues.filter((item) => item.status === "open").length;
   return (
-    <section className="issue-ledger" aria-label="Issue log">
+    <section className="issue-ledger" aria-label={t("Issue log")}>
       <header className="content-section-header">
         <div>
           <AlertCircle size={18} />
-          <h2>Issue log</h2>
+          <h2>{t("Issue log")}</h2>
         </div>
-        <span>Open {openCount}</span>
+        <span>
+          {t("Open")} {openCount}
+        </span>
       </header>
       {!!issues.length && (
         <div className="issue-ledger-list">
@@ -67,26 +71,30 @@ export function IssueLedgerView({
                     <span
                       className={`issue-priority priority-${item.priority}`}
                     >
-                      {item.priority}
+                      {t(item.priority)}
                     </span>
                     <span className="issue-status">
                       <Icon size={13} />
-                      {statusLabels[item.status]}
+                      {t(statusLabels[item.status])}
                     </span>
                   </header>
                   {item.criterion && (
                     <small className="issue-criterion">
-                      Criteria:{" "}
-                      {criterionLabels.get(item.criterion) ?? item.criterion}
+                      {t("Criteria:")}{" "}
+                      {criterionLabels.has(item.criterion)
+                        ? t(criterionLabels.get(item.criterion)!)
+                        : item.criterion}
                     </small>
                   )}
                   {item.decision_impact && <p>{item.decision_impact}</p>}
                   {!!item.affected_option_ids?.length && (
-                    <small>Option: {item.affected_option_ids.join(", ")}</small>
+                    <small>
+                      {t("Option:")} {item.affected_option_ids.join(", ")}
+                    </small>
                   )}
                   {item.resolution && (
                     <div className="issue-resolution">
-                      Response: {item.resolution}
+                      {t("Response:")} {item.resolution}
                     </div>
                   )}
                 </div>
@@ -100,7 +108,7 @@ export function IssueLedgerView({
   );
 }
 
-/** 再設計で各論点へどう応答し、案の何を変えたかを並べる */
+/** Show how each issue was addressed and what changed in the proposal. */
 export function RevisionSummary({
   responses,
   revisions,
@@ -108,12 +116,13 @@ export function RevisionSummary({
   responses: IssueResponse[];
   revisions: string[];
 }) {
+  const t = useText();
   if (!responses.length && !revisions.length) return null;
   return (
     <section className="revision-summary">
       <header>
         <GitCompareArrows size={16} />
-        <h4>Changes since the last round</h4>
+        <h4>{t("Changes since the last round")}</h4>
       </header>
       {!!revisions.length && (
         <ul>
@@ -127,7 +136,11 @@ export function RevisionSummary({
           <strong>{item.issue_id}</strong>
           <div>
             <p>{item.response}</p>
-            {item.change && <small>Change: {item.change}</small>}
+            {item.change && (
+              <small>
+                {t("Change:")} {item.change}
+              </small>
+            )}
           </div>
         </article>
       ))}
@@ -135,7 +148,7 @@ export function RevisionSummary({
   );
 }
 
-/** Challengerによる既存論点の解消判定を、論点IDと状態で表示する */
+/** Identify the issue and show the critic’s resolution assessment. */
 export function IssueAssessments({
   assessments,
 }: {
@@ -145,14 +158,15 @@ export function IssueAssessments({
     assessment: string;
   }>;
 }) {
+  const t = useText();
   if (!assessments.length) return null;
   return (
     <section className="issue-assessments">
-      <h4>Issue review</h4>
+      <h4>{t("Issue review")}</h4>
       {assessments.map((item) => (
         <article key={item.issue_id}>
           <strong>{item.issue_id}</strong>
-          <span>{statusLabels[item.status]}</span>
+          <span>{t(statusLabels[item.status])}</span>
           <p>{item.assessment}</p>
         </article>
       ))}
