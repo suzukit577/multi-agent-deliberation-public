@@ -23,3 +23,7 @@
 | [検証レポート](reports/README.md) | [Verification reports](../reports/README.md) |
 | [コントリビューション](CONTRIBUTING.md) | [Contributing](../../CONTRIBUTING.md) |
 | [脆弱性の報告](SECURITY_POLICY.md) | [Security policy](../../SECURITY.md) |
+
+## 作業とレビューの手順
+
+[作業指針](AGENTS.md)・[レビューの確認項目](REVIEW.md)・[Claude Code のレビュー手順](CLAUDE.md)

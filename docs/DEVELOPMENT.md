@@ -53,7 +53,7 @@ The build check separates the live client from the standalone demo. Playwright e
 - Start with the [specifications](../specs/README.md). Trace the request from the browser through the public schema, session manager and graph. Review dependencies, state ownership, trust boundaries and failure behavior before editing and again after reviewing the diff.
 - For a new review perspective, check the registry in `deliberation/roles.py`, selection rules, review results, missing-review handling, record and tests. For routing changes, exercise both checkpoints, run limits and restart behavior.
 - For a new external tool, specify the data it receives, permissions, request limits, failures, citation policy and tests before making calls. Keep model output separate from executable instructions.
-- Keep Python docstrings and explanatory comments in Japanese. Explain TypeScript exports and important hooks and components. Keep source comments out of prompt templates.
+- Keep Python docstrings and explanatory comments in English. Explain TypeScript exports and important hooks and components. Keep source comments out of prompt templates.
 - Run `./scripts/format_code.sh` for automatic formatting. Review manifest and lockfile changes together. Run the dependency checks and inspect the resulting diff.
 
 Register a perspective with a distinct mandate and test its ID through the brief API and frontend picker. For routing, update [the workflow specification](../specs/WORKFLOW_SPEC.md) first, edit the pure routing functions in `deliberation/workflow.py` and add regression tests for budgets and checkpoints. Limit each external tool to one agent, normalize its results as untrusted input and make its sources or results auditable in the interface and Decision Record.

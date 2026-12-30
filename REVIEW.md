@@ -1,54 +1,48 @@
-# Code Review Policy
+# Code review policy
 
-## 目的
+[日本語](docs/ja/REVIEW.md)
 
-Multi-Agent Deliberationの独立reviewで、requirement、workflow、LLM・tool境界、state、REST／SSE、SQLite、公開条件を照合するための基準を定める。Review中は原則としてfileを変更しない。
+## Purpose and inputs
 
-## Reviewの入力
+Independently compare Multi-Agent Deliberation with the requirements, workflow, model and tool boundaries, state, REST and SSE contracts, SQLite and publication conditions. Leave project files unchanged during review.
 
-1. Requirementとacceptance criteria。
-2. Baseとhead、または対象Git diff。
-3. 関連するspec、architecture、security文書。
-4. 実行済みのtest／evalと未確認領域。
+Read the requirements and acceptance criteria, base and head revisions or target diff, relevant specifications, architecture, security documents, tests and evaluations performed, and areas left unverified.
 
 ## Review dimensions
 
-1. **Requirement correctness**：期待する挙動、failure behavior、上限、完了条件を満たすか。
-2. **Workflow and state**：node、routing、interrupt、resume、Issue Ledger、state ownership、idempotencyが仕様と一致するか。
-3. **Human control**：Human Checkpoint、停止、追加指示、最終承認を迂回できないか。
-4. **LLM and tool boundary**：prompt／context、structured output、Web検索、citation、retry、timeout、termination、budgetが制御されるか。
-5. **Evidence quality**：検索結果を未信頼入力として扱い、source、公開日、適用範囲、矛盾、不足を追跡するか。
-6. **API and concurrency**：REST／SSE contract、公開read modelと内部stateの分離、resource lifecycle、thread、lock、worker、再接続、partial failure、公開errorが正しいか。
-7. **SQL and persistence**：[SQLコーディング規約](docs/SQL_STYLE.md)に従い、parameter binding、transaction、schema、checkpointとの責務、日時、保存内容を守るか。
-8. **Security and privacy**：API key、prompt injection、input／output／trace、SQLite、browser exposure、logの境界を守るか。
-9. **Test adequacy**：expected、boundary、failure、restart、interrupt、budget、citation、SSE、databaseの回帰条件を検証するか。
-10. **Documentation consistency**：README、spec、architecture、security、development、実装が一致するか。
-11. **Maintainability and scope**：directory ownership、契約の所有module、moduleの凝集度、依存方向、互換re-export、重複invariant、test容易性が妥当で、不要なagent、abstraction、fallback、dependency、pass-through module、無関係なrefactorを追加していないか。
+1. **Requirements.** Check expected behavior, failure handling, limits and acceptance criteria.
+2. **Workflow and state.** Check nodes, routing, interruption, resumption, the Issue Ledger, state ownership and idempotency against the specification.
+3. **Human control.** Check that Human Checkpoints, stop requests, additional instructions and final approval cannot be bypassed.
+4. **Models and tools.** Review prompts, context, structured output, web search, citations, retries, timeouts, termination and budget enforcement.
+5. **Evidence.** Treat search results as untrusted input. Trace sources, dates of publication, applicability, conflicts and gaps.
+6. **API and concurrency.** Check REST and SSE contracts, separation of internal state and public read models, resource lifecycles, threads, locks, workers, reconnection, partial failures and public errors.
+7. **SQL and persistence.** Apply the [SQL conventions](docs/SQL_STYLE.md) to parameter binding, transactions, schema, division of responsibilities with checkpoints, timestamps and saved content.
+8. **Security and privacy.** Check keys, prompt injection, inputs, outputs, traces, SQLite, browser exposure and logs.
+9. **Tests.** Check regressions for normal, boundary and failure cases including restarts, interruptions, budgets, citations, SSE and database operations.
+10. **Documentation.** Compare the README, specifications, architecture, security and development guides with the code.
+11. **Maintainability and scope.** Check directory and contract ownership, cohesion, dependency direction, compatibility re-exports, repeated invariants and testability. Look for unnecessary agents, abstractions, fallbacks, dependencies, forwarding modules and unrelated refactoring.
 
 ## Publication readiness
 
-公開、release、外部source・data・画像・文書・生成物の追加時だけ適用する。
+Apply this section when publishing, preparing a release or adding external sources, data, images, documents or generated files.
 
-- Code、example、Web検索結果、citation、trace、SQLite、screenshot、model input／output、dependency、Agent設定をassetごとにinventoryする。
-- Author／provider、source URL、取得・生成方法、license、利用規約、attribution、再配布条件を確認する。
-- Exampleとscreenshotが完全な架空dataであり、実在案件、人物、組織、非公開数値から派生していないか確認する。
-- Trace、SQLite、`.env`、log、request ID、local pathを公開物へ含めない。
-- Current treeだけでなくGit history、tag、release、Git LFSに公開不可assetがないか確認する。
-- 条件不明のassetを公開可能と推定しない。
+- Inventory code, examples, web search results, citations, traces, SQLite, screenshots, model inputs and outputs, dependencies and agent settings individually.
+- Check author or provider, source URL, acquisition or generation method, license, terms, attribution and redistribution conditions.
+- Verify that all examples and screenshots use entirely fictional data. Exclude derivatives of real projects, people, organizations and private figures.
+- Exclude traces, SQLite files, `.env`, logs, request IDs and local paths.
+- Inspect the current tree, Git history, tags, releases and Git LFS. Do not assume permission when terms are unknown.
 
-## Finding format
+## Findings
 
-各findingはID、severity、file／line、category、problem、failure scenario、evidence、recommended direction、confidenceを含める。Severityは`BLOCKER`、`MAJOR`、`MINOR`を使う。
-
-Summaryにはoverall assessment、確認したrequirementとtest、未確認領域、残る不確実性を記載する。Styleの好みではなく、誤判断、安全性、回復性、公開可否へ影響する問題を優先する。
+Report ID, severity (`BLOCKER`, `MAJOR` or `MINOR`), file and line, category, problem, failure scenario, evidence, proposed direction and confidence. Summarize the overall assessment, requirements and tests checked, unverified areas and remaining uncertainty. Prioritize incorrect decisions, safety, recovery and publication eligibility over preferences.
 
 ## Review artifact
 
-Claude Codeは、findingがない場合も含め、完了したreviewを`.ai/reviews/current.md`へ保存する。独立性を保つため、repository、requirement、Git diff、test結果による分析が完了するまで、既存のreview artifactを読まない。
+Claude Code saves each completed review to `.ai/reviews/current.md` even when it finds no defects. Complete the independent analysis using repository evidence, requirements, the Git diff and test results before reading prior artifacts.
 
-既存の`current.md`がある場合は、内容を判断材料にせず`.ai/reviews/archive/<YYYY-MM-DD-HHMM>.md`へ移してから新しい結果を書く。Artifactにはreview日時、base／headまたは対象diff、確認したrequirement・文書・test、summary、finding、未確認領域、残る不確実性を記録する。各findingには`Codex validation: UNREVIEWED`を付ける。
+Move any previous report to `.ai/reviews/archive/<YYYY-MM-DD-HHMM>.md` without relying on its contents. Record the review time, base and head or diff, requirements, documents and tests checked, summary, findings, gaps and residual uncertainty. Mark each finding `Codex validation: UNREVIEWED`.
 
-`.ai/reviews/`はlocal-onlyの一時成果物であり、Git管理しない。Credential、個人の絶対path、private data、不要なcode全文を転記しない。Codexは各findingを検証し、`VALID`、`PARTIALLY_VALID`、`INVALID`、根拠、対応、verification、resolution commitをartifactへ追記する。恒久的な設計判断だけをarchitecture、ADR、仕様、testへ反映し、レビューの原文だけに判断を残さない。
+Keep these temporary files local and untracked. Exclude credentials, personal absolute paths, private data and unnecessary source listings. Codex appends `VALID`, `PARTIALLY_VALID` or `INVALID`, evidence, response, verification and resolution commit. Record lasting decisions in architecture documents, decision records, specifications or tests.
 
 ## Verification
 
@@ -67,21 +61,18 @@ npm test
 npm run build
 ```
 
-UI変更ではdesktop／mobileの実browser表示を追加で確認する。Codexは各findingの妥当性を分類し、成立する部分だけを最小変更で修正する。
+For UI changes also check real desktop and mobile browsers. Codex classifies each finding and makes the smallest change that addresses the verified part.
 
-## 可読性と文章の意味の確認
+## Readability and accuracy
 
-[可読性と日本語の推敲](AGENTS.md#可読性と日本語の推敲)を、既存の対象範囲と severity に従って確認する。命名・コメント・テスト名の不一致は、呼び出し経路と仕様を根拠に、誤読や変更時の失敗を説明する。未確認事項を finding へ昇格させず、整形や好みだけの提案は分ける。
+Follow [the editing guidelines](AGENTS.md#readability-and-japanese-prose) within existing scope and severity criteria. Explain how misleading names, comments or test descriptions can cause errors using the call path and specification. Separate uncertainties and style suggestions from findings.
 
-文章の修正では、主張、条件、否定、数量、確実性、許可・義務・保証と時制を原文に照合する。正確性・安全性・数値的妥当性などの既存レビューを、可読性の確認だけで代替しない。
+Compare claims, conditions, negation, quantities, certainty, permissions, obligations, guarantees and tense with the original. Keep correctness, safety and numerical checks.
 
-## 設計説明と根拠の対応
+## Evidence for design decisions
 
-[仕様の理解と階層化した説明](AGENTS.md#仕様の理解と階層化した説明)に従い、変更の要点から判断理由と根拠へたどれるか確認する。
-特に、Human Checkpoint、停止・再開、内部状態と公開応答、REST／SSE、部分失敗と検証条件が、対象の仕様・コード・テストと一致するかを確認する。
-計画と実装の差、根拠のない説明、未検証事項の完了扱いを区別する。
-説明は案内として使い、独立レビューでは元の根拠を照合する。文書の長さ、図や HTML の有無、人間の理解確認への未回答だけを不具合の根拠にしない。
+Follow [the explanation guidelines](AGENTS.md#explaining-decisions). Trace the summary to reasons and evidence. Check Human Checkpoints, stopping and resuming, internal state and public responses, REST, SSE, partial failures and verification conditions against specifications, code and tests. Identify deviations from the plan, unsupported statements and untested work marked complete. Check the evidence independently of the explanation. Document length, missing diagrams or HTML and unanswered questions about understanding alone do not establish a defect.
 
-## データ処理の確認
+## Data processing
 
-[実践手順](docs/DATA_ENGINEERING_PRACTICE.md) の再実行・失敗・復旧の説明を、実際の保存処理、読取り側、合成入力の検証と照合する。旧版保持、復旧、無停止提供を別々に判断し、未実施の実運用や本人の理解を確認済みと扱わない。
+Check [the data engineering procedure](docs/DATA_ENGINEERING_PRACTICE.md) against actual storage, readers and synthetic tests for repeat runs, failures and recovery. Assess preservation, recovery and continuous availability separately. Leave untested operations and unconfirmed understanding explicit.
