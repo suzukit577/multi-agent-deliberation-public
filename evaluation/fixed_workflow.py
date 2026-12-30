@@ -1,10 +1,10 @@
-"""事前登録した入力で単独生成と合議グラフを実行し、出力の参照を検査する"""
+"""Run single-pass generation and the deliberation graph on preregistered inputs and verify output references."""
 
 from typing import cast
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from agents.common import invoke_structured
 from agents.decision_editor import DecisionRecordOutput, _normalize_record
@@ -18,7 +18,9 @@ from utils.output_guard import clean_text
 
 
 class Option(BaseModel):
-    """両方式の評価者に提示する選択肢"""
+    """Option shown to reviewers of both methods."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "両方式の評価者に提示する選択肢"})
 
     id: str
     name: str
@@ -26,14 +28,16 @@ class Option(BaseModel):
 
 
 class SingleOutput(BaseModel):
-    """単独方式では一度の生成で選択肢と最終記録を受け取る"""
+    """Collect the options and final record in one generation for the single-pass method."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "単独方式では一度の生成で選択肢と最終記録を受け取る"})
 
     options: list[Option]
     record: DecisionRecordOutput
 
 
 def initial(case: dict, profile: str = "standard") -> AgentState:
-    """指定した実行プロファイルを読み、外部調査を無効にして資料を事前登録する"""
+    """Load the requested profile, disable external research and register fixed sources."""
     title, _, body = case["original"].partition("\n")
     state = build_initial_state(
         title, body, run_profile=profile, model=MODEL, reasoning_effort="low", web_search_enabled=False
@@ -43,7 +47,7 @@ def initial(case: dict, profile: str = "standard") -> AgentState:
 
 
 def single(state: AgentState, meter: Meter) -> AgentState:
-    """一度で比較・反証・最終判断を行い、標準の記録と同じ出力上限を適用する"""
+    """Compare, challenge and decide in one call with the same output cap as the standard record."""
     model = meter.factory(MODEL, 0.2, settings.decision_editor_max_output_tokens, "low")
     result, _ = invoke_structured(
         model,
@@ -67,7 +71,7 @@ def single(state: AgentState, meter: Meter) -> AgentState:
 
 
 def deliberate(state: AgentState, meter: Meter) -> AgentState:
-    """合議グラフを1ノードずつ進め、二つの確認点を無編集で承認する"""
+    """Advance the graph one node at a time and approve both checkpoints without edits."""
     graph = build_graph(model_factory=meter.factory)
     config: RunnableConfig = {"configurable": {"thread_id": "comparison"}}
     request = state
@@ -78,7 +82,7 @@ def deliberate(state: AgentState, meter: Meter) -> AgentState:
         if not snapshot.next:
             return state
         node = snapshot.next[0]
-        # チェックポイントで停止した場合だけ回答を渡す。ノード直前の停止は入力なしで再開する
+        # Supply an answer only at a checkpoint. Resume a pause before a node without input.
         if node == "brief_review":
             request = Command(resume=state["brief"])
         elif node == "decision_review":
@@ -107,7 +111,7 @@ def deliberate(state: AgentState, meter: Meter) -> AgentState:
 
 
 def inspect_record(state: AgentState, raw: dict | None, case: dict, panel: bool) -> dict:
-    """正規化で落ちた参照も検査し、発言履歴の検査を共通項目から分ける"""
+    """Check references removed during normalization and separate turn-specific checks from shared ones."""
     record = state.get("final_report") or {}
     options = state["options"]
     ids = {o["id"] for o in options}

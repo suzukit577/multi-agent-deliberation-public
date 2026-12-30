@@ -1,4 +1,4 @@
-"""v2熟議のメトリクス集約とDecision Record成果物出力を扱う"""
+"""Aggregate v2 deliberation metrics and export Decision Record artifacts."""
 
 import json
 from collections.abc import Mapping
@@ -14,13 +14,13 @@ _ROLE_ORDER = (
     "challenger",
     "decision_editor",
 )
-# 監査に使う予約値は Markdown だけで英語表示し、JSON trace と利用者の判断基準は書き換えない
+# Translate reserved audit values only in Markdown. Preserve JSON traces and user-defined criteria.
 _ISSUE_CRITERION_LABELS = {"横断": "Cross-cutting", "未分類": "Unclassified"}
 _ISSUE_STATUS_LABELS = {"open": "Open", "resolved": "Resolved", "accepted_risk": "Risk accepted"}
 
 
 def summarize_metrics(agent_metrics: dict[str, list[dict]]) -> dict:
-    """role別メトリクスを合算し、実行全体とrole別の集計を返す"""
+    """Return totals for each role and for the full run."""
     rows = []
     for role in _ROLE_ORDER:
         metrics = agent_metrics.get(role, [])
@@ -63,14 +63,14 @@ def summarize_metrics(agent_metrics: dict[str, list[dict]]) -> dict:
 
 
 def _append_list(lines: list[str], title: str, values: list[str]) -> None:
-    """空でない文字列リストをMarkdown sectionとして追加する"""
+    """Append a list of nonempty strings as a Markdown section."""
     if not values:
         return
     lines.extend([f"### {title}", "", *(f"- {markdown_text(item)}" for item in values), ""])
 
 
 def build_markdown_report(state: Mapping[str, Any], messages: list[dict]) -> str:
-    """構造化stateから出典付きDecision Record Markdownを生成する"""
+    """Render a Decision Record with citations from structured state."""
     lines = [
         "# Decision Record",
         "",
@@ -196,7 +196,7 @@ def build_markdown_report(state: Mapping[str, Any], messages: list[dict]) -> str
 
 
 def build_trace_json(state: Mapping[str, Any], messages: list[dict], interventions: list[dict]) -> str:
-    """再現・分析用のstate、prompt履歴、Human Checkpoint入力をJSON化する"""
+    """Serialize state, prompt history and checkpoint input to JSON for reproduction and analysis."""
     payload = {
         "model": state.get("model", ""),
         "reasoning_effort": state.get("reasoning_effort", ""),

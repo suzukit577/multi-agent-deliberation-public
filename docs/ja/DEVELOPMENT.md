@@ -83,6 +83,7 @@ npm run dev:demo
 
 実装前に[作業指針](AGENTS.md)を確認する。
 
+- Pydantic はクラスの docstring をスキーマの説明に使うことがある。各エージェントの出力と固定資料の比較に使うクラスでは、モデルへ渡す日本語の説明を `model_config` に明記する。クラスの説明を編集したら `model_json_schema()` を照合し、実験条件が変わっていないことを確かめる。
 - Python module、class、function、methodへ英語のdocstringを付ける。
 - 非自明な制約、fallback、状態遷移、外部API挙動には理由コメントを付ける。
 - TypeScriptのexport関数、hook、主要componentへ責務コメントを付ける。

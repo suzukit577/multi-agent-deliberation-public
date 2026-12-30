@@ -1,6 +1,6 @@
 import type { RuntimeConfig } from "../domain/runtime";
 
-// ライブ設定を取得しないデモでも同じ表示契約を通すため、公開可能な値だけを固定する
+// Use only public fixture values to satisfy the same display contract without fetching live settings.
 export const publicDemoConfig: RuntimeConfig = {
   defaults: {
     profile: "standard",

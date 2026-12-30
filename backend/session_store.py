@@ -1,4 +1,4 @@
-"""表示用セッションとLangGraph checkpointのSQLite永続化を提供する"""
+"""Persist UI sessions and LangGraph checkpoints in SQLite."""
 
 import json
 import logging
@@ -26,25 +26,22 @@ _RESTART_ERROR = "The server restarted and interrupted this run. Review the save
 
 
 def create_sqlite_checkpointer(path: Path) -> SqliteSaver:
-    """指定fileを使う同期LangGraph checkpointerを作成する。
-
-    戻り値は複数worker threadから利用できる。保存先にはpromptや生成内容が含まれる
-    """
+    """Create a synchronous LangGraph checkpointer shared by worker threads. The file stores prompts and generated content."""
     connection = _connect(path)
-    # stateは組み込みcontainerだけで構成されるため、任意moduleの復元を許可しない
+    # State uses only built-in containers, so restoration must never load arbitrary modules.
     serializer = JsonPlusSerializer(allowed_msgpack_modules=None)
     return SqliteSaver(connection, serde=serializer)
 
 
 class SessionStore:
-    """React表示の復元に必要なsession snapshotをSQLiteへ保存する"""
+    """Save the session snapshots needed to restore the React view in SQLite."""
 
     def __init__(self, path: Path):
-        """保存先を作成し、thread間で共有するSQLite connectionを初期化する"""
+        """Create the storage location and initialize a SQLite connection shared by worker threads."""
         self._connection = _connect(path)
         self._lock = RLock()
         with self._lock, self._connection:
-            # checkpointと別connectionを使うため、WALで読み書きの待ち合わせを抑える
+            # Session and checkpoint connections are separate. WAL reduces contention between reads and writes.
             self._connection.execute("PRAGMA journal_mode=WAL")
             self._connection.execute(
                 """
@@ -57,7 +54,7 @@ class SessionStore:
             )
 
     def save(self, session: DiscussionSession) -> None:
-        """可変sessionをlock下でJSON snapshotへ変換し、同じIDを置換保存する"""
+        """Snapshot a mutable session under lock and replace the JSON record with the same ID."""
         with session.lock:
             payload = _session_payload(session)
         serialized = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=_json_default)
@@ -74,7 +71,7 @@ class SessionStore:
             )
 
     def load(self) -> list[DiscussionSession]:
-        """保存済みsnapshotを復元し、実行途中だったsessionは失敗状態へ確定する"""
+        """Restore saved sessions and mark interrupted runs as failed."""
         with self._lock:
             rows = self._connection.execute(
                 "SELECT id, payload FROM discussion_sessions ORDER BY updated_at ASC"
@@ -84,7 +81,7 @@ class SessionStore:
             try:
                 session, interrupted = _restore_session(str(session_id), json.loads(serialized))
             except (KeyError, TypeError, ValueError, json.JSONDecodeError):
-                # 1件の破損で他の議論まで復元不能にしない。原本は調査できるよう削除しない
+                # Skip corrupt rows individually and preserve them for investigation.
                 logger.exception("Stored discussion could not be restored: id=%s", session_id)
                 continue
             sessions.append(session)
@@ -93,18 +90,18 @@ class SessionStore:
         return sessions
 
     def delete(self, session_id: str) -> None:
-        """指定session snapshotだけを削除する。checkpoint削除はrunnerが担当する"""
+        """Delete only this session's snapshot. The runner owns checkpoint deletion."""
         with self._lock, self._connection:
             self._connection.execute("DELETE FROM discussion_sessions WHERE id = ?", (session_id,))
 
     def close(self) -> None:
-        """新しいI/Oを受け付けない時点でSQLite connectionを閉じる"""
+        """Close the SQLite connection once new I/O has stopped."""
         with self._lock:
             self._connection.close()
 
 
 def _session_payload(session: DiscussionSession) -> dict[str, Any]:
-    """runtime専用lock・event・token差分を除いた永続化payloadを返す"""
+    """Build a storage payload without runtime locks, events or token deltas."""
     return {
         "schema_version": _SCHEMA_VERSION,
         "request": asdict(session.request),
@@ -123,15 +120,15 @@ def _session_payload(session: DiscussionSession) -> dict[str, Any]:
 
 
 def _connect(path: Path) -> sqlite3.Connection:
-    """同時書き込み待機とPOSIX file権限を設定したSQLite connectionを返す"""
+    """Return a SQLite connection with a busy timeout and POSIX file permissions."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if os.name == "posix" and path.parent.name == ".data":
-        # 既定保存directoryにはWALも作られるため、database本体だけでなくdirectoryも所有者限定にする
+        # Limit the default directory to its owner because it also holds WAL files.
         path.parent.chmod(0o700)
     connection = sqlite3.connect(path, timeout=30, check_same_thread=False)
     if os.name == "posix":
         try:
-            # 入力とpromptを保存するため、umask任せのworld-readableなfileを残さない
+            # Stored inputs and prompts require explicit file permissions regardless of the umask.
             path.chmod(0o600)
         except OSError:
             connection.close()
@@ -140,9 +137,9 @@ def _connect(path: Path) -> sqlite3.Connection:
 
 
 def _restore_session(session_id: str, payload: dict[str, Any]) -> tuple[DiscussionSession, bool]:
-    """保存payloadをruntime sessionへ戻し、実行中断を検出したかも返す"""
+    """Restore a runtime session and indicate whether its previous run was interrupted."""
     if payload.get("schema_version") != _SCHEMA_VERSION:
-        # 未知の形式を推測して誤復元せず、個別rowを保全したままskipする
+        # Preserve and skip rows in unknown formats to avoid misinterpreting them.
         raise ValueError("unsupported session schema version")
     raw_status = str(payload["status"])
     if raw_status not in _KNOWN_STATUSES:
@@ -171,13 +168,13 @@ def _restore_session(session_id: str, payload: dict[str, Any]) -> tuple[Discussi
 
 
 def _parse_datetime(value: Any) -> datetime:
-    """ISO 8601文字列をtimezone付きdatetimeへ正規化する"""
+    """Normalize an ISO 8601 string to a time zone-aware datetime."""
     parsed = datetime.fromisoformat(str(value))
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
 
 
 def _json_default(value: Any) -> str:
-    """session payloadに含まれるdatetimeをISO 8601文字列へ変換する"""
+    """Convert session datetimes to ISO 8601 strings."""
     if isinstance(value, datetime):
         return value.isoformat()
     raise TypeError(f"Cannot convert this type to JSON: {type(value).__name__}")

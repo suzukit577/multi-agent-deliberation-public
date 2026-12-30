@@ -1,4 +1,4 @@
-"""調査要求のID、優先順、Evidenceによる完了状態を管理する"""
+"""Manage research request IDs, priorities and completion based on evidence."""
 
 from typing import Any
 
@@ -11,7 +11,7 @@ _PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
 def initialize_research_backlog(brief: dict[str, Any], *, search_enabled: bool = True) -> list[dict]:
-    """承認済みBriefの調査質問を初回のpending要求へ変換する"""
+    """Turn research questions from the approved brief into initial pending requests."""
     questions = clean_items(
         brief.get("research_questions"),
         settings.max_research_requests,
@@ -32,7 +32,7 @@ def initialize_research_backlog(brief: dict[str, Any], *, search_enabled: bool =
 
 
 def pending_research_requests(state: AgentState) -> list[dict]:
-    """未処理要求を重要度、直近cycle、IDの順で1 pass分だけ返す"""
+    """Select one pass of pending requests by priority, cycle recency and ID."""
     pending = [dict(item) for item in state.get("research_backlog", []) if item.get("status") == "pending"]
     pending.sort(
         key=lambda item: (
@@ -45,7 +45,7 @@ def pending_research_requests(state: AgentState) -> list[dict]:
 
 
 def merge_research_requests(state: AgentState, requests: list[dict[str, Any]]) -> list[dict]:
-    """新しい調査要求を重複排除し、既存IDを維持してbacklogへ追加する"""
+    """Add distinct research requests to the backlog and retain existing IDs."""
     backlog = [dict(item) for item in state.get("research_backlog", [])]
     by_question = {_question_key(item.get("question")): item for item in backlog}
     valid_issues = {str(item.get("id", "")) for item in state.get("issue_ledger", [])}
@@ -58,7 +58,7 @@ def merge_research_requests(state: AgentState, requests: list[dict[str, Any]]) -
         feedback_ids = [item for item in clean_items(raw.get("feedback_ids"), 6, 32) if item in valid_feedback]
         key = _question_key(question)
         if existing := by_question.get(key):
-            # 未確認だった同じ質問だけを再度pendingにし、回答済み検索の反復を避ける
+            # Reopen only matching unverified questions so answered searches need no repetition.
             if existing.get("status") == "unresolved":
                 existing["status"] = "pending"
                 existing["created_cycle"] = state.get("deliberation_cycles", 0) + 1
@@ -86,7 +86,7 @@ def merge_research_requests(state: AgentState, requests: list[dict[str, Any]]) -
 
 
 def research_requests_for_human_targets(state: AgentState, target_issue_ids: list[str]) -> list[dict]:
-    """Evidenceがない選択論点だけを、人間起点の追加調査要求へ変換する"""
+    """Create user-requested research tasks only for selected issues that lack evidence."""
     targets = set(target_issue_ids)
     return [
         {
@@ -104,7 +104,7 @@ def research_requests_for_human_targets(state: AgentState, target_issue_ids: lis
 def complete_research_requests(
     backlog: list[dict], active_ids: list[str], evidence: list[dict], research_pass: int
 ) -> list[dict]:
-    """今回のEvidence参照に基づき、対象要求をansweredまたはunresolvedへ確定する"""
+    """Mark relevant requests answered or unresolved using evidence references from this pass."""
     evidence_by_request: dict[str, list[str]] = {item: [] for item in active_ids}
     for item in evidence:
         for request_id in item.get("research_question_ids", []):
@@ -127,7 +127,7 @@ def complete_research_requests(
 
 
 def mark_pending_unresolved(backlog: list[dict]) -> list[dict]:
-    """検索不能になったpending要求を、未確認として画面と成果物へ残す"""
+    """Keep unverified requests visible in the UI and artifacts when search becomes unavailable."""
     return [{**item, "status": "unresolved"} if item.get("status") == "pending" else dict(item) for item in backlog]
 
 
@@ -141,7 +141,7 @@ def _request(
     issue_ids: list[str] | None = None,
     feedback_ids: list[str] | None = None,
 ) -> dict:
-    """共通fieldを持つ未処理調査要求を作る"""
+    """Build a pending research request with the shared fields."""
     return {
         "id": request_id,
         "question": question,
@@ -156,10 +156,10 @@ def _request(
 
 
 def _question_key(value: object) -> str:
-    """表記差だけの調査要求を重複登録しない比較keyを返す"""
+    """Return a comparison key that ignores superficial differences in wording."""
     return " ".join(str(value or "").strip().casefold().split())
 
 
 def _union(left: list, right: list, limit: int) -> list[str]:
-    """入力順を維持してID配列を重複排除する"""
+    """Remove duplicate IDs in input order."""
     return list(dict.fromkeys(str(item) for item in [*left, *right] if item))[:limit]

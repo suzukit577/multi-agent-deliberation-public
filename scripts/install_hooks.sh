@@ -4,6 +4,6 @@ set -eu
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 
-# .git/hooksを直接配布できないGitの仕様を避け、追跡可能なhook directoryへ切り替える
+# Use a tracked directory because Git does not distribute .git/hooks.
 git config core.hooksPath .githooks
-echo "Git hooksを有効化しました: .githooks"
+echo "Enabled Git hooks in .githooks."

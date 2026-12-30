@@ -1,4 +1,4 @@
-"""LangGraphの実行手順をUIから分離した議論ランナー"""
+"""Run deliberations through LangGraph independently of the UI."""
 
 from time import perf_counter
 from typing import Any, cast
@@ -26,19 +26,19 @@ from utils.output_guard import clean_text, normalize_items
 
 
 class DiscussionRunner:
-    """コンパイル済みLangGraphを1ノード単位で進めるUI非依存サービス"""
+    """Advance a compiled graph one node at a time without depending on the UI."""
 
     def __init__(self, graph):
-        """checkpointを保持するコンパイル済みグラフを受け取る"""
+        """Accept a compiled graph with checkpoint storage."""
         self._graph = graph
 
     @staticmethod
     def new_thread_id() -> str:
-        """checkpointを分離する一意なスレッドIDを生成する"""
+        """Generate a unique thread ID to isolate checkpoints."""
         return str(uuid4())
 
     def snapshot(self, thread_id: str | None) -> DiscussionSnapshot | None:
-        """指定スレッドのstate、次ノード、interrupt値をまとめて返す"""
+        """Return state, upcoming nodes and the interrupt value for a thread."""
         if not thread_id:
             return None
         raw = self._graph.get_state({"configurable": {"thread_id": thread_id}})
@@ -48,7 +48,7 @@ class DiscussionRunner:
         return DiscussionSnapshot(thread_id, state, next_node, interrupt_value)
 
     def delete_thread(self, thread_id: str | None) -> None:
-        """不要になったcheckpointer上のcheckpointを明示的に削除する"""
+        """Explicitly remove checkpoints no longer needed from storage."""
         if not thread_id:
             return
         checkpointer = getattr(self._graph, "checkpointer", None)
@@ -57,7 +57,7 @@ class DiscussionRunner:
             delete(thread_id)
 
     def close(self) -> None:
-        """永続checkpointerが所有するdatabase connectionを閉じる"""
+        """Close the database connection owned by the persistent checkpointer."""
         checkpointer = getattr(self._graph, "checkpointer", None)
         connection = getattr(checkpointer, "conn", None)
         close = getattr(connection, "close", None)
@@ -65,7 +65,7 @@ class DiscussionRunner:
             close()
 
     def prepare_start(self, request: RunRequest, thread_id: str | None = None) -> PreparedNode:
-        """新規stateとFacilitator promptを作り、まだLLMを呼ばずに返す"""
+        """Prepare fresh state and a Facilitator prompt without invoking the model."""
         thread_id = thread_id or self.new_thread_id()
         state = build_initial_state(
             request.question,
@@ -80,7 +80,7 @@ class DiscussionRunner:
         return prepare_node(thread_id, "facilitator_brief", state, state)
 
     def prepare_next(self, snapshot: DiscussionSnapshot) -> PreparedNode:
-        """現在snapshotから次の通常ノードと入力promptを準備する"""
+        """Prepare the next regular node and its prompt from the current snapshot."""
         if snapshot.waiting_for_input:
             raise ValueError("This discussion is waiting for input. Call the appropriate resume_*() method first.")
         if not snapshot.state or snapshot.next_node not in PROMPT_BUILDERS:
@@ -88,14 +88,14 @@ class DiscussionRunner:
         return prepare_node(snapshot.thread_id, cast(AgentRole, snapshot.next_node), snapshot.state, None)
 
     def execute(self, prepared: PreparedNode, on_delta: DeltaHandler | None = None) -> NodeExecution:
-        """準備済みノードを実行し、state・出力・メトリクスを返す"""
+        """Execute a prepared node and return state, output and metrics."""
         config = graph_config(prepared.thread_id)
         fragments: list[str] = []
         reviewer_fragments: dict[str, list[str]] = {}
         started = perf_counter()
         try:
             for chunk, metadata in self._graph.stream(prepared.graph_input, config, stream_mode="messages"):
-                # resume時には後続ノードのイベントも流れ得るため、今回の表示対象だけを採用する
+                # Resume may also emit events for later nodes. Select only the node being displayed.
                 if metadata.get("langgraph_node") != prepared.role:
                     continue
                 if text := content_to_text(chunk.content):
@@ -113,7 +113,7 @@ class DiscussionRunner:
             raise DiscussionExecutionError(prepared.role, exc) from exc
 
         elapsed = perf_counter() - started
-        # ノード実行後の状態は、チェックポイントから読み直したスナップショットで取得する
+        # Read post-execution state from a fresh checkpoint snapshot.
         snapshot = self.snapshot(prepared.thread_id)
         if not snapshot or not snapshot.state:
             raise DiscussionExecutionError(prepared.role, RuntimeError("Could not retrieve the state after execution."))
@@ -130,15 +130,15 @@ class DiscussionRunner:
         )
 
     def start(self, request: RunRequest, on_delta: DeltaHandler | None = None) -> NodeExecution:
-        """新規議論の準備とDecision Brief作成を一括で行う簡易API"""
+        """Prepare a new discussion and generate its Decision Brief in one call."""
         return self.execute(self.prepare_start(request), on_delta)
 
     def execute_next(self, snapshot: DiscussionSnapshot, on_delta: DeltaHandler | None = None) -> NodeExecution:
-        """interrupt前で停止中の通常ノードを1つだけ実行する"""
+        """Execute one regular node paused at a pre-execution interrupt."""
         return self.execute(self.prepare_next(snapshot), on_delta)
 
     def resume_brief(self, snapshot: DiscussionSnapshot, brief: dict[str, Any]) -> DiscussionSnapshot:
-        """Brief確認を編集済み内容で再開し、最初の実行ノード直前まで進める"""
+        """Resume with the edited brief and pause before the first execution node."""
         self._require_interrupt(snapshot, "brief_review")
         interrupt_value = snapshot.interrupt_value if isinstance(snapshot.interrupt_value, dict) else {}
         original = interrupt_value.get("brief", {}) if isinstance(interrupt_value.get("brief"), dict) else {}
@@ -165,7 +165,7 @@ class DiscussionRunner:
         feedback: str,
         target_issue_ids: list[str] | None = None,
     ) -> DiscussionSnapshot:
-        """最終確認を承認または追加検討指示で再開する"""
+        """Resume final review with approval or a request for further deliberation."""
         self._require_interrupt(snapshot, "decision_review")
         normalized_action = "continue" if action == "continue" else "accept"
         interrupt_value = snapshot.interrupt_value if isinstance(snapshot.interrupt_value, dict) else {}
@@ -180,7 +180,7 @@ class DiscussionRunner:
             for item in (snapshot.state or {}).get("issue_ledger", [])
             if item.get("status") == "open"
         }
-        # 解決済み・未知の論点を後続agentへ渡すと、台帳の参照整合性が崩れるため境界で拒否する
+        # Reject resolved or unknown issues at the boundary to protect references in downstream agents.
         if normalized_action == "continue" and any(item not in open_issue_ids for item in requested_targets):
             raise DiscussionInputError("Choose only open issues for the next round.")
         self._resume(
@@ -194,7 +194,7 @@ class DiscussionRunner:
         return self._snapshot_after_resume(snapshot, "the final review")
 
     def _resume(self, snapshot: DiscussionSnapshot, value: Any) -> None:
-        """軽量なinterruptノードを再開し、次の停止点まで進める"""
+        """Resume a lightweight interrupt node and advance to the next pause."""
         try:
             list(
                 self._graph.stream(
@@ -207,7 +207,7 @@ class DiscussionRunner:
             raise DiscussionExecutionError(snapshot.next_node or "interrupt", exc) from exc
 
     def _snapshot_after_resume(self, previous: DiscussionSnapshot, operation: str) -> DiscussionSnapshot:
-        """再開後snapshotを取得し、checkpoint欠落を実行エラーとして扱う"""
+        """Read the resumed snapshot and raise an execution error for a missing checkpoint."""
         resumed = self.snapshot(previous.thread_id)
         if resumed is None:
             raise RuntimeError(f"Could not retrieve the state after {operation}.")
@@ -215,13 +215,13 @@ class DiscussionRunner:
 
     @staticmethod
     def _require_interrupt(snapshot: DiscussionSnapshot, expected_node: str) -> None:
-        """想定したinterrupt以外を誤って再開しないよう検証する"""
+        """Verify the expected interrupt before resuming."""
         if snapshot.next_node != expected_node or not snapshot.waiting_for_input:
             raise ValueError(f"The discussion is not waiting for input at {expected_node}.")
 
     @staticmethod
     def _reviewer_id(metadata: dict[str, Any]) -> str:
-        """LangChain tagから並列実行中の専門視点IDを取り出す"""
+        """Extract the concurrent reviewer's perspective ID from LangChain tags."""
         for tag in metadata.get("tags", []):
             if isinstance(tag, str) and tag.startswith("reviewer:"):
                 return tag.partition(":")[2]
@@ -229,7 +229,7 @@ class DiscussionRunner:
 
     @staticmethod
     def _raw_output(fragments: list[str], reviewer_fragments: dict[str, list[str]]) -> str:
-        """通常出力または専門視点別の構造化出力ログを組み立てる"""
+        """Build an output log for a regular node or structured responses by perspective."""
         if not reviewer_fragments:
             return "".join(fragments)
         sections = [f"[{reviewer_id}]\n{''.join(parts)}" for reviewer_id, parts in reviewer_fragments.items()]

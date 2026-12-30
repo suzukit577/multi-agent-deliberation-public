@@ -1,4 +1,4 @@
-"""LLM provider factory の構成テスト"""
+"""Test configuration of the model client factory."""
 
 import os
 import unittest
@@ -13,15 +13,15 @@ from settings import settings
 
 
 class LLMClientTest(unittest.TestCase):
-    """APIを呼ばずOpenAI clientの安全な初期化だけを検証する"""
+    """Check OpenAI client initialization without API calls."""
 
     def test_openai_requires_api_key(self) -> None:
-        """OpenAI 選択時に認証設定漏れを事前検知する"""
+        """Detect missing credentials before using OpenAI."""
         with patch.dict(os.environ, {}, clear=True):
             self.assertIn("OPENAI_API_KEY", setup_error())
 
     def test_openai_model_uses_responses_api(self) -> None:
-        """OpenAI adapter が Responses API と指定した token 上限を使う"""
+        """Use the Responses API and the requested token limit in the OpenAI adapter."""
         with (
             patch.dict(os.environ, {"OPENAI_API_KEY": "test"}),  # pragma: allowlist secret
             patch.object(settings, "openai_store_responses", False),
@@ -29,7 +29,7 @@ class LLMClientTest(unittest.TestCase):
             model: Any = get_chat_model("test-model", 0.0, 123, "low")
 
         self.assertEqual(model.model_name, "test-model")
-        # ChatOpenAIは入力名max_completion_tokensを内部属性max_tokensへ正規化する
+        # ChatOpenAI maps the max_completion_tokens argument to its max_tokens attribute.
         self.assertEqual(model.max_tokens, 123)
         self.assertEqual(model.reasoning_effort, "low")
         self.assertEqual(model.verbosity, "medium")
@@ -45,7 +45,7 @@ class LLMClientTest(unittest.TestCase):
         self.assertEqual(payload["text"], {"verbosity": "medium"})
 
     def test_openai_without_reasoning_keeps_agent_temperature(self) -> None:
-        """推論なしを選んだ場合だけエージェント別temperatureをAPIへ渡す"""
+        """Send role-specific temperatures only when reasoning is off."""
         with patch.dict(os.environ, {"OPENAI_API_KEY": "test"}):  # pragma: allowlist secret
             model: Any = get_chat_model("test-model", 0.4, 123, "none")
 
@@ -53,7 +53,7 @@ class LLMClientTest(unittest.TestCase):
         self.assertEqual(model.temperature, 0.4)
 
     def test_astra_uses_supported_reasoning_floor(self) -> None:
-        """Astraで未対応のnone指定はlowへ補正する"""
+        """Map unsupported reasoning effort none to low for Astra."""
         with patch.dict(os.environ, {"OPENAI_API_KEY": "test"}):  # pragma: allowlist secret
             model: Any = get_chat_model("gpt-6-astra", 0.4, 123, "none")
 

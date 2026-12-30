@@ -4,7 +4,7 @@ import type { AgentMessage, DiscussionView } from "./domain/runtime";
 import { messagesByRound, progressFor } from "./utils";
 
 function message(role: AgentMessage["role"], round: number): AgentMessage {
-  /** グループ化テストに不要な発言属性を共通の最小値で補う */
+  /** Supply minimal shared values for turn fields unrelated to grouping. */
   return {
     role,
     round,
@@ -28,7 +28,7 @@ function message(role: AgentMessage["role"], round: number): AgentMessage {
 }
 
 function view(status: DiscussionView["status"]): DiscussionView {
-  /** 進捗計算の状態差だけを指定できるDiscussionViewを作る */
+  /** Build a DiscussionView with only the state changes relevant to progress. */
   return {
     id: "test",
     status,

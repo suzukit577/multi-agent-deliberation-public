@@ -1,4 +1,4 @@
-"""FastAPIのブラウザー公開範囲とエラー境界を検証する"""
+"""Check browser access and public error handling in FastAPI."""
 
 import unittest
 from unittest.mock import MagicMock
@@ -12,24 +12,24 @@ from backend.session import DiscussionNotFoundError
 
 
 class ApiSecurityConfigTest(unittest.TestCase):
-    """認証なしAPIを任意originへ公開しないための設定を検証する"""
+    """Restrict browser origins for the unauthenticated API."""
 
     @classmethod
     def setUpClass(cls) -> None:
-        """テストモジュール内でHTTP clientを共有する"""
+        """Share an HTTP client across the test module."""
         cls.client = TestClient(app, base_url="http://localhost")
 
     def setUp(self) -> None:
-        """resource lifecycleと分離したmanager代替をAPIへ注入する"""
+        """Inject a manager stub independent of application resource management."""
         self.manager = MagicMock(spec=DiscussionManager)
         app.dependency_overrides[get_discussion_manager] = lambda: self.manager
 
     def tearDown(self) -> None:
-        """依存差し替えを次のテストへ残さない"""
+        """Remove dependency overrides before the next test."""
         app.dependency_overrides.clear()
 
     def test_cors_allows_only_local_vite_origin(self) -> None:
-        """開発用localhostは許可し、任意の外部originにはCORS許可を返さない"""
+        """Allow the local development origin and withhold CORS permission from arbitrary external origins."""
         allowed = self.client.options(
             "/api/v1/health",
             headers={"Origin": "http://127.0.0.1:5173", "Access-Control-Request-Method": "GET"},
@@ -45,7 +45,7 @@ class ApiSecurityConfigTest(unittest.TestCase):
         self.assertNotIn("access-control-allow-origin", denied.headers)
 
     def test_host_header_is_limited_to_local_names(self) -> None:
-        """DNS rebindingに使われる外部HostをAPI処理へ到達させない"""
+        """Reject external Host values before API processing to guard against DNS rebinding."""
         allowed = self.client.get("/api/v1/health", headers={"Host": "localhost:8000"})
         denied = self.client.get("/api/v1/health", headers={"Host": "evil.example"})
 
@@ -53,7 +53,7 @@ class ApiSecurityConfigTest(unittest.TestCase):
         self.assertEqual(denied.status_code, 400)
 
     def test_unknown_resource_uses_public_error_message(self) -> None:
-        """不明セッションの内部KeyErrorをレスポンスへ公開しない"""
+        """Keep internal KeyError details out of unknown-session responses."""
         self.manager.view.side_effect = DiscussionNotFoundError("not-found")
 
         response = self.client.get("/api/v1/discussions/not-found")

@@ -1,4 +1,4 @@
-"""公開入力、実行予算、グラフ、採点用記録の境界を外部通信なしで検証する"""
+"""Check public inputs, budgets, graph execution and scoring records offline."""
 
 import json
 from pathlib import Path
@@ -23,10 +23,10 @@ from settings import settings
 
 
 class FixtureProvider:
-    """実際の送信直前に渡された入力を記録し、各役割に固定の構造化応答を返す"""
+    """Capture the input at the request boundary and return a fixed structured reply for each role."""
 
     def __init__(self, case):
-        """役割ごとの応答と比較対象を保持する"""
+        """Store role-specific replies and expected inputs."""
         self.case = case
         self.sent = []
         self.options = [dict(id=f"O{i}", name=f"Plan {i}", summary="example") for i in (1, 2)]
@@ -46,13 +46,13 @@ class FixtureProvider:
         )
 
     def bind(self, *, response_format):
-        """標準グラフで利用する型を呼び出しごとに照合する"""
+        """Check each call against the types used by the standard graph."""
 
         schema = response_format["json_schema"]
         assert schema["strict"] is True
 
         def invoke(messages, config):
-            """架空のモデルは与えられた原文と整合する最小限の出力を返す"""
+            """Return minimal simulated output consistent with the supplied sources."""
             self.sent.append(messages[-1].content)
             args = {
                 "SingleOutput": dict(options=self.options, record=self.record),
@@ -84,10 +84,19 @@ class FixtureProvider:
 
 
 class ComparisonTest(TestCase):
-    """同一条件と停止判定に関する回帰を検出する"""
+    """Check comparison conditions and stopping rules for regressions."""
+
+    def test_source_docstrings_do_not_change_the_model_input(self):
+        """Keep model-facing descriptions stable when editing class documentation."""
+        schema = SingleOutput.model_json_schema()
+        with (
+            patch.object(SingleOutput, "__doc__", "Edited response documentation."),
+            patch.object(Option, "__doc__", "Edited option documentation."),
+        ):
+            self.assertEqual(SingleOutput.model_json_schema(), schema)
 
     def test_revision_requires_a_clean_checkout_and_system_git(self):
-        """変更があれば版を採用せず、固定の引数と実行先でだけ版を確認する"""
+        """Reject a dirty revision and query the version with a fixed executable and arguments."""
         with (
             patch("evaluation.run_baseline.shutil.which", return_value="git") as which,
             patch("evaluation.run_baseline.subprocess.check_output") as command,
@@ -104,7 +113,7 @@ class ComparisonTest(TestCase):
             command.assert_called_with(["/usr/bin/git", "rev-parse", "HEAD"], cwd=ROOT, shell=False)
 
     def test_schedule_and_both_workflows(self):
-        """すべての生成に同じ全文を渡し、回数と履歴を方式別に記録する"""
+        """Provide the same full text to every call and record counts and history by method."""
         cases = load_cases()
         plan = schedule(cases)
         self.assertEqual(len(plan), 18)
@@ -137,7 +146,7 @@ class ComparisonTest(TestCase):
                 self.assertTrue(message.endswith(fixed_text(case)))
 
     def test_all_planned_trials_produce_distinct_review_packets_offline(self):
-        """3事例の全反復を混ぜず、方式や使用量を伏せた採点資料と集計へ対応付ける"""
+        """Match each repeat of the three cases to blinded scoring materials and summaries without disclosing method or usage."""
         cases = load_cases()
         with patch("evaluation.run_baseline.revision", return_value="a" * 40):
             plan = manifest(cases)
@@ -158,7 +167,7 @@ class ComparisonTest(TestCase):
             self.assertCountEqual(plan["review_order"], [row["artifact_id"] for row in rows])
 
     def test_focused_plan_preserves_inputs_and_reaches_the_editor_after_one_round(self):
-        """3事例とも単独と短い合議を別々に記録し、最終生成と2視点の取得を確認する"""
+        """For each of three cases, separate single-pass and short deliberation records and check final generation and two reviews."""
         cases = load_cases()
         with patch("evaluation.run_baseline.revision", return_value="b" * 40):
             plan = manifest(cases, "focused", 10)
@@ -186,7 +195,7 @@ class ComparisonTest(TestCase):
             summarize(dict(plan, profile="standard"), rows)
 
     def test_low_verbosity_is_applied_to_both_arms_and_checked_on_replay(self):
-        """回答の詳しさだけを両方式で変更し、別条件の記録を同じ測定へ混ぜない"""
+        """Vary only answer detail for both methods and keep measurements from different conditions separate."""
         cases = load_cases()
         with patch("evaluation.run_baseline.revision", return_value="a" * 40):
             plan = manifest(cases, "focused", 5, verbosity="low")
@@ -209,7 +218,7 @@ class ComparisonTest(TestCase):
             summarize(dict(plan, verbosity="medium"), rows)
 
     def test_reserve_accounts_for_whole_panel_and_editor(self):
-        """並列レビュー後に最終生成枠を残せないときは呼び出し前に停止する"""
+        """Stop before parallel reviews if the final generation would no longer fit."""
         meter = Meter("case")
         meter.calls = [{}] * (CALLS - 3)
         meter.check_intermediate(2, settings.reviewer_max_output_tokens)
@@ -230,7 +239,7 @@ class ComparisonTest(TestCase):
         self.assertEqual(meter.flags, {"editor_reserve"})
 
     def test_spend_target_is_checked_before_starting_each_trial(self):
-        """次の試行の概算を含めて目安を超えるときと無効な値で停止する"""
+        """Stop for invalid values or when the next trial's estimate would exceed the spending target."""
         with patch("evaluation.run_baseline.revision", return_value="a" * 40):
             plan = manifest(load_cases(), "focused", 10)
         check_trial_budget(plan, 8)
@@ -241,7 +250,7 @@ class ComparisonTest(TestCase):
                 check_trial_budget(dict(plan, max_usd=limit), 0)
 
     def test_limits_unknown_usage_and_incomplete(self):
-        """上限に収まらない並列要求と使用量不明後の追加要求を禁止する"""
+        """Block oversized parallel batches and additional requests after unknown usage."""
         meter = Meter("case")
         meter.calls = [{}] * (CALLS - 2)
         with self.assertRaises(StopRun):
@@ -264,7 +273,7 @@ class ComparisonTest(TestCase):
         chain.invoke.assert_called_once()
 
     def test_rate_limit_does_not_imply_insufficient_quota(self):
-        """明示的な残高不足と通常の利用制限を区別し、どちらも次の生成を止める"""
+        """Distinguish explicit insufficient credit from rate limits and stop generation in both cases."""
         response = httpx2.Response(429, request=httpx2.Request("POST", "https://example.invalid"))
         for body, flag in (
             ({"code": "insufficient_quota"}, "insufficient_quota"),
@@ -287,11 +296,11 @@ class ComparisonTest(TestCase):
                 chain.invoke.assert_called_once()
 
     def test_sdk_retains_tokens_for_invalid_json_with_the_same_strict_schema(self):
-        """自動パース時の送信形式を保ち、途中で切れた応答の使用量も記録する"""
+        """Preserve the automatic parser's request format and record usage for truncated output."""
         requests = []
 
         def respond(request):
-            """外部送信せず、同じスキーマで完全な応答と途中で切れた応答を返す"""
+            """Simulate complete and truncated responses under the same schema without sending requests."""
             requests.append(json.loads(request.content))
             complete = len(requests) < 3
             status = "completed" if complete else "incomplete"
@@ -348,7 +357,7 @@ class ComparisonTest(TestCase):
         self.assertEqual(len(requests), 3)
 
     def test_truncated_json_keeps_usage_without_repair_or_retry(self):
-        """JSON が途中で切れても料金計算に使う使用量は読み取れる"""
+        """Recover billable usage even when the JSON response is truncated."""
         meter = Meter("case")
         chain = Mock()
         chain.invoke.return_value = AIMessage(
@@ -371,7 +380,7 @@ class ComparisonTest(TestCase):
         chain.invoke.assert_called_once()
 
     def test_unknown_source_and_missing_review(self):
-        """不正参照の除去や空の履歴で生成失敗を隠さない"""
+        """Keep generation failures visible after filtering invalid references or receiving empty history."""
         case = load_cases()[0]
         state = initial(case)
         state["final_report"] = {"missing_review_perspective_ids": ["risk"], "unresolved_research_request_ids": ["R1"]}

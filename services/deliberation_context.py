@@ -1,4 +1,4 @@
-"""agentノードのprompt、cycle番号、表示内容を共通規則で組み立てる"""
+"""Build prompts, cycle numbers and display content consistently for agent nodes."""
 
 from collections.abc import Mapping
 from typing import Any
@@ -15,7 +15,7 @@ from services.discussion_models import AgentRole, PreparedNode
 
 
 def _review_panel_prompt(state: AgentState) -> dict[str, str]:
-    """並列実行する各専門ロールのpromptを1つのinspectable dictへまとめる"""
+    """Collect prompts for concurrent specialists in one inspectable dictionary."""
     result: dict[str, str] = {}
     for perspective_id in state["brief"].get("selected_perspectives", [])[: state["reviewer_count"]]:
         if perspective := PERSPECTIVES.get(perspective_id):
@@ -43,11 +43,11 @@ def prepare_node(
     state_before: AgentState,
     graph_input: AgentState | None,
 ) -> PreparedNode:
-    """ロールに対応するpromptと熟議cycle番号を確定する"""
+    """Determine the prompt and deliberation cycle for the role."""
     return PreparedNode(
         thread_id=thread_id,
         role=role,
-        # 自動再設計も独立cycleとして表示し、どの反証で案が変わったか追えるようにする
+        # Show automatic revisions as separate cycles so users can trace a change to its challenge.
         round_number=0 if role == "facilitator_brief" else state_before.get("deliberation_cycles", 0) + 1,
         state_before=state_before,
         input_prompt=PROMPT_BUILDERS[role](state_before),
@@ -56,12 +56,12 @@ def prepare_node(
 
 
 def graph_config(thread_id: str) -> dict[str, Any]:
-    """全グラフ呼び出しで共有するcheckpoint識別子を作る"""
+    """Build the checkpoint identifier shared across graph calls."""
     return {"configurable": {"thread_id": thread_id}}
 
 
 def latest_metrics(state: Mapping[str, Any], role: AgentRole) -> dict[str, Any]:
-    """指定ロールの直近メトリクスを返す"""
+    """Return the latest metrics for a role."""
     metrics_role = "facilitator" if role.startswith("facilitator_") else role
     if role == "strategist_response":
         metrics_role = "strategist"
@@ -69,7 +69,7 @@ def latest_metrics(state: Mapping[str, Any], role: AgentRole) -> dict[str, Any]:
 
 
 def content_for(role: AgentRole, state: AgentState) -> Any:
-    """stateからUI履歴へ保存するロール別コンテンツを取り出す"""
+    """Extract the role's UI history content from state."""
     values = {
         "facilitator_brief": state["brief"],
         "researcher": {
@@ -85,7 +85,7 @@ def content_for(role: AgentRole, state: AgentState) -> Any:
         "facilitator_synthesis": {
             **state["synthesis"],
             "issue_ledger": state["issue_ledger"],
-            # 旧snapshotには監査fieldがないため、復元時は空の監査として扱う
+            # Treat a missing audit field in older snapshots as an empty audit.
             "issue_audit": state.get("issue_audit", {}),
         },
         "decision_editor": state["final_report"],

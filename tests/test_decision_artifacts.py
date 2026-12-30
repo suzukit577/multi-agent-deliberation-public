@@ -1,4 +1,4 @@
-"""Decision Record成果物とメトリクス集約を検証する"""
+"""Check Decision Record artifacts and metric aggregation."""
 
 import json
 import unittest
@@ -8,10 +8,10 @@ from utils.decision_artifacts import build_markdown_report, build_trace_json, su
 
 
 class DecisionArtifactsTest(unittest.TestCase):
-    """ダウンロード成果物が根拠・異論・実行項目を保持することを保護する"""
+    """Preserve evidence, dissent and actions in downloads."""
 
     def test_report_contains_clickable_evidence_and_actions(self) -> None:
-        """MarkdownへEvidence URLと担当・時期付きactionを出力する"""
+        """Export evidence URLs and actions with owners and timing to Markdown."""
         state = build_initial_state("導入方法を決める", model="gpt-test")
         state["brief"] = {"decision_statement": "段階導入を判断する"}
         state["evidence"] = [
@@ -98,7 +98,7 @@ class DecisionArtifactsTest(unittest.TestCase):
         self.assertEqual(trace["interventions"][0]["data"]["action"], "accept")
 
     def test_report_translates_reserved_criteria_without_changing_trace(self) -> None:
-        """台帳の予約値だけを英語で表示し、入力済みの判断基準と実行記録は維持する"""
+        """Translate only reserved register values and preserve entered criteria and run records."""
         state = build_initial_state("Choose a trial", model="gpt-test")
         criteria = ["横断", "未分類", "主要リスク"]
         state["issue_ledger"] = [{"id": f"I{n}", "criterion": criterion} for n, criterion in enumerate(criteria, 1)]
@@ -112,7 +112,7 @@ class DecisionArtifactsTest(unittest.TestCase):
         self.assertEqual([item["criterion"] for item in trace["state"]["issue_ledger"]], criteria)
 
     def test_metrics_are_aggregated_by_role(self) -> None:
-        """複数callのtokenと時間をrole別・全体へ正しく合算する"""
+        """Sum tokens and duration by role and across calls."""
         summary = summarize_metrics({
             "researcher": [{"prompt_tokens": 10, "eval_tokens": 5, "llm_call_ms": 100, "eval_ms": 50}],
             "strategist": [{"prompt_tokens": 20, "eval_tokens": 7, "llm_call_ms": 200, "eval_ms": 100}],
@@ -123,7 +123,7 @@ class DecisionArtifactsTest(unittest.TestCase):
         self.assertEqual(summary["slowest_role"], "strategist")
 
     def test_evidence_title_cannot_break_markdown_link(self) -> None:
-        """Web由来titleの括弧をescapeし、別linkや画像構文への変形を防ぐ"""
+        """Escape brackets in web titles to prevent unintended links or images."""
         state = build_initial_state("導入方法を決める", model="gpt-test")
         state["evidence"] = [
             {

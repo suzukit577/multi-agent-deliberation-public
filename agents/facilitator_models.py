@@ -1,12 +1,14 @@
-"""Facilitatorの構造化出力schemaを定義する"""
+"""Define the Facilitator's structured output schemas."""
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DecisionBriefOutput(BaseModel):
-    """最初のHuman Checkpointへ提示するDecision Brief"""
+    """Decision Brief for the first Human Checkpoint."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "最初のHuman Checkpointへ提示するDecision Brief"})
 
     decision_statement: str
     scope: str
@@ -19,7 +21,9 @@ class DecisionBriefOutput(BaseModel):
 
 
 class IssueUpdateOutput(BaseModel):
-    """Facilitatorが追加または更新する単一論点"""
+    """One issue added or updated by the Facilitator."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "Facilitatorが追加または更新する単一論点"})
 
     id: str = ""
     criterion: str
@@ -34,7 +38,9 @@ class IssueUpdateOutput(BaseModel):
 
 
 class CriterionCoverageOutput(BaseModel):
-    """1つの判断基準に対する論点の網羅状況"""
+    """Coverage of one decision criterion by the issues."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "1つの判断基準に対する論点の網羅状況"})
 
     criterion: str
     status: Literal["tracked", "clear", "uncertain"] = "uncertain"
@@ -43,7 +49,11 @@ class CriterionCoverageOutput(BaseModel):
 
 
 class IssueAuditOutput(BaseModel):
-    """論点集合の網羅性、重複、明瞭性に関するFacilitatorの監査結果"""
+    """The Facilitator's assessment of issue coverage, duplication and clarity."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "論点集合の網羅性、重複、明瞭性に関するFacilitatorの監査結果"}
+    )
 
     criterion_coverage: list[CriterionCoverageOutput] = Field(default_factory=list)
     overlap_warnings: list[str] = Field(default_factory=list)
@@ -51,7 +61,9 @@ class IssueAuditOutput(BaseModel):
 
 
 class ResearchRequestOutput(BaseModel):
-    """追加調査が必要な質問と、その根拠となるFeedback・論点"""
+    """Question requiring more research with its supporting feedback and issues."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "追加調査が必要な質問と、その根拠となるFeedback・論点"})
 
     question: str
     reason: str
@@ -61,7 +73,9 @@ class ResearchRequestOutput(BaseModel):
 
 
 class SynthesisOutput(BaseModel):
-    """最終確認前に統合する推奨案と論点更新"""
+    """Recommendation and issue updates for final review."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "最終確認前に統合する推奨案と論点更新"})
 
     recommendation_id: str = ""
     recommendation: str = ""

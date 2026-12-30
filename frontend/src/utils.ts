@@ -5,7 +5,7 @@ import type {
   MetricsSummary,
 } from "./domain/runtime";
 
-// terminal判定を画面ごとに重複させず、SSE切断と操作可否で同じ状態集合を使う
+// Share terminal states between SSE teardown and controls across screens.
 export const terminalStatuses = new Set(["stopped", "complete", "failed"]);
 
 export const roleLabels: Record<AgentRole | string, string> = {
@@ -24,7 +24,7 @@ export function messagesByRound(
   messages: AgentMessage[],
 ): Map<number, AgentMessage[]> {
   const rounds = new Map<number, AgentMessage[]>();
-  // 判断の前提と意思決定記録は専用表示するため、検討サイクルの履歴へ重複掲載しない
+  // Keep the brief and final record in their dedicated views to avoid repeating them in cycle history.
   for (const message of messages.filter(
     (item) => item.round > 0 && item.role !== "decision_editor",
   )) {

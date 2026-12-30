@@ -1,4 +1,4 @@
-"""DiscussionRunnerをユーザー入力なしで完了まで進めるヘッドレス実行"""
+"""Drive DiscussionRunner to completion without interactive input."""
 
 from collections.abc import Callable
 from typing import Any
@@ -15,12 +15,12 @@ def run_to_completion(
     request: RunRequest,
     on_execution: ExecutionHandler | None = None,
 ) -> tuple[AgentState, list[dict[str, Any]]]:
-    """Briefと推奨案を自動承認し、熟議を最後まで実行する"""
+    """Approve the brief and recommendation automatically and complete the deliberation."""
     messages: list[dict[str, Any]] = []
     execution = runner.start(request)
     _record(execution, messages, on_execution)
 
-    # 自動追加調査を含めても十分な上限を固定し、routing不具合による無限実行を防ぐ
+    # Bound execution to prevent routing loops while allowing automatic follow-up research.
     max_steps = 32
     for _ in range(max_steps):
         snapshot = runner.snapshot(execution.thread_id)
@@ -29,7 +29,7 @@ def run_to_completion(
         if snapshot.complete:
             return snapshot.state, messages
         if snapshot.waiting_for_input:
-            # CLIは無人実行を保証するため、Briefと最終推奨を編集せず承認する
+            # Approve the brief and final recommendation unchanged so CLI runs need no user input.
             if snapshot.next_node == "brief_review":
                 value = snapshot.interrupt_value if isinstance(snapshot.interrupt_value, dict) else {}
                 runner.resume_brief(snapshot, value.get("brief", {}))
@@ -48,7 +48,7 @@ def _record(
     messages: list[dict[str, Any]],
     on_execution: ExecutionHandler | None,
 ) -> None:
-    """ノード結果を履歴へ追加し、任意の進捗コールバックへ通知する"""
+    """Append a node result to history and notify the optional progress callback."""
     messages.append(execution.to_message())
     if on_execution:
         on_execution(execution)

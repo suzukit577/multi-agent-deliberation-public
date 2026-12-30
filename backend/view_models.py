@@ -1,4 +1,4 @@
-"""REST snapshot、実行履歴、Human Checkpointのresponse契約"""
+"""Define REST responses for snapshots, run history and Human Checkpoints."""
 
 from datetime import datetime
 from typing import Annotated, Any, Literal
@@ -18,14 +18,14 @@ from services.discussion_models import AgentRole
 
 
 class BriefCheckpointView(BaseModel):
-    """Decision Briefの編集を要求するinterrupt値"""
+    """Interrupt requesting edits to the Decision Brief."""
 
     kind: Literal["brief"]
     brief: DecisionBriefView
 
 
 class DecisionCheckpointView(BaseModel):
-    """推奨案の承認または追加検討を要求するinterrupt値"""
+    """Interrupt requesting approval or further deliberation."""
 
     kind: Literal["decision"]
     synthesis: SynthesisView
@@ -39,7 +39,7 @@ CheckpointView = Annotated[BriefCheckpointView | DecisionCheckpointView, Field(d
 
 
 class AgentMessageView(BaseModel):
-    """確定済みAgent出力と監査情報"""
+    """Completed agent output and audit information."""
 
     role: AgentRole
     round: int = 0
@@ -51,7 +51,7 @@ class AgentMessageView(BaseModel):
 
 
 class InterventionView(BaseModel):
-    """監査履歴とtraceに保存する受理済み介入"""
+    """Accepted intervention for the audit history and trace."""
 
     id: str
     type: InterventionType
@@ -60,7 +60,7 @@ class InterventionView(BaseModel):
 
 
 class MetricsRoleView(BaseModel):
-    """単一Agent roleの集約済み実行メトリクス"""
+    """Aggregated execution metrics for one role."""
 
     role: str
     calls: int = 0
@@ -74,7 +74,7 @@ class MetricsRoleView(BaseModel):
 
 
 class MetricsSummaryView(BaseModel):
-    """実行全体とrole別のメトリクス集計"""
+    """Metrics for the full run and each role."""
 
     calls: int = 0
     prompt_tokens: int = 0
@@ -89,7 +89,7 @@ class MetricsSummaryView(BaseModel):
 
 
 class DiscussionView(BaseModel):
-    """Reactが再接続時にも画面を復元できる議論snapshot"""
+    """Discussion snapshot for restoring the React view after reconnection."""
 
     id: str
     status: Literal[
@@ -117,7 +117,7 @@ class DiscussionView(BaseModel):
 
 
 class RuntimeDefaultsView(BaseModel):
-    """開始画面へ返す既定実行設定"""
+    """Default settings returned to the start screen."""
 
     profile: str
     reasoning_effort: Literal["none", "low", "medium"]
@@ -125,7 +125,7 @@ class RuntimeDefaultsView(BaseModel):
 
 
 class RunProfileView(BaseModel):
-    """実行モードごとの表示情報とbudget"""
+    """Display information and budget for a run profile."""
 
     label: str
     description: str
@@ -137,28 +137,28 @@ class RunProfileView(BaseModel):
 
 
 class ModelPresetView(BaseModel):
-    """開始画面へ公開するOpenAIモデル候補"""
+    """OpenAI model option for the start screen."""
 
     label: str
     description: str
 
 
 class PerspectiveView(BaseModel):
-    """Facilitatorが選択できる専門視点"""
+    """Specialist perspective available to the Facilitator."""
 
     label: str
     mandate: str
 
 
 class ExampleView(BaseModel):
-    """開始画面へ表示する架空の例題"""
+    """Fictional example for the start screen."""
 
     label: str
     theme: str
 
 
 class RuntimeLimitsView(BaseModel):
-    """Frontend入力検証へ公開する文字数上限"""
+    """Character limits for client-side validation."""
 
     question: int
     context: int
@@ -166,7 +166,7 @@ class RuntimeLimitsView(BaseModel):
 
 
 class RuntimeConfigView(BaseModel):
-    """開始画面に必要な公開設定のresponse契約"""
+    """Public settings required by the start screen."""
 
     defaults: RuntimeDefaultsView
     profiles: dict[str, RunProfileView]

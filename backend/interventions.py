@@ -1,4 +1,4 @@
-"""Human Checkpointへの介入を検証し、議論の状態遷移と監査記録へ反映する"""
+"""Validate checkpoint interventions and update the discussion state and audit trail."""
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -30,7 +30,7 @@ ViewGetter = Callable[[str], DiscussionView]
 
 
 class InterventionHandler:
-    """型付き介入をLangGraph再開または協調停止へ変換する"""
+    """Translate typed interventions into LangGraph resumption or cooperative stopping."""
 
     def __init__(
         self,
@@ -40,7 +40,7 @@ class InterventionHandler:
         get_session: SessionGetter,
         get_view: ViewGetter,
     ) -> None:
-        """状態遷移に必要な共有runner、worker、session参照を保持する"""
+        """Keep references to the shared runner, workers and sessions used for transitions."""
         self._runner = runner
         self._worker = worker
         self._executor = executor
@@ -48,7 +48,7 @@ class InterventionHandler:
         self._get_view = get_view
 
     def create(self, session_id: str, payload: InterventionCreate) -> DiscussionView:
-        """介入種別を対応する状態遷移へ振り分け、更新後snapshotを返す"""
+        """Dispatch an intervention to its state transition and return the updated snapshot."""
         if isinstance(payload, BriefInterventionCreate):
             return self._submit_brief(session_id, payload.brief)
         if isinstance(payload, DecisionInterventionCreate):
@@ -63,7 +63,7 @@ class InterventionHandler:
         raise InvalidDiscussionStateError("Unsupported intervention type.")
 
     def _submit_brief(self, session_id: str, brief: BriefSubmission) -> DiscussionView:
-        """Brief確認待ちを編集済みDecision Briefで再開する"""
+        """Resume a discussion awaiting brief review with the edited Decision Brief."""
         session = self._begin_resume(session_id, "waiting_brief")
         try:
             snapshot = self._worker.require_snapshot(session, "brief_review")
@@ -77,7 +77,7 @@ class InterventionHandler:
         return self._get_view(session_id)
 
     def _submit_decision(self, session_id: str, payload: DecisionSubmission) -> DiscussionView:
-        """最終確認の承認または追加検討指示を保存して再開する"""
+        """Save approval or a request for further deliberation at final review and resume."""
         session = self._begin_resume(session_id, "waiting_decision")
         try:
             snapshot = self._worker.require_snapshot(session, "decision_review")
@@ -104,19 +104,19 @@ class InterventionHandler:
         return self._get_view(session_id)
 
     def _request_stop(self, session_id: str) -> DiscussionView:
-        """実行中ノードの終了後、または入力待ち中に議論を停止する"""
+        """Stop after the current node finishes or immediately while awaiting input."""
         session = self._get_session(session_id)
         with session.lock:
             if session.status in TERMINAL_STATUSES:
                 raise InvalidDiscussionStateError("This discussion has already ended. It can no longer be stopped.")
             session.stop_requested = True
-            # 入力待ちではworkerが存在しないため、その場でterminalへ遷移させる
+            # No worker is running while waiting for input, so the session can end immediately.
             stopped_immediately = session.status in {"waiting_brief", "waiting_decision"}
             session.status = "stopped" if stopped_immediately else "stopping"
             if stopped_immediately:
                 session.active_role = None
             intervention = self._record(session, "stop_request", {})
-        # 同期LLM呼び出し自体は中断できないため、実行中は次ノードへ進まない協調停止とする
+        # Synchronous model calls cannot be interrupted. Stop before the next node.
         session.publish(
             "discussion.stopped" if stopped_immediately else "discussion.stopping",
             {"intervention_id": intervention["id"]},
@@ -124,19 +124,19 @@ class InterventionHandler:
         return self._get_view(session_id)
 
     def _begin_resume(self, session_id: str, expected_status: SessionStatus) -> DiscussionSession:
-        """待機状態を検証し、二重送信を防ぐため再開中へ先行遷移させる"""
+        """Validate the waiting state and mark resumption before processing to prevent duplicate submissions."""
         session = self._get_session(session_id)
         with session.lock:
             if session.status != expected_status:
                 raise InvalidDiscussionStateError("This discussion is not waiting for that type of input.")
             session.status = "running"
-        # checkpoint再開中のprocess終了を待機状態と誤認しないよう、先行遷移も保存する
+        # Persist the transition so a shutdown during resumption cannot look like a pending checkpoint.
         session.publish("discussion.resuming")
         return session
 
     @staticmethod
     def _restore_waiting(session: DiscussionSession, status: SessionStatus) -> None:
-        """再開失敗時に同じ入力を再送できる待機状態へ戻す"""
+        """Restore the waiting state after a failed resume so the same input can be submitted again."""
         with session.lock:
             session.status = status
         session.publish("input.required", {"kind": "brief" if status == "waiting_brief" else "decision"})
@@ -147,7 +147,7 @@ class InterventionHandler:
         kind: InterventionType,
         data: dict[str, Any],
     ) -> dict[str, Any]:
-        """受理済み介入を一意なIDとUTC時刻付きでsessionへ追記する"""
+        """Append the accepted intervention with a unique ID and UTC timestamp."""
         record = {
             "id": str(uuid4()),
             "type": kind,
@@ -159,6 +159,6 @@ class InterventionHandler:
         return record
 
     def _publish_and_drive(self, session: DiscussionSession, intervention: dict[str, Any]) -> None:
-        """介入受理を通知し、後続agentを有限worker poolへ投入する"""
+        """Announce acceptance and queue subsequent agents in the bounded worker pool."""
         session.publish("intervention.created", {"id": intervention["id"], "type": intervention["type"]})
         self._executor.submit(self._worker.drive, session)

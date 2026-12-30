@@ -1,4 +1,4 @@
-"""議論セッションのREST、SSE、成果物ダウンロードAPIを提供する"""
+"""Expose discussion sessions over REST and SSE and provide artifact downloads."""
 
 import asyncio
 import json
@@ -18,10 +18,10 @@ router = APIRouter(prefix="/api/v1/discussions", tags=["discussions"])
 
 
 def get_discussion_manager(request: Request) -> DiscussionManager:
-    """lifespanが所有する議論managerをrequest単位で返す"""
+    """Return the application-owned discussion manager for this request."""
     manager = getattr(request.app.state, "discussion_manager", None)
     if manager is None:
-        # lifespan外の直接呼び出しを暗黙に初期化せず、resource ownershipの誤りとして扱う
+        # Treat access outside the application lifespan as an ownership error and avoid lazy initialization.
         raise RuntimeError("DiscussionManager has not been initialized.")
     return cast(DiscussionManager, manager)
 
@@ -30,7 +30,7 @@ ManagerDependency = Annotated[DiscussionManager, Depends(get_discussion_manager)
 
 
 def view_or_404(discussion_id: str, manager: DiscussionManager) -> DiscussionView:
-    """managerの不明IDを公開用HTTP 404へ変換する"""
+    """Translate unknown discussion IDs into HTTP 404 responses."""
     try:
         return manager.view(discussion_id)
     except DiscussionNotFoundError as exc:
@@ -39,7 +39,7 @@ def view_or_404(discussion_id: str, manager: DiscussionManager) -> DiscussionVie
 
 @router.post("", response_model=DiscussionView, status_code=status.HTTP_202_ACCEPTED)
 def create_discussion(payload: DiscussionCreate, response: Response, manager: ManagerDependency) -> DiscussionView:
-    """新しい議論を作成してバックグラウンド実行を開始する"""
+    """Create a discussion and start its background run."""
     try:
         view = manager.create(payload)
         response.headers["Location"] = f"/api/v1/discussions/{view.id}"
@@ -50,7 +50,7 @@ def create_discussion(payload: DiscussionCreate, response: Response, manager: Ma
 
 @router.get("/{discussion_id}", response_model=DiscussionView)
 def get_discussion(discussion_id: str, manager: ManagerDependency) -> DiscussionView:
-    """再接続・再読み込み用の議論snapshotを返す"""
+    """Return a snapshot for reconnecting or reloading."""
     return view_or_404(discussion_id, manager)
 
 
@@ -61,16 +61,16 @@ async def discussion_events(
     last_event_id: Annotated[str | None, Header(alias="Last-Event-ID")] = None,
     after: Annotated[int, Query(ge=0)] = 0,
 ) -> StreamingResponse:
-    """指定位置以降の議論イベントをServer-Sent Eventsで配信する"""
+    """Stream discussion events after the requested position over Server-Sent Events."""
     view_or_404(discussion_id, manager)
     try:
-        # 初回接続はquery、ブラウザーによる自動再接続はLast-Event-IDから継続する
+        # Start from the query parameter on first connection and Last-Event-ID on browser reconnects.
         cursor = max(after, int(last_event_id or 0))
     except ValueError:
         cursor = 0
 
     async def event_stream():
-        """切断後の再接続に備えてevent ID付きで差分を送る"""
+        """Include event IDs in deltas so clients can resume after disconnection."""
         nonlocal cursor
         idle_ticks = 0
         while True:
@@ -89,7 +89,7 @@ async def discussion_events(
             else:
                 idle_ticks += 1
                 if idle_ticks >= 15:
-                    # proxyのidle timeoutを避けるが、Reactへ不要なmessageイベントは発生させない
+                    # Keep idle proxies connected without sending spurious message events to React.
                     yield ": keep-alive\n\n"
                     idle_ticks = 0
             await asyncio.sleep(0.2)
@@ -108,7 +108,7 @@ def create_intervention(
     response: Response,
     manager: ManagerDependency,
 ) -> DiscussionView:
-    """Human Checkpoint入力または停止要求を介入resourceとして受理する"""
+    """Accept Human Checkpoint input or a stop request as an intervention."""
     try:
         view = manager.create_intervention(discussion_id, payload)
         response.headers["Location"] = f"/api/v1/discussions/{discussion_id}"
@@ -116,7 +116,7 @@ def create_intervention(
     except DiscussionNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Discussion not found.") from exc
     except DiscussionInputError as exc:
-        # 再開指示は現在のcheckpointに依存するため、schemaだけで判定できない不正値を422へ揃える
+        # Resume commands depend on the current checkpoint. Return 422 for invalid state-dependent input.
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except InvalidDiscussionStateError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -124,7 +124,7 @@ def create_intervention(
 
 @router.delete("/{discussion_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_discussion(discussion_id: str, manager: ManagerDependency) -> Response:
-    """終了済み議論をメモリとcheckpointから削除する"""
+    """Delete a finished discussion from memory and checkpoint storage."""
     try:
         manager.delete(discussion_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -136,7 +136,7 @@ def delete_discussion(discussion_id: str, manager: ManagerDependency) -> Respons
 
 @router.get("/{discussion_id}/report")
 def download_report(discussion_id: str, manager: ManagerDependency) -> Response:
-    """議論内容をMarkdown成果物として返す"""
+    """Return the discussion as a Markdown artifact."""
     view = view_or_404(discussion_id, manager)
     if view.state is None:
         raise HTTPException(status_code=409, detail="The report is not ready yet.")
@@ -152,12 +152,12 @@ def download_report(discussion_id: str, manager: ManagerDependency) -> Response:
 
 @router.get("/{discussion_id}/trace")
 def download_trace(discussion_id: str, manager: ManagerDependency) -> Response:
-    """議論state・prompt・メトリクスをJSON成果物として返す"""
+    """Return state, prompts and metrics as a JSON artifact."""
     view = view_or_404(discussion_id, manager)
     if view.state is None:
         raise HTTPException(status_code=409, detail="The run trace is not ready yet.")
     return Response(
-        # 成果物層はPydanticへ依存させず、schema境界でJSON互換表現へ落とす
+        # Convert to JSON-compatible values at the schema boundary to keep the artifact layer independent of Pydantic.
         content=build_trace_json(
             view.state.model_dump(),
             [message.model_dump(exclude_none=True) for message in view.messages],

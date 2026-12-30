@@ -1,4 +1,4 @@
-"""議論セッションの状態モデルと、管理層で共有する例外を定義する"""
+"""Define session state and exceptions shared by the management layer."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -25,20 +25,20 @@ MAX_RETAINED_SESSIONS = 50
 
 
 class DiscussionNotFoundError(KeyError):
-    """指定された議論セッションが存在しない場合の例外"""
+    """The requested discussion session does not exist."""
 
 
 class InvalidDiscussionStateError(RuntimeError):
-    """現在の待機状態では受理できない操作を表す例外"""
+    """The current waiting state does not allow the operation."""
 
 
 class DiscussionConfigurationError(ValueError):
-    """LLMプロバイダーまたはモデル設定が実行不能な場合の例外"""
+    """The provider or model configuration prevents execution."""
 
 
 @dataclass(slots=True)
 class DiscussionSession:
-    """単一議論の表示状態、イベント履歴、排他制御を保持する"""
+    """Hold the display state, event history and synchronization primitives for one discussion."""
 
     id: str
     request: RunRequest
@@ -62,14 +62,14 @@ class DiscussionSession:
     on_change: Callable[["DiscussionSession"], None] | None = field(default=None, repr=False)
 
     def publish(self, event_type: str, data: dict[str, Any] | None = None, *, persist: bool = True) -> None:
-        """イベントを履歴へ追加し、必要な状態境界では永続化callbackを呼ぶ"""
+        """Append an event and invoke persistence callbacks at the required state boundaries."""
         with self.lock:
             self.sequence += 1
             self.updated_at = datetime.now(UTC)
             self.events.append({"id": self.sequence, "type": event_type, "data": data or {}})
-            # 無制限なtoken差分保持を避けつつ、通常の1議論は最初から再生できる余裕を残す
+            # Bound token delta history while allowing a typical discussion to replay from the start.
             if len(self.events) > MAX_RETAINED_EVENTS:
                 self.events = self.events[-MAX_RETAINED_EVENTS:]
-        # SQLite書き込み中にsession lockを保持せず、snapshot取得やSSE配信を妨げない
+        # Release the session lock before writing to SQLite so snapshots and SSE can continue.
         if persist and self.on_change:
             self.on_change(self)

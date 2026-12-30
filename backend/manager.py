@@ -1,4 +1,4 @@
-"""議論セッションの生成、入力受付、保持期間を管理する"""
+"""Manage discussion creation, input and retention."""
 
 import logging
 import sqlite3
@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 class DiscussionManager:
-    """議論セッションを所有し、LLM処理をHTTPリクエストスレッドから分離する"""
+    """Own discussion sessions and run model calls outside HTTP request threads."""
 
     def __init__(
         self,
@@ -34,7 +34,7 @@ class DiscussionManager:
         max_workers: int = 4,
         session_store: SessionStore | None = None,
     ):
-        """runner、有限worker pool、任意のsession永続化を初期化する"""
+        """Initialize the runner, bounded worker pool and optional session storage."""
         if runner is None:
             checkpointer = create_sqlite_checkpointer(settings.database_path)
             runner = DiscussionRunner(build_graph(checkpointer))
@@ -46,7 +46,7 @@ class DiscussionManager:
         self._sessions_lock = RLock()
         self._shutdown_started = False
         self._resources_closed = False
-        # 同時LLM呼び出し数を制限し、OpenAI APIのrate limitと待機queueを無制限に圧迫しない
+        # Limit concurrent calls to control queue growth and pressure on OpenAI rate limits.
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="multi-agent-deliberation")
         self._interventions = InterventionHandler(
             self._runner,
@@ -57,7 +57,7 @@ class DiscussionManager:
         )
 
     def create(self, payload: DiscussionCreate) -> DiscussionView:
-        """設定を検証し、Facilitatorから始まるバックグラウンド実行を開始する"""
+        """Validate settings and launch a background run starting with the Facilitator."""
         if error := setup_error():
             raise session_contracts.DiscussionConfigurationError(error)
         model = payload.model.strip() or settings.openai_model
@@ -82,7 +82,7 @@ class DiscussionManager:
         with self._sessions_lock:
             self._prune_sessions_locked()
             if len(self._sessions) >= session_contracts.MAX_RETAINED_SESSIONS:
-                # 全sessionがactiveな場合はmemoryとLLM queueを無制限に増やさず、新規受付を止める
+                # Reject new sessions at capacity when all are active to bound memory and queued model calls.
                 raise session_contracts.DiscussionConfigurationError(
                     "The limit on active discussions has been reached. Try again after one finishes."
                 )
@@ -92,17 +92,17 @@ class DiscussionManager:
         return self.view(session_id)
 
     def view(self, session_id: str) -> DiscussionView:
-        """現在のセッションをAPI response用のコピーへ変換する"""
+        """Copy the current session into an API response."""
         session = self._get(session_id)
         with session.lock:
             metrics = summarize_metrics((session.state or {}).get("agent_metrics", {}))
             return DiscussionView(
                 id=session.id,
                 status=session.status,
-                # 内部stateを公開read modelへ投影し、OpenAPIとFrontendの契約から偶発的なfieldを除外する
+                # Project internal state onto public views to keep incidental fields out of OpenAPI and the UI.
                 state=DiscussionStateView.model_validate(session.state) if session.state else None,
                 messages=[AgentMessageView.model_validate(item) for item in session.messages],
-                # 内部の可変dictを公開schemaで再検証し、監査履歴の破損をAPI境界から漏らさない
+                # Revalidate mutable internal dictionaries before exposing audit records through the API.
                 interventions=[InterventionView.model_validate(item) for item in session.interventions],
                 next_node=session.next_node,
                 interrupt_value=session.interrupt_value,
@@ -116,11 +116,11 @@ class DiscussionManager:
             )
 
     def create_intervention(self, session_id: str, payload: InterventionCreate) -> DiscussionView:
-        """型付き介入を専用handlerへ渡し、更新後snapshotを返す"""
+        """Pass a typed intervention to its handler and return the updated snapshot."""
         return self._interventions.create(session_id, payload)
 
     def shutdown(self) -> None:
-        """workerへ協調停止を要求し、idleな永続resourceを閉じる"""
+        """Request cooperative worker shutdown and close idle persistence resources."""
         if not self._shutdown_started:
             self._shutdown_started = True
             with self._sessions_lock:
@@ -128,15 +128,15 @@ class DiscussionManager:
             for session in sessions:
                 with session.lock:
                     if session.status in {"starting", "running", "stopping"}:
-                        # 同期provider callは中断できないため、完了後に次nodeへ進まない停止flagだけを設定する
+                        # A synchronous provider call must finish. Set the flag to stop before the next node.
                         session.stop_requested = True
                         session.status = "stopping"
-            # 待機taskも停止flagを確認してterminal化させ、stoppingのまま永続化される状態を避ける
+            # Queued tasks must also check for a stop so they cannot remain persisted as stopping.
             self._executor.shutdown(wait=False, cancel_futures=False)
         self._close_idle_resources()
 
     def delete(self, session_id: str) -> None:
-        """終了済みセッションとLangGraph checkpointを削除する"""
+        """Remove a finished session and its LangGraph checkpoints."""
         session = self._get(session_id)
         with session.lock:
             if session.status not in session_contracts.TERMINAL_STATUSES:
@@ -148,14 +148,14 @@ class DiscussionManager:
         self._runner.delete_thread(session_id)
 
     def events_after(self, session_id: str, cursor: int) -> tuple[list[dict[str, Any]], bool]:
-        """指定IDより新しいイベントと、セッション終了可否を返す"""
+        """Return newer events and indicate whether the stream can end."""
         session = self._get(session_id)
         with session.lock:
             events = [event for event in session.events if int(event["id"]) > cursor]
             return events, session.status in session_contracts.TERMINAL_STATUSES
 
     def _get(self, session_id: str) -> session_contracts.DiscussionSession:
-        """IDに対応するセッションを返し、不明IDは専用例外へ変換する"""
+        """Look up a session or raise the dedicated exception for an unknown ID."""
         with self._sessions_lock:
             session = self._sessions.get(session_id)
         if session is None:
@@ -163,7 +163,7 @@ class DiscussionManager:
         return session
 
     def _prune_sessions_locked(self) -> None:
-        """上限超過時に古いterminalセッションだけを削除する"""
+        """At capacity, evict the oldest finished sessions to make room for a new one."""
         if len(self._sessions) < session_contracts.MAX_RETAINED_SESSIONS:
             return
         terminal = sorted(
@@ -177,13 +177,13 @@ class DiscussionManager:
             self._runner.delete_thread(session.id)
 
     def _restore_sessions(self) -> dict[str, session_contracts.DiscussionSession]:
-        """永続storeから最新の保持上限件数を読み、変更callbackを再接続する"""
+        """Load the most recent sessions up to the retention limit and restore change callbacks."""
         if self._session_store is None:
             return {}
         restored = self._session_store.load()
         stale = restored[: -session_contracts.MAX_RETAINED_SESSIONS]
         for session in stale:
-            # 手動編集などで上限を超えた場合も、参照不能なcheckpointを残さない
+            # Remove unreachable checkpoints even if manual changes caused the limit to be exceeded.
             self._session_store.delete(session.id)
             self._runner.delete_thread(session.id)
         sessions = restored[-session_contracts.MAX_RETAINED_SESSIONS :]
@@ -192,20 +192,20 @@ class DiscussionManager:
         return {session.id: session for session in sessions}
 
     def _persist_session(self, session: session_contracts.DiscussionSession) -> None:
-        """状態境界のsnapshotを保存し、保存障害だけで進行中のLLM処理を失敗させない"""
+        """Save snapshots at state boundaries and let model calls continue if persistence fails."""
         try:
             if self._session_store:
                 self._session_store.save(session)
         except (OSError, sqlite3.Error, TypeError, ValueError):
-            # Provider呼び出し完了後の保存失敗で結果まで破棄せず、server logから調査可能にする
+            # Log persistence failures after provider calls and retain the completed results.
             logger.exception("Discussion session could not be persisted: id=%s", session.id)
         finally:
-            # shutdown後の最後のworkerがterminal化した時点で、競合なく永続resourceを解放する
+            # Release persistent resources safely when the last worker finishes after shutdown.
             if self._shutdown_started:
                 self._close_idle_resources()
 
     def _close_idle_resources(self) -> None:
-        """background処理がない場合だけSQLite接続を閉じる"""
+        """Close SQLite connections only when no background tasks remain."""
         with self._sessions_lock:
             if self._resources_closed:
                 return
@@ -213,9 +213,9 @@ class DiscussionManager:
                 session.status in {"starting", "running", "stopping"} for session in self._sessions.values()
             )
             if has_active_session:
-                # provider呼び出し中のconnection closeはworkerのcheckpoint保存と競合するため遅延する
+                # Defer closing connections during provider calls to avoid racing with checkpoint writes.
                 return
-            # 複数workerが同時にterminal化してもcloseを一度だけ実行する
+            # Close once even when several workers finish at the same time.
             self._resources_closed = True
         if self._session_store:
             self._session_store.close()

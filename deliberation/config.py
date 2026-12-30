@@ -1,4 +1,4 @@
-"""熟議実行プロファイルとbudgetの設定契約を提供する"""
+"""Define run profiles and budget settings."""
 
 from dataclasses import dataclass
 
@@ -7,7 +7,7 @@ from settings import settings
 
 @dataclass(frozen=True, slots=True)
 class RunProfile:
-    """専門レビュー数、最低検討回数、再検討上限を束ねた実行モード"""
+    """Profile combining the number of reviews, minimum cycles and reconsideration limit."""
 
     label: str
     description: str
@@ -50,10 +50,10 @@ RUN_PROFILES = {
 
 
 def get_run_profile(name: str) -> RunProfile:
-    """未知の名前では既定モードへfallbackして実行プロファイルを返す"""
+    """Look up a run profile and use the default for unknown names."""
     return RUN_PROFILES.get(name, RUN_PROFILES[settings.default_run_profile])
 
 
 def normalize_run_profile(name: str) -> str:
-    """未知の実行モード名を既定モードへ正規化する"""
+    """Map unknown profile names to the default."""
     return name if name in RUN_PROFILES else settings.default_run_profile

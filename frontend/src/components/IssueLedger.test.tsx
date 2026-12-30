@@ -57,7 +57,7 @@ const audit: IssueAudit = {
 
 describe("IssueLedgerView", () => {
   it("shows stable IDs, current status, and resolution", () => {
-    /** 現在の論点状態を色だけに依存せず、文字情報でも判別できることを保護する */
+    /** Ensure text identifies the issue status even without color. */
     render(<IssueLedgerView issues={issues} audit={audit} />);
 
     expect(screen.getByText("Open 1")).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("IssueLedgerView", () => {
   });
 
   it("shows issue-specific responses and proposal changes", () => {
-    /** 再設計結果が一般的な要約へ埋もれず、論点IDと変更内容で追跡できることを保護する */
+    /** Keep revisions traceable by issue ID and change details alongside summaries. */
     render(
       <RevisionSummary
         revisions={["責任者を運用部長へ変更"]}

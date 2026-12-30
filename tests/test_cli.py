@@ -1,4 +1,4 @@
-"""ヘッドレスCLIの入力契約を検証する"""
+"""Check the headless CLI input contract."""
 
 import unittest
 
@@ -8,10 +8,10 @@ from utils.examples import load_examples
 
 
 class CliContractTest(unittest.TestCase):
-    """LLMを呼ばずに引数と例題読込を確認する"""
+    """Check argument handling and example loading without model calls."""
 
     def test_example_can_be_selected(self) -> None:
-        """同梱例題IDをCLIの入力として解決できる"""
+        """Resolve a bundled example ID as CLI input."""
         example_id = next(iter(load_examples()))
         args = build_parser().parse_args(["--example", example_id, "--profile", "focused"])
 
@@ -21,7 +21,7 @@ class CliContractTest(unittest.TestCase):
         self.assertTrue(load_examples()[example_id][1])
 
     def test_public_examples_are_explicitly_synthetic(self) -> None:
-        """公開用例題が8件揃い、創作表記と意思決定に必要な構造を維持する"""
+        """Check all eight public examples for fictional labels and required decision fields."""
         examples = load_examples()
         required_sections = (
             "Decision",

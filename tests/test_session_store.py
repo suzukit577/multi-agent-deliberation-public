@@ -1,4 +1,4 @@
-"""SQLite session storeとLangGraph checkpointの再起動復元を検証する"""
+"""Test restoration of SQLite sessions and LangGraph checkpoints after restart."""
 
 import os
 import sqlite3
@@ -20,18 +20,18 @@ from services.discussion_models import RunRequest
 
 
 class _CounterState(TypedDict):
-    """checkpointerのprocess間復元だけを検証する最小state"""
+    """Minimal state for testing checkpoint restoration across processes."""
 
     value: int
 
 
 def _increment(state: _CounterState) -> dict[str, int]:
-    """永続化前後で識別できる値へstateを更新する"""
+    """Update state to a value distinguishable after persistence."""
     return {"value": state["value"] + 1}
 
 
 def _request() -> RunRequest:
-    """session永続化テストで共有する固定実行条件を返す"""
+    """Return fixed settings for session storage tests."""
     return RunRequest(
         question="候補を比較する",
         context="背景",
@@ -43,21 +43,21 @@ def _request() -> RunRequest:
 
 
 class SessionStoreTest(unittest.TestCase):
-    """復元可能状態とprocess終了時の状態変換を保護する"""
+    """Check which states can be restored and how interrupted sessions are classified."""
 
     def setUp(self) -> None:
-        """各テスト専用のdatabase fileとsession storeを作る"""
+        """Create a separate database and session store for each test."""
         self._temporary_directory = tempfile.TemporaryDirectory()
         self.path = Path(self._temporary_directory.name) / "sessions.sqlite3"
         self.store = SessionStore(self.path)
 
     def tearDown(self) -> None:
-        """SQLite connectionと一時directoryを解放する"""
+        """Close SQLite connections and release the temporary directory."""
         self.store.close()
         self._temporary_directory.cleanup()
 
     def test_waiting_session_round_trips_display_state(self) -> None:
-        """確認待ちsessionが同じ入力、state、履歴、interruptで復元される"""
+        """Restore pending sessions with the same input, state, history and interrupt."""
         created_at = datetime.now(UTC)
         state = build_initial_state("候補を比較する", model="gpt-test")
         state["feedback_items"] = [
@@ -135,7 +135,7 @@ class SessionStoreTest(unittest.TestCase):
         self.assertEqual(restored.sequence, 7)
 
     def test_running_session_becomes_failed_without_active_output(self) -> None:
-        """process終了時の実行中sessionを重複再実行せず失敗状態へ変換する"""
+        """Mark interrupted runs as failed to avoid duplicate execution."""
         session = DiscussionSession(
             id="running-test",
             request=_request(),
@@ -156,7 +156,7 @@ class SessionStoreTest(unittest.TestCase):
         self.assertEqual(restored.active_output, "")
 
     def test_repeated_save_updates_one_snapshot(self) -> None:
-        """同じ ID の再保存を最新状態一件として読み戻す"""
+        """Read the latest version only after repeated saves under the same ID."""
         session = DiscussionSession(id="repeat-test", request=_request(), status="complete")
         self.store.save(session)
         self.store.save(session)
@@ -169,7 +169,7 @@ class SessionStoreTest(unittest.TestCase):
         self.assertEqual(restored[0].sequence, 9)
 
     def test_failed_serialization_preserves_snapshot_and_allows_retry(self) -> None:
-        """保存前の例外では旧版を保持し、原因除去後に更新できる"""
+        """Keep the prior version on a pre-write failure and allow updates after recovery."""
         session = DiscussionSession(id="retry-test", request=_request(), status="complete")
         self.store.save(session)
         session.sequence = 7
@@ -182,7 +182,7 @@ class SessionStoreTest(unittest.TestCase):
         self.assertEqual(self.store.load()[0].sequence, 7)
 
     def test_corrupt_row_does_not_hide_valid_session_or_delete_evidence(self) -> None:
-        """破損行と未知版を保全し、正常な session だけ復元する"""
+        """Preserve corrupt and unknown-version rows and restore only valid sessions."""
         self.store.save(DiscussionSession(id="valid-test", request=_request(), status="complete"))
         damaged = [("broken-test", "not-json"), ("future-test", '{"schema_version":999}')]
         with closing(sqlite3.connect(self.path)) as connection, connection:
@@ -202,7 +202,7 @@ class SessionStoreTest(unittest.TestCase):
         self.assertEqual(rows, damaged)
 
     def test_delete_removes_session_snapshot(self) -> None:
-        """明示削除したsessionが次回起動時に復元されない"""
+        """Exclude explicitly deleted sessions from the next startup."""
         self.store.save(DiscussionSession(id="delete-test", request=_request(), status="complete"))
 
         self.store.delete("delete-test")
@@ -211,12 +211,12 @@ class SessionStoreTest(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "posix", "POSIX file modeの検証")
     def test_database_file_is_owner_only(self) -> None:
-        """保存内容を他のlocal userが既定で読めないfile modeにする"""
+        """Restrict saved files to their owner by default."""
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
 
     @unittest.skipUnless(os.name == "posix", "POSIX directory modeの検証")
     def test_default_data_directory_is_owner_only(self) -> None:
-        """WALを含む既定.data directoryを他のlocal userから読めないmodeにする"""
+        """Restrict the default .data directory and its WAL files to the owner."""
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / ".data" / "sessions.sqlite3"
             store = SessionStore(path)
@@ -226,10 +226,10 @@ class SessionStoreTest(unittest.TestCase):
 
 
 class SqliteCheckpointerTest(unittest.TestCase):
-    """LangGraph stateがconnection再作成後も利用できることを保護する"""
+    """Check LangGraph state availability after reopening the connection."""
 
     def test_checkpoint_survives_reopen_and_can_be_deleted(self) -> None:
-        """保存済みthreadを再接続後に取得でき、明示削除後は取得できない"""
+        """Retrieve a saved thread after reconnection and confirm it disappears after deletion."""
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "checkpoints.sqlite3"
             config: RunnableConfig = {"configurable": {"thread_id": "checkpoint-test"}}
@@ -248,7 +248,7 @@ class SqliteCheckpointerTest(unittest.TestCase):
 
 
 def _counter_graph(checkpointer):
-    """指定checkpointerを使う最小LangGraphを構築する"""
+    """Build a minimal graph with the specified checkpointer."""
     builder = StateGraph(_CounterState)
     builder.add_node("increment", _increment)
     builder.add_edge(START, "increment")

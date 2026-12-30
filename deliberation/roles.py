@@ -1,11 +1,11 @@
-"""動的Review Panelが選択できる専門視点を登録する"""
+"""Register specialist perspectives for the dynamic Review Panel."""
 
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
 class Perspective:
-    """専門視点の表示名とレビュー責務を保持する"""
+    """Display name and review responsibilities for a specialist perspective."""
 
     id: str
     label: str
@@ -49,7 +49,7 @@ PERSPECTIVE_IDS = tuple(PERSPECTIVES)
 
 
 def normalize_perspectives(values: list[str], limit: int) -> list[str]:
-    """登録済みIDを重複なく上限まで返し、不足時は汎用視点で補う"""
+    """Select distinct registered IDs up to the limit and fill gaps with general perspectives."""
     selected: list[str] = []
     for value in values:
         normalized = value.strip().lower()
@@ -57,7 +57,7 @@ def normalize_perspectives(values: list[str], limit: int) -> list[str]:
             selected.append(normalized)
         if len(selected) >= limit:
             return selected
-    # モデル出力が不正でも実行・リスク・技術の順で最低限のレビューを成立させる
+    # Fall back to execution, risk and technical perspectives in that order if the model output is invalid.
     for fallback in ("operations", "risk", "technology"):
         if fallback not in selected:
             selected.append(fallback)

@@ -1,4 +1,4 @@
-"""LangGraph stateをREST snapshotへ公開する型付きread model"""
+"""Expose LangGraph state through typed views in REST snapshots."""
 
 from typing import Literal
 
@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 
 class DecisionBriefView(BaseModel):
-    """人間が確認する意思決定の前提と調査範囲"""
+    """Decision assumptions and research scope for human review."""
 
     decision_statement: str = ""
     scope: str = ""
@@ -19,7 +19,7 @@ class DecisionBriefView(BaseModel):
 
 
 class EvidenceView(BaseModel):
-    """画面と成果物から参照する公開情報の根拠"""
+    """Evidence from public sources cited in the UI and exported artifacts."""
 
     id: str = ""
     title: str = ""
@@ -32,7 +32,7 @@ class EvidenceView(BaseModel):
 
 
 class ResearchRequestView(BaseModel):
-    """調査要求とEvidenceの対応状態"""
+    """Mapping between a research request and its supporting evidence."""
 
     id: str = ""
     question: str = ""
@@ -47,7 +47,7 @@ class ResearchRequestView(BaseModel):
 
 
 class HumanDirectiveView(BaseModel):
-    """Human Checkpointで受理した追加指示"""
+    """Additional instruction accepted at a Human Checkpoint."""
 
     id: str = ""
     action: Literal["continue", "accept"] = "continue"
@@ -57,7 +57,7 @@ class HumanDirectiveView(BaseModel):
 
 
 class DecisionOptionView(BaseModel):
-    """比較対象となる単一の意思決定案"""
+    """One candidate decision."""
 
     id: str = ""
     name: str = ""
@@ -69,7 +69,7 @@ class DecisionOptionView(BaseModel):
 
 
 class DeliberationIssueView(BaseModel):
-    """判断基準へひも付く追跡対象の論点"""
+    """Tracked issue associated with a decision criterion."""
 
     id: str = ""
     criterion: str = ""
@@ -86,7 +86,7 @@ class DeliberationIssueView(BaseModel):
 
 
 class CriterionCoverageView(BaseModel):
-    """判断基準ごとの論点網羅状況"""
+    """Issue coverage for one criterion."""
 
     criterion: str = ""
     status: Literal["tracked", "clear", "uncertain"] = "uncertain"
@@ -95,7 +95,7 @@ class CriterionCoverageView(BaseModel):
 
 
 class IssueAuditView(BaseModel):
-    """論点集合の抜け、重複、曖昧さに関する監査結果"""
+    """Audit of gaps, overlap and ambiguity across issues."""
 
     status: Literal["ready", "needs_review"] = "needs_review"
     criterion_coverage: list[CriterionCoverageView] = Field(default_factory=list)
@@ -104,7 +104,7 @@ class IssueAuditView(BaseModel):
 
 
 class FeedbackItemView(BaseModel):
-    """専門レビューまたは反証から登録された指摘"""
+    """Finding recorded during specialist review or challenge."""
 
     id: str = ""
     cycle: int = 0
@@ -120,7 +120,7 @@ class FeedbackItemView(BaseModel):
 
 
 class IssueResponseView(BaseModel):
-    """Strategistが既存論点へ行った回答と変更"""
+    """The Strategist's response and changes to an existing issue."""
 
     issue_id: str = ""
     response: str = ""
@@ -129,7 +129,7 @@ class IssueResponseView(BaseModel):
 
 
 class FeedbackResponseView(BaseModel):
-    """Strategistが単一Feedbackへ行った回答と変更"""
+    """The Strategist's response and changes for one feedback item."""
 
     feedback_id: str = ""
     response: str = ""
@@ -138,7 +138,7 @@ class FeedbackResponseView(BaseModel):
 
 
 class FeedbackResponseAuditView(BaseModel):
-    """修正必須Feedbackへの回答充足状況"""
+    """Coverage of feedback that requires changes."""
 
     status: Literal["complete", "incomplete"] = "complete"
     required_ids: list[str] = Field(default_factory=list)
@@ -147,7 +147,7 @@ class FeedbackResponseAuditView(BaseModel):
 
 
 class StrategyView(BaseModel):
-    """Strategistの暫定推奨と指摘への回答"""
+    """The Strategist's provisional recommendation and replies to feedback."""
 
     status: Literal["ok", "fallback"] = "ok"
     recommended_option_id: str = ""
@@ -159,7 +159,7 @@ class StrategyView(BaseModel):
 
 
 class EvaluationView(BaseModel):
-    """単一専門視点の取得状態と選択肢評価"""
+    """Retrieval status and assessment of options for one specialist perspective."""
 
     perspective_id: str = ""
     perspective_label: str = ""
@@ -174,7 +174,7 @@ class EvaluationView(BaseModel):
 
 
 class IssueAssessmentView(BaseModel):
-    """Challengerによる既存論点の状態評価"""
+    """The Challenger's assessment of an existing issue's status."""
 
     issue_id: str = ""
     status: Literal["open", "resolved", "accepted_risk"] = "open"
@@ -182,7 +182,7 @@ class IssueAssessmentView(BaseModel):
 
 
 class ChallengeView(BaseModel):
-    """Challengerの支持点、反論、Evidence不足、論点評価"""
+    """Support, objections, gaps in evidence and issue assessments from the Challenger."""
 
     valid_points: list[str] = Field(default_factory=list)
     critical_challenges: list[str] = Field(default_factory=list)
@@ -196,7 +196,7 @@ class ChallengeView(BaseModel):
 
 
 class AgentMetricView(BaseModel):
-    """単一LLM呼び出しの公開可能な計測値"""
+    """Metrics suitable for disclosure from one model call."""
 
     prompt_tokens: int = 0
     cached_tokens: int = 0
@@ -212,7 +212,7 @@ class AgentMetricView(BaseModel):
 
 
 class DeliberationTurnView(BaseModel):
-    """返信先と参照IDを持つAgentまたは人間の発言"""
+    """Agent or human contribution with reply targets and reference IDs."""
 
     id: str = ""
     cycle: int = 0
@@ -229,7 +229,7 @@ class DeliberationTurnView(BaseModel):
 
 
 class SynthesisView(BaseModel):
-    """最終確認前に統合された推奨と未解決事項"""
+    """Consolidated recommendation and open questions before final review."""
 
     recommendation_id: str = ""
     recommendation: str = ""
@@ -245,7 +245,7 @@ class SynthesisView(BaseModel):
 
 
 class ActionItemView(BaseModel):
-    """担当と時期を持つDecision Recordの実行項目"""
+    """Action in the Decision Record with an owner and timing."""
 
     action: str = ""
     owner: str = ""
@@ -253,14 +253,14 @@ class ActionItemView(BaseModel):
 
 
 class CriterionAssessmentView(BaseModel):
-    """最終推奨の判断基準別評価"""
+    """Assessment of the final recommendation against one criterion."""
 
     criterion: str = ""
     assessment: str = ""
 
 
 class OptionDispositionView(BaseModel):
-    """比較した選択肢の採否と理由"""
+    """Decision and rationale for a candidate option."""
 
     option_id: str = ""
     disposition: str = ""
@@ -268,7 +268,7 @@ class OptionDispositionView(BaseModel):
 
 
 class DecisionRecordView(BaseModel):
-    """人間の承認後に公開する最終意思決定記録"""
+    """Final Decision Record available after human approval."""
 
     title: str = ""
     recommendation: str = ""
@@ -289,7 +289,7 @@ class DecisionRecordView(BaseModel):
 
 
 class DiscussionStateView(BaseModel):
-    """Frontendと成果物へ公開するLangGraph stateの安定した投影"""
+    """Stable view of LangGraph state for the UI and exported artifacts."""
 
     question: str = ""
     context: str = ""

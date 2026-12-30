@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 
-// 実backendを起動せず、開始画面が依存するAPI契約だけを固定fixtureで再現する
+// Stub only the start screen's API contract with fixtures and leave the backend offline.
 const runtimeConfig = {
   defaults: {
     profile: "standard",

@@ -1,1 +1,1 @@
-"""熟議ロールごとのprompt構築、LLM呼び出し、出力正規化を提供する"""
+"""Build prompts, call models and normalize output for each deliberation role."""

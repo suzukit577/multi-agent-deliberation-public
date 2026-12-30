@@ -1,4 +1,4 @@
-"""論点台帳のID、状態遷移、件数上限を決定論的に管理する"""
+"""Manage issue IDs, state transitions and limits deterministically."""
 
 from typing import Any
 
@@ -15,24 +15,24 @@ UNCLASSIFIED_CRITERION = "未分類"
 
 
 def issue_ids(state: AgentState) -> set[str]:
-    """stateに登録済みの論点IDだけを返す"""
+    """Return only the issue IDs registered in state."""
     return {str(item.get("id")) for item in state.get("issue_ledger", []) if item.get("id")}
 
 
 def has_blocking_issues(state: AgentState) -> bool:
-    """自動再検討の対象となる高優先度の未解決論点があるか返す"""
+    """Check for unresolved high-priority issues that warrant automatic reconsideration."""
     return any(
         item.get("status") == "open" and item.get("priority") == "high" for item in state.get("issue_ledger", [])
     )
 
 
 def issue_audit_needs_review(state: AgentState) -> bool:
-    """論点設計の監査に抜け、重複、曖昧さが残っているか返す"""
+    """Check the issue audit for remaining gaps, overlap or ambiguity."""
     return state.get("issue_audit", {}).get("status") == "needs_review"
 
 
 def decision_criteria(state: AgentState) -> list[str]:
-    """Decision Briefに確定した判断基準を監査用の上限内で返す"""
+    """Return confirmed criteria from the Decision Brief up to the audit limit."""
     return clean_items(
         state.get("brief", {}).get("decision_criteria", []),
         settings.max_brief_items,
@@ -41,7 +41,7 @@ def decision_criteria(state: AgentState) -> list[str]:
 
 
 def _normalize_criterion(value: Any, criteria: list[str]) -> str:
-    """表記揺れを吸収し、未知の判断基準を未分類として可視化する"""
+    """Normalize spelling variants and expose unknown criteria as unclassified."""
     candidate = clean_text(value, settings.max_brief_item_chars)
     if candidate == CROSS_CUTTING_CRITERION:
         return candidate
@@ -49,7 +49,7 @@ def _normalize_criterion(value: Any, criteria: list[str]) -> str:
 
 
 def fallback_issue_updates(state: AgentState) -> list[dict[str, Any]]:
-    """構造化出力失敗時にChallenger出力から保守的な論点更新を作る"""
+    """Derive conservative issue updates from the Challenger if structured output fails."""
     updates: list[dict[str, Any]] = []
     current = {str(item.get("id")): item for item in state.get("issue_ledger", [])}
     for assessment in state.get("challenge", {}).get("issue_assessments", []):
@@ -84,7 +84,7 @@ def fallback_issue_updates(state: AgentState) -> list[dict[str, Any]]:
 
 
 def normalize_issue_ledger(updates: list[dict[str, Any]], state: AgentState) -> list[dict[str, Any]]:
-    """LLMの論点更新を既存台帳へ統合し、参照と状態遷移を検証する"""
+    """Merge proposed updates into the issue register and validate references and transitions."""
     previous = [dict(item) for item in state.get("issue_ledger", [])[: settings.max_tracked_issues]]
     by_id = {str(item.get("id")): item for item in previous if item.get("id")}
     by_issue = {str(item.get("issue", "")).strip().casefold(): item for item in previous if item.get("issue")}
@@ -114,7 +114,7 @@ def normalize_issue_ledger(updates: list[dict[str, Any]], state: AgentState) -> 
         status = str(raw.get("status", target.get("status", "open")))
         status = status if status in ISSUE_STATUSES else "open"
         resolution = clean_text(raw.get("resolution"), settings.max_deliberation_chars)
-        # 解決理由のない状態変更は、見かけ上の論点消化になるため未解決へ戻す
+        # Reopen issues resolved without a rationale so the register cannot imply unsupported progress.
         if status != "open" and not resolution:
             status = "open"
         priority = str(raw.get("priority", target.get("priority", "medium")))

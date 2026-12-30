@@ -1,4 +1,4 @@
-"""Agent間の発言ID、返信関係、参照整合性を検証する"""
+"""Check agent turn IDs, replies and reference integrity."""
 
 import unittest
 
@@ -15,10 +15,10 @@ from deliberation.turns import append_turn
 
 
 class DeliberationTurnsTest(unittest.TestCase):
-    """構造化出力から作る会話threadが追跡可能でboundedであることを保護する"""
+    """Keep the conversation built from structured output bounded and traceable."""
 
     def setUp(self) -> None:
-        """返信とEvidence参照を検証できる最小stateを作る"""
+        """Create minimal state for checking replies and evidence references."""
         self.state = build_initial_state("限定導入を判断する", model="gpt-test")
         self.state["evidence"] = [{"id": "E1", "claim": "小規模試行で検証できる"}]
         self.options = [{"id": "O1", "name": "限定導入", "evidence_ids": ["E1"]}]
@@ -29,7 +29,7 @@ class DeliberationTurnsTest(unittest.TestCase):
         }
 
     def test_cycle_builds_traceable_reply_chain(self) -> None:
-        """提案、review、反証、回答、統合が一意な発言IDで連結される"""
+        """Link proposals, reviews, challenges, responses and synthesis through unique turn IDs."""
         self.state["deliberation_turns"] = turns_after_strategy(self.state, self.options, self.strategy, response=False)
         evaluations = [
             {
@@ -102,7 +102,7 @@ class DeliberationTurnsTest(unittest.TestCase):
         self.assertEqual(human_turns[-1]["issue_ids"], ["I1"])
 
     def test_feedback_lifetime_follows_visible_source_turns(self) -> None:
-        """長い議論でも表示中発言のFeedback参照を件数上限で欠落させない"""
+        """Preserve feedback references for visible turns when long discussions reach the history limit."""
         turns = [{"id": f"T{number}", "cycle": 1, "speaker": "review_panel"} for number in range(1, 41)]
         self.state["deliberation_cycles"] = 1
         self.state["deliberation_turns"] = turns
@@ -133,7 +133,7 @@ class DeliberationTurnsTest(unittest.TestCase):
         self.assertEqual(attached[-1]["feedback_ids"], ["F40"])
 
     def test_long_display_turn_marks_omitted_text(self) -> None:
-        """表示上限を超えた発言が途中で正常終了したように見えないことを保証する"""
+        """Make truncation at the display limit distinguishable from normal completion."""
         turns = append_turn(
             self.state,
             speaker="strategist",

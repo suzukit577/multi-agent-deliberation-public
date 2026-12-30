@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DiscussionView, RuntimeConfig } from "../domain/runtime";
 import { DiscussionWorkspace } from "./DiscussionWorkspace";
 
-// Workspace単体で状態遷移を検証し、実APIやSSEのタイミングへ依存させない
+// Test Workspace transitions independently of live API and SSE timing.
 const config: RuntimeConfig = {
   defaults: {
     profile: "standard",
@@ -36,7 +36,7 @@ const config: RuntimeConfig = {
   limits: { question: 1200, context: 6000, feedback: 1000 },
 };
 
-/** 調査要求、人間の指示、返信関係を含むWorkspace用fixtureを返す */
+/** Build a Workspace fixture with research requests, user instructions and replies. */
 function discussion(overrides: Partial<DiscussionView> = {}): DiscussionView {
   return {
     id: "discussion-1",

@@ -1,4 +1,4 @@
-"""調査、比較、反証、Human Checkpointを組み合わせたLangGraphを構築する"""
+"""Build a LangGraph workflow with research, comparison, challenges and Human Checkpoints."""
 
 from functools import partial
 
@@ -26,22 +26,22 @@ from deliberation.state import AgentState
 
 
 def route_after_brief(state: AgentState) -> str:
-    """Web検索設定に応じてResearcherまたはStrategistへ進める"""
+    """Choose the Researcher only when search is enabled and requests are pending."""
     return "research" if state["web_search_enabled"] and pending_research_requests(state) else "deliberate"
 
 
 def route_after_synthesis(state: AgentState) -> str:
-    """追加調査、最低検討サイクル、Human Checkpointの順に振り分ける"""
+    """Check research needs, minimum cycles and unresolved issues before human review."""
     if (
         state["synthesis"].get("needs_more_research")
         and pending_research_requests(state)
         and state["research_passes"] < state["max_research_passes"]
     ):
         return "research"
-    # 根拠不足の解消後も、反証を受けた案の再設計が済むまでは人間へ確定案として提示しない
+    # After filling evidence gaps, revise the challenged proposal before presenting it for approval.
     if state.get("deliberation_cycles", 0) < state.get("min_deliberation_cycles", 1):
         return "deliberate"
-    # 論点自体の抜けや重複も再設計対象に含めるが、最大回数で必ず人間へ制御を戻す
+    # Include gaps and duplication in revision decisions and return control to the user at the limit.
     needs_revision = has_blocking_issues(state) or issue_audit_needs_review(state)
     if needs_revision and state.get("deliberation_cycles", 0) < state.get("max_deliberation_cycles", 1):
         return "deliberate"
@@ -49,12 +49,12 @@ def route_after_synthesis(state: AgentState) -> str:
 
 
 def route_after_challenger(state: AgentState) -> str:
-    """実質的な指摘がある場合だけStrategistへ同じcycle内の回答を求める"""
+    """Request a Strategist reply in this cycle only for substantive findings."""
     return "respond" if actionable_feedback_items(state) else "synthesize"
 
 
 def route_after_decision(state: AgentState) -> str:
-    """人間の承認または追加検討を次の実行ノードへ振り分ける"""
+    """Route human approval or a request for more deliberation to the next node."""
     if state["decision_action"] == "accept":
         return "finalize"
     if (
@@ -67,7 +67,7 @@ def route_after_decision(state: AgentState) -> str:
 
 
 def build_graph(checkpointer: BaseCheckpointSaver | None = None, *, model_factory: ModelFactory | None = None):
-    """指定checkpointerで1ノード単位に観測・停止できる熟議グラフを返す"""
+    """Build a graph that can be observed and stopped between nodes with the given checkpointer."""
     graph = StateGraph(AgentState)
     for name, function in (
         ("facilitator_brief", node_facilitator_brief),
@@ -81,7 +81,7 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None, *, model_factor
         ("decision_review", node_decision_review),
         ("decision_editor", node_decision_editor),
     ):
-        # 固定資料の比較では生成ノードだけに計測用のモデルを渡し、通常のグラフと分離する
+        # Inject metered models only into generation nodes for the fixed-source comparison.
         if model_factory is not None and name not in {"brief_review", "researcher", "decision_review"}:
             graph.add_node(name, partial(function, model_factory=model_factory))
         else:
@@ -113,9 +113,9 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None, *, model_factor
     )
     graph.add_edge("decision_editor", END)
 
-    # interrupt node自体は内部で停止するため除外し、agent nodeだけを実行サービスの境界にする
+    # Use agent nodes as execution boundaries because interrupt nodes pause internally.
     return graph.compile(
-        # CLIと単体テストは明示指定しない限りprocess内だけで完結させる
+        # Keep CLI and unit test runs in process unless explicitly configured otherwise.
         checkpointer=checkpointer or MemorySaver(),
         interrupt_before=[
             "researcher",

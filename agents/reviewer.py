@@ -1,9 +1,9 @@
-"""選択された専門視点を独立・並列に評価するReview Panel"""
+"""Evaluate the proposal independently from each selected perspective in parallel."""
 
 import logging
 
 from langchain_core.runnables.config import ContextThreadPoolExecutor
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from agents.common import invoke_structured
 from agents.feedback_models import FeedbackItemOutput, normalize_feedback_outputs
@@ -26,7 +26,9 @@ logger = logging.getLogger(__name__)
 
 
 class ReviewOutput(BaseModel):
-    """1つの専門視点から見た選択肢評価"""
+    """Assessment of the options from one specialist perspective."""
+
+    model_config = ConfigDict(json_schema_extra={"description": "1つの専門視点から見た選択肢評価"})
 
     assessment: str = ""
     supported_option_ids: list[str] = Field(default_factory=list)
@@ -35,7 +37,7 @@ class ReviewOutput(BaseModel):
 
 
 def build_reviewer_input_prompt(state: AgentState, perspective: Perspective) -> dict[str, str]:
-    """指定専門視点のsystem・user promptを返す"""
+    """Return system and user prompts for a specialist perspective."""
     return {
         "system": load_prompt("reviewer_system").format(
             perspective_label=perspective.label, mandate=perspective.mandate
@@ -51,7 +53,7 @@ def build_reviewer_input_prompt(state: AgentState, perspective: Perspective) -> 
 
 
 def _run_one(llm, state: AgentState, perspective: Perspective) -> tuple[dict, dict]:
-    """単一の専門視点を実行し、正規化済み評価とメトリクスを返す"""
+    """Run one specialist review and return its normalized assessment and metrics."""
     prompt = build_reviewer_input_prompt(state, perspective)
     try:
         parsed, metrics = invoke_structured(
@@ -82,7 +84,7 @@ def _run_one(llm, state: AgentState, perspective: Perspective) -> tuple[dict, di
         "status": status,
         "assessment": clean_text(data.get("assessment"), settings.max_deliberation_chars),
         "supported_option_ids": [item for item in data.get("supported_option_ids", []) if item in valid_options],
-        # 既存の表示・統合処理が使う分類別の配列を、feedback_items と同じ項目から作る
+        # Derive the category arrays for display and synthesis from the same feedback_items.
         "concerns": [item["text"] for item in feedback if item["category"] == "concern"],
         "conditions": [item["text"] for item in feedback if item["category"] == "condition"],
         "evidence_gaps": [item["text"] for item in feedback if item["category"] == "evidence_gap"],
@@ -92,13 +94,13 @@ def _run_one(llm, state: AgentState, perspective: Perspective) -> tuple[dict, di
 
 
 def run_review_panel(llm, state: AgentState) -> tuple[list[dict], list[dict]]:
-    """選定された専門視点を並列実行し、入力順に評価とメトリクスを返す"""
+    """Run selected reviews in parallel and return assessments and metrics in input order."""
     ids = state["brief"].get("selected_perspectives", [])[: state["reviewer_count"]]
     perspectives = [PERSPECTIVES[item] for item in ids if item in PERSPECTIVES]
     if not perspectives:
         perspectives = [PERSPECTIVES["operations"], PERSPECTIVES["risk"]]
-    # 各レビューは同じ確定stateだけを読むため並列化し、専門視点を増やしても待ち時間を直列加算しない
-    # LangChainのcontextを子threadへ継承し、並列reviewerのstreamとtraceを親runへ関連付ける
+    # Reviewers read the same fixed state and can run in parallel to avoid serial waits.
+    # Propagate LangChain context to link concurrent review streams and traces to the parent run.
     with ContextThreadPoolExecutor(max_workers=len(perspectives), thread_name_prefix="review-panel") as executor:
         results = list(executor.map(lambda item: _run_one(llm, state, item), perspectives))
     return [item[0] for item in results], [item[1] for item in results]

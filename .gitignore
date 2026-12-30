@@ -43,7 +43,7 @@ desktop.ini
 # Docs
 note.md
 
-# Agentのlocal-only設定
+# Local agent settings
 CLAUDE.local.md
 .claude/settings.local.json
 .agent-handoff.md

@@ -1,4 +1,4 @@
-"""DiscussionManagerのHuman Checkpointと状態遷移を検証する"""
+"""Verify DiscussionManager checkpoints and state transitions."""
 
 import time
 import unittest
@@ -29,21 +29,21 @@ from services.discussion_models import (
 
 
 class _FakeRunner:
-    """LLMを呼ばずBrief確認と最終判断を再現するrunner代替"""
+    """Simulate brief review and final decisions without a model."""
 
     def __init__(self) -> None:
-        """開始前phaseと最小stateを用意する"""
+        """Initialize the starting phase and minimal state."""
         self.phase = "new"
         self.state = build_initial_state("未設定", model="gpt-test")
         self.closed = False
 
     @staticmethod
     def new_thread_id() -> str:
-        """テストから取得可能な固定thread IDを返す"""
+        """Return a fixed thread ID accessible to the test."""
         return "discussion-test"
 
     def prepare_start(self, request: RunRequest, thread_id: str) -> PreparedNode:
-        """Facilitator Brief実行前の準備済みノードを返す"""
+        """Return a prepared node before the Facilitator creates the brief."""
         self.state = build_initial_state(
             request.question,
             context=request.context,
@@ -55,12 +55,12 @@ class _FakeRunner:
         return PreparedNode(thread_id, "facilitator_brief", 0, self.state, {"user": request.question}, self.state)
 
     def prepare_next(self, snapshot: DiscussionSnapshot) -> PreparedNode:
-        """現在phaseに応じたResearcherまたはDecision Editorを返す"""
+        """Return the Researcher or Decision Editor for the current phase."""
         role = "researcher" if self.phase == "researcher" else "decision_editor"
         return PreparedNode(snapshot.thread_id, role, 1, self.state, {"user": role})
 
     def execute(self, prepared: PreparedNode, on_delta=None) -> NodeExecution:
-        """通常ノードを完了させ、次のcheckpointまたは完了へ進める"""
+        """Complete a regular node and advance to the next checkpoint or completion."""
         if on_delta:
             on_delta("{}")
         content: Any
@@ -91,7 +91,7 @@ class _FakeRunner:
         )
 
     def snapshot(self, thread_id: str) -> DiscussionSnapshot:
-        """phaseをmanagerが扱うsnapshot契約へ変換する"""
+        """Map the current phase to the snapshot contract expected by the manager."""
         if self.phase == "waiting_brief":
             return DiscussionSnapshot(
                 thread_id, self.state, "brief_review", {"kind": "brief", "brief": self.state["brief"]}
@@ -117,7 +117,7 @@ class _FakeRunner:
         return DiscussionSnapshot(thread_id, self.state, None)
 
     def resume_brief(self, snapshot: DiscussionSnapshot, brief: dict[str, Any]) -> DiscussionSnapshot:
-        """編集済みBriefを保存し、Researcher直前へ進める"""
+        """Save the edited brief and pause before the Researcher."""
         self.state["brief"] = brief
         self.phase = "researcher"
         return self.snapshot(snapshot.thread_id)
@@ -129,7 +129,7 @@ class _FakeRunner:
         feedback: str,
         target_issue_ids: list[str] | None = None,
     ) -> DiscussionSnapshot:
-        """承認入力を保存し、Decision Editor直前へ進める"""
+        """Save approval and pause before the Decision Editor."""
         self.state["decision_action"] = "accept" if action == "accept" else "continue"
         self.state["human_directives"] = [
             {
@@ -144,15 +144,15 @@ class _FakeRunner:
         return self.snapshot(snapshot.thread_id)
 
     def delete_thread(self, _: str) -> None:
-        """実checkpointerを持たないため削除要求を受理するだけにする"""
+        """Acknowledge deletion without a real checkpointer."""
 
     def close(self) -> None:
-        """resource解放が呼ばれたことをテストから確認可能にする"""
+        """Expose resource cleanup calls to the test."""
         self.closed = True
 
     @staticmethod
     def _brief() -> dict[str, Any]:
-        """API schemaを満たす編集可能なBrief fixtureを返す"""
+        """Return an editable brief fixture that satisfies the API schema."""
         return {
             "decision_statement": "限定導入を判断する",
             "scope": "対象部門",
@@ -166,10 +166,10 @@ class _FakeRunner:
 
 
 class _AuthenticationFailureRunner(_FakeRunner):
-    """provider認証失敗をDiscussionRunnerと同じ例外契約で再現する"""
+    """Reproduce provider authentication failure through the DiscussionRunner exception contract."""
 
     def execute(self, prepared: PreparedNode, on_delta=None) -> NodeExecution:
-        """回復不能な認証errorをfallbackへ変換せず送出する"""
+        """Propagate fatal authentication errors without producing a fallback result."""
         request = Request("POST", "https://api.openai.com/v1/responses")
         response = Response(401, request=request)
         cause = AuthenticationError("unauthorized", response=response, body=None)
@@ -177,16 +177,16 @@ class _AuthenticationFailureRunner(_FakeRunner):
 
 
 class _BlockingRunner(_FakeRunner):
-    """shutdown中のprovider call完了を明示的に制御するrunner代替"""
+    """Control when a simulated provider call finishes during shutdown."""
 
     def __init__(self) -> None:
-        """実行開始と解放を同期するeventを用意する"""
+        """Set up events to synchronize execution and release."""
         super().__init__()
         self.started = Event()
         self.release = Event()
 
     def execute(self, prepared: PreparedNode, on_delta=None) -> NodeExecution:
-        """テストが解放するまでprovider call相当の処理を待機する"""
+        """Block the simulated provider call until the test releases it."""
         self.started.set()
         if not self.release.wait(timeout=1):
             raise TimeoutError("test runner was not released")
@@ -194,7 +194,7 @@ class _BlockingRunner(_FakeRunner):
 
 
 def _wait(manager: DiscussionManager, status: str) -> Any:
-    """background workerが期待状態へ遷移するまで短時間待つ"""
+    """Wait briefly for a worker to reach the expected state."""
     deadline = time.monotonic() + 1
     while time.monotonic() < deadline:
         view = manager.view("discussion-test")
@@ -205,18 +205,18 @@ def _wait(manager: DiscussionManager, status: str) -> Any:
 
 
 class DiscussionManagerTest(unittest.TestCase):
-    """2つのHuman Checkpointを通した履歴・イベント・成果物を保護する"""
+    """Check history, events and artifacts across both Human Checkpoints."""
 
     def setUp(self) -> None:
-        """各テスト専用の偽runnerとworker poolを作る"""
+        """Create a separate fake runner and worker pool for each test."""
         self.manager = DiscussionManager(_FakeRunner(), max_workers=1)  # type: ignore[arg-type]
 
     def tearDown(self) -> None:
-        """テスト終了後にworker受付を閉じる"""
+        """Stop accepting worker tasks at teardown."""
         self.manager.shutdown()
 
     def test_brief_and_final_decision_reach_decision_record(self) -> None:
-        """編集Briefと最終承認を経てDecision Recordを生成する"""
+        """Generate a Decision Record after brief edits and final approval."""
         with patch("backend.manager.setup_error", return_value=""):
             created = self.manager.create(DiscussionCreate(question="導入方法", model="gpt-test"))
         waiting = _wait(self.manager, "waiting_brief")
@@ -252,13 +252,13 @@ class DiscussionManagerTest(unittest.TestCase):
 
     @staticmethod
     def _brief_from(value: Any) -> dict[str, Any]:
-        """型付きBrief checkpointから提出用dictを取り出す"""
+        """Extract the submission dictionary from the typed brief checkpoint."""
         if not isinstance(value, BriefCheckpointView):
             raise AssertionError("Brief checkpointではありません")
         return value.brief.model_dump()
 
     def test_stop_while_waiting_is_immediately_terminal(self) -> None:
-        """worker不在のHuman Checkpointで停止要求がstoppingへ残らない"""
+        """Complete a stop at a Human Checkpoint even when no worker is active."""
         with patch("backend.manager.setup_error", return_value=""):
             created = self.manager.create(DiscussionCreate(question="停止確認", model="gpt-test"))
         _wait(self.manager, "waiting_brief")
@@ -269,7 +269,7 @@ class DiscussionManagerTest(unittest.TestCase):
         self.assertEqual(stopped.interventions[-1].type, "stop_request")
 
     def test_provider_authentication_failure_marks_session_failed(self) -> None:
-        """認証失敗時にfallback成果物を完成扱いせずsessionをfailedへ遷移する"""
+        """Fail the session on authentication errors and never present fallback output as complete."""
         self.manager.shutdown()
         self.manager = DiscussionManager(_AuthenticationFailureRunner(), max_workers=1)  # type: ignore[arg-type]
 
@@ -282,7 +282,7 @@ class DiscussionManagerTest(unittest.TestCase):
         self.assertNotIn("unauthorized", failed.error)
 
     def test_shutdown_closes_resources_after_active_worker_stops(self) -> None:
-        """実行中workerより先にSQLite相当resourceを閉じず、停止後に一度だけ解放する"""
+        """Release simulated SQLite resources once after the active worker stops."""
         self.manager.shutdown()
         runner = _BlockingRunner()
         self.manager = DiscussionManager(runner, max_workers=1)  # type: ignore[arg-type]

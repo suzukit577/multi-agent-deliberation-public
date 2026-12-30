@@ -1,4 +1,4 @@
-"""議論ランナーがAPI、CLI、UIと共有する実行データ契約を定義する"""
+"""Define execution data shared by the runner, API, CLI and UI."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -32,7 +32,7 @@ STRUCTURED_NODES: frozenset[AgentRole] = frozenset({
 
 @dataclass(frozen=True, slots=True)
 class RunRequest:
-    """新規熟議の入力と、その実行中に固定するOpenAI設定"""
+    """Input and OpenAI settings fixed for a new deliberation."""
 
     question: str
     context: str
@@ -46,15 +46,15 @@ class RunRequest:
     web_search_enabled: bool = True
 
     def __post_init__(self) -> None:
-        """モデルが受理する推論強度を確定し、全agentへ同じ値を渡す"""
-        # ResearcherはSDKを直接使うため、adapterごとの補正に任せるとagent間で設定が分かれる
+        """Resolve a supported reasoning effort and pass the same value to every agent."""
+        # The Researcher calls the SDK directly. Normalize settings before adapters can diverge.
         resolved = reasoning_effort_for_model(self.model, self.reasoning_effort)
         object.__setattr__(self, "reasoning_effort", resolved)
 
 
 @dataclass(frozen=True, slots=True)
 class DiscussionSnapshot:
-    """APIやCLIが参照するLangGraph snapshotの読み取りモデル"""
+    """Read-only view of a LangGraph snapshot for the API and CLI."""
 
     thread_id: str
     state: AgentState | None
@@ -63,18 +63,18 @@ class DiscussionSnapshot:
 
     @property
     def waiting_for_input(self) -> bool:
-        """ユーザーによるinterruptの再開値を待っているかを返す"""
+        """Check whether an interrupt awaits user input."""
         return self.interrupt_value is not None
 
     @property
     def complete(self) -> bool:
-        """開始済みグラフに次ノードがなく、実行が完了しているかを返す"""
+        """Check whether a started graph has finished with no remaining node."""
         return self.state is not None and self.next_node is None
 
 
 @dataclass(frozen=True, slots=True)
 class NodeExecution:
-    """1ノードの実行結果をUI、成果物、テストへ渡す"""
+    """Result of one node for the UI, exports and tests."""
 
     thread_id: str
     role: AgentRole
@@ -87,7 +87,7 @@ class NodeExecution:
     raw_output: str = ""
 
     def to_message(self) -> dict[str, Any]:
-        """UI表示と成果物出力で共有できる履歴辞書へ変換する"""
+        """Build a history entry shared by UI views and exported artifacts."""
         message = {
             "role": self.role,
             "round": self.round_number,
@@ -96,7 +96,7 @@ class NodeExecution:
             "metrics": self.metrics,
             "input_prompt": self.input_prompt,
         }
-        # 自由文agentでは確定本文と同じになるため、検証価値のあるstructured outputだけrawを保持する
+        # Keep raw output for structured responses only. Free text duplicates the final message.
         if self.role in STRUCTURED_NODES:
             message["raw_output"] = self.raw_output
         return message
@@ -104,7 +104,7 @@ class NodeExecution:
 
 @dataclass(frozen=True, slots=True)
 class PreparedNode:
-    """LLM呼び出し前にUIへ提示できる、実行予定ノードと入力prompt"""
+    """Next node and input prompt available for display before the model call."""
 
     thread_id: str
     role: AgentRole
@@ -115,19 +115,19 @@ class PreparedNode:
 
 
 class DiscussionExecutionError(RuntimeError):
-    """議論ノードの実行失敗をロール名付きで通知する"""
+    """Report a node failure with the role that failed."""
 
     def __init__(self, role: str, cause: Exception):
-        """失敗したロールと元例外を保持する"""
+        """Keep the failing role and original exception."""
         super().__init__(f"{role} failed: {cause}")
         self.role = role
         self.__cause__ = cause
 
     @property
     def public_message(self) -> str:
-        """内部例外を含まないブラウザー表示用メッセージを返す"""
+        """Return a message safe for display without internal exception details."""
         return f"The {self.role} step failed. Check the server logs for details."
 
 
 class DiscussionInputError(ValueError):
-    """Human Checkpointでユーザーが修正できる公開可能な入力エラー"""
+    """Public input error the user can correct at a Human Checkpoint."""

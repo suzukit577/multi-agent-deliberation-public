@@ -133,7 +133,7 @@ export const publicDemoTurns: DeliberationTurn[] = [
 ];
 
 function message(role: AgentMessage["role"], round: number): AgentMessage {
-  /** workflow表示に必要な確定履歴を、実promptやmodel出力と誤認されない固定値で作る */
+  /** Populate the workflow history with clearly fictional prompts and outputs. */
   return {
     role,
     round,

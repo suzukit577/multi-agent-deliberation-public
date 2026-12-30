@@ -1,4 +1,4 @@
-"""Hosted Web Searchのcitationを安全なEvidence更新へ変換する"""
+"""Turn hosted search citations into validated evidence updates."""
 
 from datetime import UTC, datetime
 from urllib.parse import urlsplit, urlunsplit
@@ -15,7 +15,7 @@ def extract_response(
     research_pass: int,
     request_ids: list[str] | None = None,
 ) -> tuple[str, list[dict]]:
-    """Responses APIのmessage textとcitationをMarkdown・Evidence更新へ変換する"""
+    """Convert Responses API message text and citations into Markdown and evidence updates."""
     text_parts: list[str] = []
     evidence: list[dict] = []
     active_ids = request_ids or []
@@ -38,7 +38,7 @@ def _annotated_text(
     request_ids: list[str],
     retrieved_at: str,
 ) -> str:
-    """単一output_textのcitationをMarkdown化し、Evidence更新を追記する"""
+    """Format citations in one output_text block as Markdown and append evidence updates."""
     text = str(content.text)
     replacements: list[tuple[int, int, str]] = []
     for annotation in content.annotations:
@@ -64,14 +64,14 @@ def _annotated_text(
             "source_domain": urlsplit(url).hostname or "",
             "retrieved_at": retrieved_at,
         })
-    # annotation indexは元文字列基準なので、置換による位置ずれを避けて末尾から処理する
+    # Annotation indexes refer to the original text. Work backwards to keep earlier offsets intact.
     for start, end, replacement in sorted(replacements, reverse=True):
         text = text[:start] + replacement + text[end:]
     return text
 
 
 def _update_existing_evidence(existing: list[dict], updates: list[dict], url: str, question_ids: list[str]) -> bool:
-    """既知URLへ新しいRQ参照だけを追加し、Evidence自体は重複させない"""
+    """For known URLs, add only new research request links to the existing evidence."""
     for index, item in enumerate(updates):
         if _canonical_url(str(item.get("url", ""))) == url:
             updates[index] = _with_question_ids(item, question_ids)
@@ -84,7 +84,7 @@ def _update_existing_evidence(existing: list[dict], updates: list[dict], url: st
 
 
 def _with_question_ids(item: dict, question_ids: list[str]) -> dict:
-    """既存Evidenceを変更せず、RQ参照を重複排除したコピーを返す"""
+    """Return a copy with unique research request references and leave the original evidence intact."""
     return {
         **item,
         "research_question_ids": list(dict.fromkeys([*item.get("research_question_ids", []), *question_ids])),
@@ -92,14 +92,14 @@ def _with_question_ids(item: dict, question_ids: list[str]) -> dict:
 
 
 def _canonical_url(url: str) -> str:
-    """安全なHTTP(S) citationを正規化し、それ以外は空文字へ変換する"""
+    """Normalize safe HTTP(S) citations and return an empty string for other inputs."""
     candidate = url.strip()
     if len(candidate) > 2048 or any(ord(character) < 32 or ord(character) == 127 for character in candidate):
         return ""
     try:
         parts = urlsplit(candidate)
         hostname = parts.hostname
-        # port propertyへのアクセスで、数値外や範囲外のportもValueErrorとして検出する
+        # Accessing the port property raises ValueError for nonnumeric and out-of-range ports.
         _ = parts.port
     except ValueError:
         return ""
@@ -109,7 +109,7 @@ def _canonical_url(url: str) -> str:
 
 
 def _claim_near(text: str, start: int) -> str:
-    """citation位置を含む文をEvidenceの関連主張として切り出す"""
+    """Extract the sentence around a citation as the claim associated with its evidence."""
     left = max(text.rfind("。", 0, start), text.rfind("\n", 0, start)) + 1
     candidates = [index for index in (text.find("。", start), text.find("\n", start)) if index >= 0]
     right = min(candidates) + 1 if candidates else min(len(text), start + 220)
@@ -117,7 +117,7 @@ def _claim_near(text: str, start: int) -> str:
 
 
 def _request_ids_near(text: str, citation_start: int, request_ids: list[str]) -> list[str]:
-    """citationより前で最後に現れたRQ markerを対象要求として返す"""
+    """Return the last research request marker preceding the citation."""
     positions = {
         request_id: max(
             text.rfind(f"[{request_id}]", 0, citation_start + 1),

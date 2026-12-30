@@ -1,4 +1,4 @@
-"""Evidenceに基づく複数選択肢と暫定推奨を設計するStrategist"""
+"""Develop evidence-based options and a provisional recommendation."""
 
 import logging
 
@@ -27,9 +27,9 @@ logger = logging.getLogger(__name__)
 
 
 def _build_strategist_input_prompt(state: AgentState, user_prompt: str) -> dict[str, str]:
-    """初回提案と反証回答で共有するStrategist入力を組み立てる"""
+    """Build the Strategist input shared by proposal and rebuttal steps."""
     current_cycle = state.get("deliberation_cycles", 0) + 1
-    # 全履歴ではなく現在cycleの発言だけを渡し、返信関係を保ちながらprompt肥大化を防ぐ
+    # Limit the prompt to this cycle's contributions while preserving reply relationships.
     relevant_turns = [item for item in state.get("deliberation_turns", []) if item.get("cycle") == current_cycle][-6:]
     return {
         "system": load_prompt("strategist_system").format(max_options=settings.max_options),
@@ -53,19 +53,19 @@ def _build_strategist_input_prompt(state: AgentState, user_prompt: str) -> dict[
 
 
 def build_strategist_input_prompt(state: AgentState) -> dict[str, str]:
-    """UI表示とLLM呼び出しで共有する初回Strategist入力を返す"""
+    """Return the initial Strategist input shared by the UI and the model call."""
     return _build_strategist_input_prompt(state, "strategist_user")
 
 
 def build_strategist_response_input_prompt(state: AgentState) -> dict[str, str]:
-    """同じcycleのレビューと反証へ回答するStrategist入力を返す"""
+    """Return the Strategist input for responding to this cycle's reviews and challenges."""
     return _build_strategist_input_prompt(state, "strategist_response_user")
 
 
 def _fallback_options(state: AgentState) -> tuple[list[dict], dict]:
-    """失敗時も比較を継続できる保守的な2案を返す"""
+    """Return two conservative options so comparison can continue after a failure."""
     if state["options"]:
-        # 後続cycleの生成失敗で、既にレビュー済みの案を汎用案へ上書きしない
+        # A later generation failure must leave the reviewed options intact.
         return [dict(item) for item in state["options"]], {
             **state["strategy"],
             "status": "fallback",
@@ -103,7 +103,7 @@ def _fallback_options(state: AgentState) -> tuple[list[dict], dict]:
 
 
 def _normalize_strategy(parsed: StrategyOutput, state: AgentState) -> tuple[list[dict], dict]:
-    """Option IDとEvidence参照を決定論的に付与し、件数・文字数を制限する"""
+    """Assign deterministic option IDs and evidence references and enforce count and length limits."""
     valid_evidence = evidence_ids(state)
     previous_by_name = {clean_text(item.get("name"), 100): str(item.get("id")) for item in state["options"]}
     reserved_ids = {str(item.get("id")) for item in state["options"] if item.get("id")}
@@ -163,7 +163,7 @@ def _normalize_strategy(parsed: StrategyOutput, state: AgentState) -> tuple[list
 
 
 def run_strategist(llm, state: AgentState) -> tuple[list[dict], dict, dict]:
-    """正規化済み選択肢、暫定推奨、LLMメトリクスを返す"""
+    """Return normalized options, the provisional recommendation and model metrics."""
     prompt = build_strategist_input_prompt(state)
     try:
         parsed, metrics = invoke_structured(llm, StrategyOutput, prompt["system"], prompt["user"])
@@ -180,7 +180,7 @@ def run_strategist(llm, state: AgentState) -> tuple[list[dict], dict, dict]:
 
 
 def run_strategist_response(llm, state: AgentState) -> tuple[list[dict], dict, dict]:
-    """レビューと反証を受けた修正版選択肢、回答、メトリクスを返す"""
+    """Return revised options, responses to reviews and challenges, and metrics."""
     prompt = build_strategist_response_input_prompt(state)
     try:
         parsed, metrics = invoke_structured(llm, StrategyOutput, prompt["system"], prompt["user"])
@@ -190,13 +190,13 @@ def run_strategist_response(llm, state: AgentState) -> tuple[list[dict], dict, d
         return options, strategy, metrics
     except Exception as exc:
         raise_for_fatal_provider_error(exc)
-        # 回答生成の失敗で元の提案まで失わず、Facilitatorが既存案と反証を統合できるようにする
+        # Preserve the proposal on failure so the Facilitator can still weigh it against the challenges.
         logger.warning("Strategist response failed: %s", exc)
         return state["options"], _response_failure_strategy(state), failed_metrics()
 
 
 def _response_failure_strategy(state: AgentState) -> dict:
-    """既存提案を維持しつつ、必須Feedbackが未回答であることを監査stateへ残す"""
+    """Preserve the proposal and record unanswered required feedback in the audit state."""
     _, audit = normalize_feedback_responses(state, [], option_ids(state))
     return {
         **state["strategy"],

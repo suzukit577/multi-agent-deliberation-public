@@ -1,4 +1,4 @@
-"""Feedback ItemのID付与、返信要否、応答充足を決定論的に管理する"""
+"""Assign feedback IDs and track required replies and response coverage deterministically."""
 
 from collections.abc import Iterable
 from typing import Any
@@ -13,15 +13,15 @@ _ACTIONABLE_SEVERITIES = frozenset({"high", "medium"})
 
 
 def feedback_ids(state: AgentState) -> set[str]:
-    """stateに存在するFeedback IDだけを集合で返す"""
+    """Return the set of feedback IDs present in state."""
     return {str(item.get("id")) for item in state.get("feedback_items", []) if item.get("id")}
 
 
 def build_feedback_items(state: AgentState, challenge: dict[str, Any], turns: list[dict]) -> list[dict]:
-    """現在cycleのreviewとchallengeを安定ID付きFeedback Itemへ変換する"""
+    """Convert this cycle's reviews and challenges into feedback items with stable IDs."""
     cycle = state.get("deliberation_cycles", 0) + 1
     visible_turn_ids = {str(turn.get("id", "")) for turn in turns}
-    # 発言履歴と寿命を揃え、表示中のFeedback参照だけが先に欠落する状態を避ける
+    # Retain feedback as long as its associated turns remain on screen.
     retained = [
         dict(item)
         for item in state.get("feedback_items", [])
@@ -76,7 +76,7 @@ def build_feedback_items(state: AgentState, challenge: dict[str, Any], turns: li
 
 
 def attach_feedback_ids(turns: list[dict], feedback_items: list[dict]) -> list[dict]:
-    """提起元turnへFeedback IDを付け、UIから発言と指摘を相互参照できるようにする"""
+    """Attach feedback IDs to the originating turn so the UI can link in both directions."""
     by_turn: dict[str, list[str]] = {}
     for item in feedback_items:
         source_turn_id = str(item.get("source_turn_id", ""))
@@ -86,7 +86,7 @@ def attach_feedback_ids(turns: list[dict], feedback_items: list[dict]) -> list[d
 
 
 def actionable_feedback_items(state: AgentState) -> list[dict]:
-    """現在cycleで提案修正を要求するhigh・mediumの指摘だけを返す"""
+    """Select only high- and medium-priority findings requiring proposal changes in this cycle."""
     cycle = state.get("deliberation_cycles", 0) + 1
     return [
         item
@@ -100,7 +100,7 @@ def actionable_feedback_items(state: AgentState) -> list[dict]:
 def normalize_feedback_responses(
     state: AgentState, responses: Iterable[dict[str, Any]], valid_option_ids: set[str]
 ) -> tuple[list[dict], dict]:
-    """Strategist回答を対象Feedbackへ照合し、未回答IDを監査結果として返す"""
+    """Match Strategist responses to feedback and report unanswered IDs for the audit."""
     required = {str(item.get("id")) for item in actionable_feedback_items(state)}
     normalized: list[dict] = []
     answered: set[str] = set()
@@ -138,7 +138,7 @@ def _feedback_item(
     source_label: str,
     source_turn_id: str,
 ) -> dict:
-    """Agent内の局所的な指摘へworkflow共通metadataを付与する"""
+    """Add workflow metadata to an agent's local findings."""
     return {
         "id": feedback_id,
         "cycle": cycle,

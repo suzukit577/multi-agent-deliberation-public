@@ -1,1 +1,1 @@
-"""OpenAI APIのクライアント生成と設定検証を提供する"""
+"""Build OpenAI clients and validate settings."""

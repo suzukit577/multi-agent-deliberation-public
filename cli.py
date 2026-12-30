@@ -1,4 +1,4 @@
-"""UIを起動せず、単一の意思決定熟議と成果物出力を実行するCLI"""
+"""Run one deliberation and export its artifacts without starting the UI."""
 
 import argparse
 import sys
@@ -17,7 +17,7 @@ from utils.examples import load_examples
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """CLI引数のparserを構築する"""
+    """Build the command-line argument parser."""
     parser = argparse.ArgumentParser(
         description="Run an evidence-based discussion with multiple agents from the command line."
     )
@@ -47,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """引数を検証して議論を実行し、レポートを標準出力またはファイルへ書く"""
+    """Validate arguments, run the discussion and write the report to stdout or a file."""
     args = build_parser().parse_args(argv)
     if error := setup_error():
         print(error, file=sys.stderr)
@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         web_search_enabled=not args.no_web_search,
     )
     runner = DiscussionRunner(build_graph())
-    # CLIはプロセス境界なので、内部例外をtracebackのまま利用者へ露出せず終了コードへ変換する
+    # Translate internal exceptions to exit codes so CLI users do not receive tracebacks.
     try:
         state, messages = run_to_completion(runner, request, _print_progress)
     except Exception as exc:
@@ -100,13 +100,13 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _print_progress(execution: NodeExecution) -> None:
-    """完了したノードと所要時間を標準エラーへ1行表示する"""
+    """Print one line per completed node with elapsed time to stderr."""
     print(
         f"[{execution.role}] round={execution.round_number} elapsed={execution.elapsed:.1f}s",
         file=sys.stderr,
     )
 
 
-# import時に引数解析を走らせず、テストからmain()を直接呼べるようにする
+# Defer argument parsing until execution so tests can import and call main() directly.
 if __name__ == "__main__":
     raise SystemExit(main())

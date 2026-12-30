@@ -1,4 +1,4 @@
-"""Feedback Item、複数返信、Human targetの決定論的な契約を検証する"""
+"""Verify deterministic rules for feedback items, multiple replies and user-selected targets."""
 
 import unittest
 from unittest.mock import patch
@@ -11,10 +11,10 @@ from services.discussion_runner import DiscussionRunner
 
 
 class FeedbackFlowTest(unittest.TestCase):
-    """重要指摘だけが再設計対象となり、回答漏れを検出できることを保護する"""
+    """Require revisions for significant findings and detect missing replies."""
 
     def setUp(self) -> None:
-        """同一cycleに重要度の異なるFeedbackを持つstateを作る"""
+        """Build a cycle containing feedback of different priorities."""
         self.state = build_initial_state("限定導入を判断する", model="gpt-test")
         self.state["options"] = [{"id": "O1", "name": "限定導入"}]
         self.state["feedback_items"] = [
@@ -23,7 +23,7 @@ class FeedbackFlowTest(unittest.TestCase):
         ]
 
     def test_only_actionable_feedback_requires_response(self) -> None:
-        """lowの改善候補を追加LLM呼び出しの必須回答へ昇格させない"""
+        """Keep low-priority suggestions from triggering mandatory model replies."""
         self.assertEqual([item["id"] for item in actionable_feedback_items(self.state)], ["F1"])
 
         responses, audit = normalize_feedback_responses(
@@ -37,7 +37,7 @@ class FeedbackFlowTest(unittest.TestCase):
         self.assertEqual(audit["unanswered_ids"], [])
 
     def test_trace_evaluator_detects_missing_response_and_bad_reference(self) -> None:
-        """trace評価が未回答Feedbackと存在しない返信先を失敗として返す"""
+        """Flag unanswered feedback and missing reply targets in trace scoring."""
         self.state["deliberation_turns"] = [
             {
                 "id": "T1",
@@ -55,7 +55,7 @@ class FeedbackFlowTest(unittest.TestCase):
         self.assertFalse(checks["reply_integrity"]["passed"])
 
     def test_uncertain_criterion_does_not_count_as_covered(self) -> None:
-        """判断基準名が存在しても監査状態uncertainなら網羅済みと採点しない"""
+        """Exclude uncertain criteria from coverage even when their names appear in the audit."""
         self.state["brief"] = {"decision_criteria": ["実現可能性"]}
         self.state["issue_audit"] = {
             "criterion_coverage": [
@@ -70,7 +70,7 @@ class FeedbackFlowTest(unittest.TestCase):
         self.assertEqual(check["details"]["uncertain"], ["実現可能性"])
 
     def test_resume_rejects_non_open_target_issue(self) -> None:
-        """追加検討が解決済みまたは未知の論点IDを参照できない"""
+        """Reject references to resolved or unknown issues in follow-up requests."""
         self.state["issue_ledger"] = [{"id": "I1", "status": "resolved"}]
         snapshot = DiscussionSnapshot(
             "thread-1",
@@ -88,7 +88,7 @@ class FeedbackFlowTest(unittest.TestCase):
             runner.resume_decision(snapshot, "continue", "再確認する", ["I1"])
 
     def test_resume_requires_instruction_for_continuation(self) -> None:
-        """対象論点を選ばない場合でも、目的のない追加cycleを開始しない"""
+        """Require a purpose for an additional cycle even without a selected issue."""
         snapshot = DiscussionSnapshot(
             "thread-1",
             self.state,
@@ -101,7 +101,7 @@ class FeedbackFlowTest(unittest.TestCase):
             runner.resume_decision(snapshot, "continue", "", [])
 
     def test_review_panel_raw_output_is_grouped_by_perspective(self) -> None:
-        """並列レビューのraw出力を混線させず専門視点ごとに監査可能にする"""
+        """Keep each concurrent reviewer's raw output separately auditable."""
         raw = DiscussionRunner._raw_output([], {"risk": ["{", "}"], "operations": ["[]"]})
 
         self.assertEqual(raw, "[risk]\n{}\n\n[operations]\n[]")

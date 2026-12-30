@@ -1,4 +1,4 @@
-"""OpenAI Hosted Web Searchから引用付きEvidenceを構築するResearcher"""
+"""Gather cited evidence through OpenAI Hosted Web Search."""
 
 import logging
 import time
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 def build_researcher_input_prompt(state: AgentState) -> dict[str, str]:
-    """UI表示とResponses API呼び出しで共有するResearcher入力を返す"""
+    """Return the Researcher input shared by the UI and the Responses API call."""
     requests = pending_research_requests(state)
     return {
         "system": load_prompt("researcher_instructions"),
@@ -35,7 +35,7 @@ def build_researcher_input_prompt(state: AgentState) -> dict[str, str]:
 
 
 def run_researcher(state: AgentState) -> tuple[str, list[dict], list[str], dict]:
-    """pendingの調査要求を検索し、サマリー、Evidence更新、warning、metricsを返す"""
+    """Search pending requests and return a summary, evidence updates, warnings and metrics."""
     if not state["web_search_enabled"]:
         return "Web search is off for this run.", [], [], {"structured_ok": True}
     requests = pending_research_requests(state)
@@ -72,7 +72,7 @@ def run_researcher(state: AgentState) -> tuple[str, list[dict], list[str], dict]
         return summary, evidence, warnings, metrics
     except Exception as exc:
         raise_for_fatal_provider_error(exc)
-        # 検索障害を「根拠あり」と誤認させず、既存情報で熟議を継続できるwarningへ変換する
+        # Warn about failed searches so deliberation can continue without claiming new support.
         logger.warning("Researcher web search failed: %s", exc)
         warning = (
             "Web search failed. The discussion will continue using only the supplied information and existing evidence."
