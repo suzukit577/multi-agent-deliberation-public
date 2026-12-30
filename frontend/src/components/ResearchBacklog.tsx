@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { CheckCircle2, CircleDashed, SearchX } from "lucide-react";
 
 import type { ResearchRequest } from "../domain/deliberation";
@@ -14,7 +15,7 @@ const statusIcons = {
   unresolved: SearchX,
 };
 
-/** IDだけでは意味が曖昧なため、参照先の種別を付けて短い表示列へ変換する */
+/** Include the reference type so the reader can distinguish similar IDs. */
 function relatedReferences(item: ResearchRequest): string[] {
   return [
     ...item.issue_ids.map((id) => `Issues ${id}`),
@@ -23,12 +24,13 @@ function relatedReferences(item: ResearchRequest): string[] {
   ];
 }
 
-/** 調査要求とEvidenceの対応を、論点台帳とは分離した状態一覧として表示する */
+/** Keep research requests and their supporting evidence separate from the issue log. */
 export function ResearchBacklogView({
   requests,
 }: {
   requests: ResearchRequest[];
 }) {
+  const t = useText();
   if (!requests.length) return null;
   const pendingCount = requests.filter(
     (item) => item.status === "pending",
@@ -38,9 +40,11 @@ export function ResearchBacklogView({
       <header className="content-section-header">
         <div>
           <CircleDashed size={16} />
-          <h2>Research backlog</h2>
+          <h2>{t("Research backlog")}</h2>
         </div>
-        <span>Awaiting research {pendingCount}</span>
+        <span>
+          {t("Awaiting research")} {pendingCount}
+        </span>
       </header>
       <div className="research-backlog-list">
         {requests.map((item) => {
@@ -64,7 +68,7 @@ export function ResearchBacklogView({
                 </header>
                 {item.reason && <p>{item.reason}</p>}
                 <small>
-                  {relatedReferences(item).join(" · ") || "No related IDs"}
+                  {relatedReferences(item).join(" · ") || t("No related IDs")}
                 </small>
               </div>
             </article>

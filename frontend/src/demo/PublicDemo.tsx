@@ -1,3 +1,4 @@
+import { useText, useLanguage } from "../language";
 import { Pause, Play, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -13,15 +14,17 @@ import {
 const AUTO_ADVANCE_MS = 6500;
 
 function prefersReducedMotion(): boolean {
-  /** browserが指定した動きの抑制を、初期自動再生より優先する */
+  /** Respect reduced motion before starting playback. */
   return (
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
   );
 }
 
-/** 架空fixtureだけでHuman Checkpointと意思決定記録を再生する */
+/** Use the fictional scenario for the checkpoints and decision record. */
 export function PublicDemo() {
+  const t = useText();
+  const { language } = useLanguage();
   const [stage, setStage] = useState<PublicDemoStage>("brief");
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
   const stageIndex = publicDemoStageLabels.findIndex(
@@ -39,7 +42,7 @@ export function PublicDemo() {
   }, [playing, stageIndex]);
 
   function selectStage(next: PublicDemoStage) {
-    /** 手動選択後の意図しない画面遷移を避けるため、自動再生も停止する */
+    /** Manual selection stops playback so the next timer cannot advance the stage. */
     setStage(next);
     setPlaying(false);
   }
@@ -47,16 +50,17 @@ export function PublicDemo() {
   return (
     <div className="app-shell public-demo">
       <AppHeader badge="Public demo" />
-      <section className="demo-controls" aria-label="Demo playback">
+      <section className="demo-controls" aria-label={t("Demo playback")}>
         <div className="demo-disclosure">
           <ShieldCheck size={17} />
           <span>
-            This scripted example uses fictional data. It makes no API calls,
-            runs no searches and saves nothing.
+            {language === "ja"
+              ? "架空の事例を使ったデモです。API の呼び出し、検索、保存は行いません。"
+              : "This scripted example uses fictional data. It makes no API calls, runs no searches and saves nothing."}
           </span>
         </div>
         <div className="demo-stage-controls">
-          <div className="demo-segments" role="group" aria-label="Stage">
+          <div className="demo-segments" role="group" aria-label={t("Stage")}>
             {publicDemoStageLabels.map((item) => (
               <button
                 key={item.id}
@@ -65,7 +69,7 @@ export function PublicDemo() {
                 aria-pressed={stage === item.id}
                 onClick={() => selectStage(item.id)}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </div>
@@ -76,7 +80,7 @@ export function PublicDemo() {
             onClick={() => setPlaying((current) => !current)}
           >
             {playing ? <Pause size={15} /> : <Play size={15} />}
-            {playing ? "Pause" : "Autoplay"}
+            {playing ? t("Pause") : t("Autoplay")}
           </button>
         </div>
       </section>
@@ -97,7 +101,7 @@ export function PublicDemo() {
             selectStage(action === "accept" ? "record" : "deliberation")
           }
           artifactsEnabled={false}
-          connectionLabel="Sample data"
+          connectionLabel={t("Sample data")}
         />
       </div>
     </div>

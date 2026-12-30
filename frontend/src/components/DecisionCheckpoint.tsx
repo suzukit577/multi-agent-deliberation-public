@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { CheckCircle2, RefreshCw, Send } from "lucide-react";
 import { FormEvent, useState } from "react";
 
@@ -18,12 +19,13 @@ export function DecisionCheckpoint({
     targetIssueIds: string[],
   ) => Promise<void>;
 }) {
-  /** 推奨案を人が承認するか、budget内で追加検討へ戻すかを明示的に選ばせる */
+  const t = useText();
+  /** Let the user approve the recommendation or request another round within budget. */
   const [action, setAction] = useState<"accept" | "continue">("accept");
   const [feedback, setFeedback] = useState("");
   const [targetIssueIds, setTargetIssueIds] = useState<string[]>([]);
 
-  /** 入力を検証し、追加検討時だけ対象論点IDを送信する */
+  /** Validate the input and send issue IDs only for a request to continue. */
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (action === "continue" && !feedback.trim()) return;
@@ -34,7 +36,7 @@ export function DecisionCheckpoint({
     );
   }
 
-  /** 同じ論点を重複させず、checkbox操作を選択IDへ反映する */
+  /** Update the selection without duplicating issue IDs. */
   function toggleIssue(issueId: string) {
     setTargetIssueIds((current) =>
       current.includes(issueId)
@@ -50,15 +52,15 @@ export function DecisionCheckpoint({
           <CheckCircle2 size={19} />
         </span>
         <div>
-          <span className="eyebrow">Review 2 of 2</span>
-          <h2>Review the recommendation</h2>
+          <span className="eyebrow">{t("Review 2 of 2")}</span>
+          <h2>{t("Review the recommendation")}</h2>
         </div>
       </header>
       <div className="checkpoint-summary">
-        <span>Proposed recommendation</span>
+        <span>{t("Proposed recommendation")}</span>
         <h3>
           {checkpoint.synthesis.recommendation ||
-            "Review the proposed decision"}
+            t("Review the proposed decision")}
         </h3>
         {checkpoint.synthesis.rationale && (
           <p>{checkpoint.synthesis.rationale}</p>
@@ -71,7 +73,11 @@ export function DecisionCheckpoint({
           ))}
         </div>
       )}
-      <div className="decision-actions" role="group" aria-label="Next step">
+      <div
+        className="decision-actions"
+        role="group"
+        aria-label={t("Next step")}
+      >
         <button
           aria-pressed={action === "accept"}
           className={action === "accept" ? "selected" : ""}
@@ -80,8 +86,8 @@ export function DecisionCheckpoint({
         >
           <CheckCircle2 size={18} />
           <span>
-            <strong>Approve and record</strong>
-            <small>Create a decision record</small>
+            <strong>{t("Approve and record")}</strong>
+            <small>{t("Create a decision record")}</small>
           </span>
         </button>
         <button
@@ -93,14 +99,16 @@ export function DecisionCheckpoint({
         >
           <RefreshCw size={18} />
           <span>
-            <strong>Request another round</strong>
-            <small>Rounds left: {checkpoint.remaining_continuations}</small>
+            <strong>{t("Request another round")}</strong>
+            <small>
+              {t("Rounds left:")} {checkpoint.remaining_continuations}
+            </small>
           </span>
         </button>
       </div>
       {action === "continue" && !!checkpoint.issues?.length && (
         <fieldset className="checkpoint-issue-picker">
-          <legend>Issues to revisit (optional)</legend>
+          <legend>{t("Issues to revisit (optional)")}</legend>
           {checkpoint.issues.map((issue) => (
             <label key={issue.id}>
               <input
@@ -120,24 +128,24 @@ export function DecisionCheckpoint({
         className="correction-input"
         aria-label={
           action === "continue"
-            ? "Instructions for the next round"
-            : "Note for the record"
+            ? t("Instructions for the next round")
+            : t("Note for the record")
         }
         value={feedback}
         onChange={(event) => setFeedback(event.target.value)}
         maxLength={maxLength}
         placeholder={
           action === "continue"
-            ? "What needs more research, greater weight or correction?"
-            : "Add a note to the record (optional)"
+            ? t("What needs more research, greater weight or correction?")
+            : t("Add a note to the record (optional)")
         }
         rows={4}
       />
       <footer className="intervention-actions">
         <span>
           {action === "continue"
-            ? "The next round will use your additional instructions."
-            : "The record will include the recommendation and objections."}
+            ? t("The next round will use your additional instructions.")
+            : t("The record will include the recommendation and objections.")}
         </span>
         <button
           className="primary-button"
@@ -146,10 +154,10 @@ export function DecisionCheckpoint({
         >
           <Send size={17} />
           {busy
-            ? "Sending…"
+            ? t("Sending…")
             : action === "continue"
-              ? "Start another round"
-              : "Create record"}
+              ? t("Start another round")
+              : t("Create record")}
         </button>
       </footer>
     </form>

@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { Activity, Radio } from "lucide-react";
 
 import type { AgentMessage, DiscussionView } from "../domain/runtime";
@@ -5,16 +6,19 @@ import { messagesByRound } from "../utils";
 import { ActiveAgent, AgentMessageView, EmptyRunState } from "./AgentViews";
 import { DeliberationThread } from "./DeliberationThread";
 
-/** 確定済みのagent出力をcycle単位でまとめ、生成中の出力と分離して表示する */
+/** Group completed responses by cycle and keep streaming text separate. */
 function CycleHistory({ messages }: { messages: AgentMessage[] }) {
+  const t = useText();
   const cycles = messagesByRound(messages);
   if (!cycles.size) return null;
   return (
-    <section className="history-section" aria-label="Completed discussion">
+    <section className="history-section" aria-label={t("Completed discussion")}>
       {[...cycles.entries()].map(([cycle, items]) => (
         <section className="round-block" key={cycle}>
           <header className="round-header">
-            <span>Review {cycle}</span>
+            <span>
+              {t("Review")} {cycle}
+            </span>
             <span>{items.length}</span>
           </header>
           {items.map((message, index) => (
@@ -29,12 +33,13 @@ function CycleHistory({ messages }: { messages: AgentMessage[] }) {
   );
 }
 
-/** 生成中の担当を先頭へ置き、確定済みログを同じ領域で時系列表示する */
+/** Show the active role first, followed by completed messages in time order. */
 export function AgentActivityPanel({
   discussion,
 }: {
   discussion: DiscussionView;
 }) {
+  const t = useText();
   const briefMessage = discussion.messages.find(
     (message) => message.role === "facilitator_brief",
   );
@@ -50,12 +55,12 @@ export function AgentActivityPanel({
       <header className="workspace-column-header">
         <div>
           <Activity size={18} />
-          <h2>Agent discussion</h2>
+          <h2>{t("Agent discussion")}</h2>
         </div>
         {isRunning && (
           <span className="workspace-live-label">
             <Radio size={13} />
-            Running
+            {t("Running")}
           </span>
         )}
       </header>
@@ -72,7 +77,7 @@ export function AgentActivityPanel({
         ) : null}
         <DeliberationThread turns={turns} feedbackItems={feedbackItems} />
         <details className="agent-history" open={!turns.length}>
-          <summary>Agent output and audit log</summary>
+          <summary>{t("Agent output and audit log")}</summary>
           <div className="agent-history-body">
             {briefMessage && (
               <AgentMessageView message={briefMessage} hideContent />

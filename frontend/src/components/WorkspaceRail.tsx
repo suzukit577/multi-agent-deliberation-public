@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -27,7 +28,7 @@ interface Guidance {
   icon: ComponentType<{ size?: number; className?: string }>;
 }
 
-/** session状態を、ユーザーが今すべき操作へ変換する */
+/** Map session status to the next action for the user. */
 function guidanceFor(discussion: DiscussionView): Guidance {
   const active = discussion.active_role
     ? roleLabels[discussion.active_role]
@@ -41,7 +42,9 @@ function guidanceFor(discussion: DiscussionView): Guidance {
       icon: LoaderCircle,
     },
     running: {
-      title: `${active} is working`,
+      title: discussion.active_role
+        ? `${active} is working`
+        : "Agents are working",
       detail:
         "You can follow live responses and completed results in the discussion.",
       label: "Waiting",
@@ -96,7 +99,7 @@ function guidanceFor(discussion: DiscussionView): Guidance {
   return guidance[discussion.status];
 }
 
-/** 現在状態、Human Checkpoint、メトリクスを判断用の操作領域へ集約する */
+/** Keep status, the human checkpoint and metrics together. */
 export function WorkspaceRail({
   discussion,
   config,
@@ -110,11 +113,12 @@ export function WorkspaceRail({
   onBrief: Parameters<typeof BriefEditor>[0]["onSubmit"];
   onDecision: Parameters<typeof DecisionCheckpoint>[0]["onSubmit"];
 }) {
+  const t = useText();
   const state = discussion.state;
   const guidance = guidanceFor(discussion);
   const Icon = guidance.icon;
   return (
-    <aside className="workspace-control" aria-label="Current action">
+    <aside className="workspace-control" aria-label={t("Current action")}>
       <div className="workspace-rail-sticky">
         <section
           className={`guidance-panel guidance-${guidance.tone}`}
@@ -131,20 +135,22 @@ export function WorkspaceRail({
                 }
               />
             </span>
-            <span className="guidance-label">{guidance.label}</span>
+            <span className="guidance-label">{t(guidance.label)}</span>
           </header>
-          <h2>{guidance.title}</h2>
-          <p>{guidance.detail}</p>
+          <h2>{t(guidance.title)}</h2>
+          <p>{t(guidance.detail)}</p>
         </section>
         {!!discussion.metrics_summary.structured_failures && (
           <section className="run-quality-warning" role="status">
             <AlertTriangle size={17} />
             <div>
-              <strong>Includes fallback results</strong>
+              <strong>{t("Includes fallback results")}</strong>
               <p>
                 {discussion.metrics_summary.incomplete_outputs
                   ? `Responses that hit the output limit: ${discussion.metrics_summary.incomplete_outputs}. Review the affected logs before approval.`
-                  : "A structured response could not be parsed. Review its log before approval."}
+                  : t(
+                      "A structured response could not be parsed. Review its log before approval.",
+                    )}
               </p>
             </div>
           </section>

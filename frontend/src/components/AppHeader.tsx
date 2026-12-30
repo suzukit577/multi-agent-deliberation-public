@@ -1,3 +1,5 @@
+import { useText } from "../language";
+import { LanguageButton } from "../LanguageButton";
 import { CircleStop, Network, Plus, RotateCcw } from "lucide-react";
 
 import type { SessionStatus } from "../domain/runtime";
@@ -14,7 +16,7 @@ const statusLabels: Record<SessionStatus, string> = {
   failed: "Failed",
 };
 
-/** アプリ名、実行状態、session操作を全画面で一貫して表示する */
+/** Keep the app name, status and session controls consistent across screens. */
 export function AppHeader({
   status,
   badge,
@@ -30,6 +32,7 @@ export function AppHeader({
   onStop?: () => void;
   onReset?: () => void;
 }) {
+  const t = useText();
   return (
     <header className="app-header">
       <div className="brand">
@@ -38,15 +41,16 @@ export function AppHeader({
         </span>
         <span>
           <strong>Multi-Agent Deliberation</strong>
-          <small>Review evidence and objections before deciding</small>
+          <small>{t("Review evidence and objections before deciding")}</small>
         </span>
       </div>
       <div className="header-actions">
+        <LanguageButton />
         {(status || badge) && (
           <span
             className={`status-indicator ${status ? `status-${status}` : ""}`}
           >
-            {badge || (status ? statusLabels[status] : "")}
+            {t(badge || (status ? statusLabels[status] : ""))}
           </span>
         )}
         {canStop && onStop && (
@@ -54,24 +58,24 @@ export function AppHeader({
             className="icon-text-button danger-button"
             onClick={onStop}
             disabled={busy}
-            title="Stop after the current agent finishes"
+            title={t("Stop after the current agent finishes")}
           >
             <CircleStop size={16} />
-            Stop
+            {t("Stop")}
           </button>
         )}
         {status && onReset && (
           <button
             className="icon-text-button"
             onClick={onReset}
-            title="Close this discussion and start another"
+            title={t("Close this discussion and start another")}
           >
             {terminalStatuses.has(status) ? (
               <Plus size={16} />
             ) : (
               <RotateCcw size={16} />
             )}
-            New discussion
+            {t("New discussion")}
           </button>
         )}
       </div>

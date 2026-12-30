@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import {
   Braces,
   ClipboardCheck,
@@ -29,7 +30,7 @@ const roleIcons: Record<AgentRole, ComponentType<{ size?: number }>> = {
 };
 
 function RoleMark({ role }: { role: AgentRole }) {
-  /** 色だけに依存せず、各責務をアイコンとラベルの組で識別可能にする */
+  /** Pair each role icon with a label so color is optional. */
   const Icon = roleIcons[role];
   return (
     <span className={`role-mark role-${role}`} aria-hidden="true">
@@ -47,17 +48,18 @@ export function PromptInspector({
   rawOutput?: string;
   generating?: boolean;
 }) {
-  /** 実入力とraw出力を監査用に残し、通常の判断画面からは折りたたむ */
+  const t = useText();
+  /** Keep the exact input and raw output available in the collapsed audit section. */
   return (
     <div className="inspectors">
       <details className="inspector">
         <summary>
           <TerminalSquare size={15} />
-          Prompt sent
+          {t("Prompt sent")}
         </summary>
         <div className="prompt-parts">
           {Object.entries(prompt).map(([name, content]) => {
-            // 専門レビューでは視点名付きのキーを使う。監査用の本文は送信内容のまま表示する
+            // Use the review perspective in the key. Keep the submitted text intact in the audit view.
             const isSystem = name === "system" || name.endsWith(" system");
             const perspective = name.replace(/(?:^| )(?:system|user)$/, "");
             const japaneseInstructions =
@@ -66,8 +68,8 @@ export function PromptInspector({
               <section key={name} className="prompt-part">
                 <span>
                   {perspective && `${perspective} — `}
-                  {isSystem ? "System instructions" : "User input"}
-                  {japaneseInstructions && " (Japanese)"}
+                  {isSystem ? t("System instructions") : t("User input")}
+                  {japaneseInstructions && t(" (Japanese)")}
                 </span>
                 <pre lang={japaneseInstructions ? "ja" : undefined}>
                   {content}
@@ -80,13 +82,13 @@ export function PromptInspector({
       <details className="inspector">
         <summary>
           <Braces size={15} />
-          Structured output
+          {t("Structured output")}
         </summary>
         <pre className="raw-output">
           {rawOutput ||
             (generating
-              ? "Generating structured output…"
-              : "No output recorded.")}
+              ? t("Generating structured output…")
+              : t("No output recorded."))}
         </pre>
       </details>
     </div>
@@ -100,7 +102,8 @@ export function AgentMessageView({
   message: AgentMessage;
   hideContent?: boolean;
 }) {
-  /** 確定済み出力を、監査情報と役割固有の解釈済み表示へ分ける */
+  const t = useText();
+  /** Separate the audit trail from the role-specific rendering of a completed response. */
   const incomplete = message.metrics.output_incomplete === true;
   const usedFallback = message.metrics.structured_ok === false;
   return (
@@ -108,12 +111,16 @@ export function AgentMessageView({
       <header className="agent-entry-header">
         <div>
           <RoleMark role={message.role} />
-          <span className="agent-name">{roleLabels[message.role]}</span>
+          <span className="agent-name">{t(roleLabels[message.role])}</span>
           {message.round > 0 && (
-            <span className="round-label">Review {message.round}</span>
+            <span className="round-label">
+              {t("Review")} {message.round}
+            </span>
           )}
         </div>
-        <span className="elapsed">{message.elapsed.toFixed(1)} s</span>
+        <span className="elapsed">
+          {message.elapsed.toFixed(1)} {t("s")}
+        </span>
       </header>
       <PromptInspector
         prompt={message.input_prompt}
@@ -124,8 +131,12 @@ export function AgentMessageView({
           <TriangleAlert size={16} />
           <span>
             {incomplete
-              ? "The model reached its output limit before finishing the structured response. Showing a fallback result."
-              : "Could not parse the structured response. Showing a fallback result."}
+              ? t(
+                  "The model reached its output limit before finishing the structured response. Showing a fallback result.",
+                )
+              : t(
+                  "Could not parse the structured response. Showing a fallback result.",
+                )}
           </span>
         </div>
       )}
@@ -149,27 +160,34 @@ export function ActiveAgent({
   prompt: Record<string, string>;
   output: string;
 }) {
-  /** SSE差分を本文として見せ、進行確認のために監査ログを開く必要をなくす */
+  const t = useText();
+  /** Show incremental SSE updates without requiring readers to open the audit log. */
   return (
     <article className={`agent-entry active-agent agent-entry-${role}`}>
       <header className="agent-entry-header">
         <div>
           <RoleMark role={role} />
-          <span className="agent-name">{roleLabels[role]}</span>
-          {round > 0 && <span className="round-label">Review {round}</span>}
+          <span className="agent-name">{t(roleLabels[role])}</span>
+          {round > 0 && (
+            <span className="round-label">
+              {t("Review")} {round}
+            </span>
+          )}
         </div>
         <span className="generating" role="status" aria-live="polite">
           <span className="pulse-dot" />
-          Generating
+          {t("Generating")}
         </span>
       </header>
       <div className="live-response">
         <div className="live-response-header">
-          <span>Response in progress</span>
-          <small>{output.length.toLocaleString()} characters</small>
+          <span>{t("Response in progress")}</span>
+          <small>
+            {output.length.toLocaleString()} {t("characters")}
+          </small>
         </div>
-        <pre aria-label="Live agent response">
-          {output || "Waiting for a response…"}
+        <pre aria-label={t("Live agent response")}>
+          {output || t("Waiting for a response…")}
         </pre>
       </div>
       <PromptInspector prompt={prompt} rawOutput={output} generating />
@@ -178,11 +196,12 @@ export function ActiveAgent({
 }
 
 export function EmptyRunState() {
-  /** worker開始直後の空白を明示し、画面が停止したように見えることを防ぐ */
+  const t = useText();
+  /** Explain the pause between worker startup and the first response. */
   return (
     <div className="pending-run" aria-live="polite">
       <ScrollText size={18} />
-      <span>Preparing the discussion…</span>
+      <span>{t("Preparing the discussion…")}</span>
     </div>
   );
 }

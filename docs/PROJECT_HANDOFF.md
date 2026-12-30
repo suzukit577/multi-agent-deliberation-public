@@ -78,6 +78,7 @@ If a specification and the implementation disagree, make the specification chang
 
 ## Implementation and publication checklist
 
+- [x] Switch the controls between English and Japanese while preserving the current stage and draft. Keep the demo fixtures out of the live build.
 - [x] Restrict Python and frontend provider dependencies to OpenAI.
 - [x] Create wholly fictional public decision cases.
 - [x] Classify issues by criterion and connect omissions, overlap and clarity checks to reconsideration.

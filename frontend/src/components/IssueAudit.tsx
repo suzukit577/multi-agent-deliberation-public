@@ -1,3 +1,4 @@
+import { useText } from "../language";
 import { CheckCircle2, ListChecks, TriangleAlert } from "lucide-react";
 
 import type { IssueAudit } from "../domain/deliberation";
@@ -8,7 +9,7 @@ const coverageLabels = {
   uncertain: "Review needed",
 };
 
-/** 警告がある種類だけを表示し、問題のない監査結果を冗長にしない */
+/** Show only audit categories with warnings. */
 function WarningList({ title, values }: { title: string; values: string[] }) {
   if (!values.length) return null;
   return (
@@ -23,8 +24,9 @@ function WarningList({ title, values }: { title: string; values: string[] }) {
   );
 }
 
-/** 判断基準に対する論点の抜け、重複、曖昧さの監査結果を表示する */
+/** Show omissions, overlap and ambiguity against the decision criteria. */
 export function IssueAuditView({ audit }: { audit?: IssueAudit }) {
+  const t = useText();
   if (!audit?.criterion_coverage?.length) return null;
   const ready = audit.status === "ready";
   const StatusIcon = ready ? CheckCircle2 : TriangleAlert;
@@ -33,11 +35,11 @@ export function IssueAuditView({ audit }: { audit?: IssueAudit }) {
       <summary>
         <span>
           <ListChecks size={15} />
-          Missing or overlapping issues
+          {t("Missing or overlapping issues")}
         </span>
         <strong className={ready ? "audit-ready" : "audit-review"}>
           <StatusIcon size={13} />
-          {ready ? "No audit concerns" : "Review needed"}
+          {ready ? t("No audit concerns") : t("Review needed")}
         </strong>
       </summary>
       <div className="issue-audit-body">
@@ -52,14 +54,19 @@ export function IssueAuditView({ audit }: { audit?: IssueAudit }) {
               </div>
               {item.assessment && <p>{item.assessment}</p>}
               {!!item.issue_ids.length && (
-                <small>Related issues: {item.issue_ids.join(", ")}</small>
+                <small>
+                  {t("Related issues:")} {item.issue_ids.join(", ")}
+                </small>
               )}
             </article>
           ))}
         </div>
-        <WarningList title="Possible overlap" values={audit.overlap_warnings} />
         <WarningList
-          title="Ambiguous wording"
+          title={t("Possible overlap")}
+          values={audit.overlap_warnings}
+        />
+        <WarningList
+          title={t("Ambiguous wording")}
           values={audit.clarity_warnings}
         />
       </div>
