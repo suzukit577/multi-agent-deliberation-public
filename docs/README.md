@@ -23,3 +23,7 @@
 | Record a release audit | [Verification reports](reports/README.md) | [検証レポート](ja/reports/README.md) |
 | Propose a change | [Contributing](../CONTRIBUTING.md) | [コントリビューション](ja/CONTRIBUTING.md) |
 | Report a vulnerability privately | [Security policy](../SECURITY.md) | [脆弱性の報告](ja/SECURITY_POLICY.md) |
+
+## Implementation and review
+
+See the [implementation policy](../AGENTS.md), [review criteria](../REVIEW.md) and [Claude Code review instructions](../CLAUDE.md).

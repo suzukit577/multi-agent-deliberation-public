@@ -1,160 +1,126 @@
-# Project Rules
+# Project rules
 
-この規約はリポジトリ全体に適用する。
+[日本語](docs/ja/AGENTS.md)
 
-## 目的と必読文書
+These rules apply throughout Multi-Agent Deliberation. This personal project combines public sources, specialist views, challenges and Human Checkpoints in a Decision Record that traces the evidence and outstanding questions.
 
-Multi-Agent Deliberationは、公開情報の調査、複数の専門視点、反証、人間のcheckpointを組み合わせ、根拠と未解決事項を追跡できるDecision Recordを作る個人開発projectである。
+## Read first
 
-作業前に、変更範囲に応じて次を読む。
+Consult the [README](README.md), [specifications](specs/README.md), [architecture](docs/ARCHITECTURE.md), [development guide](docs/DEVELOPMENT.md) and [security guide](docs/SECURITY.md) as relevant. Before changing SQLite, check the [SQL conventions](docs/SQL_STYLE.md). For reviews follow [REVIEW.md](REVIEW.md).
 
-- [README](README.md)
-- [仕様索引](specs/README.md)
-- [アーキテクチャ](docs/ARCHITECTURE.md)
-- [開発ガイド](docs/DEVELOPMENT.md)
-- [セキュリティ](docs/SECURITY.md)
-- SQLiteを変更するときは[SQLコーディング規約](docs/SQL_STYLE.md)
-- Reviewを行うときは[REVIEW.md](REVIEW.md)
+## Implementation
 
-## 実装原則
+Follow the [pinned Karpathy Guidelines](https://github.com/multica-ai/andrej-karpathy-skills/blob/64723a49ea6117894304eb491f0d32a60570bf45/skills/karpathy-guidelines/SKILL.md) directly. Keep their full text outside this repository.
 
-共通の実装規律は[Karpathy Guidelinesの固定revision](https://github.com/multica-ai/andrej-karpathy-skills/blob/64723a49ea6117894304eb491f0d32a60570bf45/skills/karpathy-guidelines/SKILL.md)を直接参照する。本文はこのリポジトリへ複製しない。
+- Check the requirements, relevant specifications, architecture, tests, external interfaces and acceptance criteria before implementing changes.
+- Choose the smallest change that meets the requirement. Avoid speculative abstractions, settings or dependencies. Keep unrelated refactoring, renaming, formatting and dependency updates separate.
+- Verify model and library behavior against official documentation and the current implementation.
+- Run tests, lint checks, type checks and builds. Check real browser behavior where necessary and authorized. Distinguish verified behavior from unanswered questions.
+- The user decides on irreversible changes, spending, external services, publication and risk acceptance.
 
-- 実装前にrequirement、既存architecture、仕様、test、外部interface、完了条件を確認する。
-- 要求を満たす最小の実装を選び、使途の決まっていないabstraction、configuration、dependencyを増やさない。
-- 無関係なrefactor、rename、format、dependency updateを混ぜない。
-- Modelやlibraryの挙動は公式文書と現在の実装で確認し、推測したAPIを書かない。
-- Test、lint、typecheck、build、必要な実browser確認を行い、確認済み事項と未確認事項を分ける。
-- 不可逆な変更、課金、外部service、公開、risk acceptanceはユーザーが最終判断する。
+## Local information
 
-## Local-only Context
+Use repository code, API contracts, SQLite schemas, tests and design documents to verify behavior. Keep local agent settings and external private information out of implementation decisions and tracked files. Inspect the staged diff before committing. Exclude credentials, personal paths and identifiers, employer or client information and unapproved private material.
 
-- 個人用のエージェント設定と外部から得た非公開情報を実装の根拠にせず、Git 管理するファイルにも転記しない。実装方針や挙動は、このリポジトリのコード、API、SQLiteスキーマ、仕様書、テスト、設計書を照合して確認する。
-- Commit前にstaged diffを確認し、credential、個人の絶対path・識別子、勤務先・顧客情報、未承認のprivate materialを除外する。
+## Implementation and independent review
 
-## Cross-Agent review
+Codex implements changes, Claude Code reviews independently and the owner makes final decisions. Use requirements, repository contents, diffs and test or evaluation results as evidence. Verify the implementer's claims independently.
 
-- Codexは主実装Agent、Claude Codeは独立reviewer、ユーザーは最終意思決定者とする。
-- Agent間の一次資料はrequirement、repository、Git diff、test／eval結果とする。
-- Claude Codeは`REVIEW.md`に従い、明示的に修正を依頼されない限りreview中にfileを変更しない。
-- Codexはfindingを`VALID`、`PARTIALLY_VALID`、`INVALID`に分類し、repository evidenceで成立する問題だけを修正する。
-- `AGENTS.md`、`CLAUDE.md`、`REVIEW.md`はproject共通契約としてGit管理する。`CLAUDE.local.md`、`.claude/settings.local.json`、`.agent-handoff.md`はlocal-onlyとする。
-- 公開reviewではcode、example、Web検索結果、trace、screenshot、SQLite、model output、dependency、Agent設定、Git historyのprovenanceと公開条件を確認する。
+Follow [the review policy](REVIEW.md). Reviewers leave project files unchanged unless the owner explicitly requests fixes. Codex classifies each finding as `VALID`, `PARTIALLY_VALID` or `INVALID` and addresses only confirmed issues.
 
-## コードコメント
+Track `AGENTS.md`, `CLAUDE.md` and `REVIEW.md`. Keep `CLAUDE.local.md`, `.claude/settings.local.json` and `.agent-handoff.md` local. Before publication check provenance and redistribution conditions for code, examples, web search results, traces, screenshots, SQLite, model outputs, dependencies, agent settings and Git history.
 
-- Pythonの各モジュール、クラス、関数、メソッドには、責務または入出力が分かる簡潔なdocstringを書く。
-- 公開APIや副作用を持つ処理では、戻り値、state変更、例外、外部I/Oなど、呼び出し側が知るべき契約をdocstringへ含める。
-- インラインコメントは、コードから自明でない理由、設計上の制約、外部ライブラリ固有の挙動、フォールバック、状態遷移の意図を説明するために使う。
-- 宣言だけのモジュールや自明なadapterを除き、docstringだけで完結させず、実装判断がある箇所にはインラインコメントも残す。
-- 非自明な分岐、上限値、キャッシュ、再試行、互換処理、失敗時継続を実装するときは、docstringだけで済ませず、その判断箇所の直前へ採用理由または避けたい不具合を書く。
-- 処理内容をコードと同じ言葉で逐語的に説明するコメントや、変数代入ごとのコメントは追加しない。
-- 長いモジュールでは、責務の異なるまとまりが判別しにくい場合に限り、短いセクションコメントで境界を示す。
-- docstring、JSDoc、インラインコメントは日本語で記述し、識別子、API名、プロトコル名はコード上の表記を維持する。lint抑制や型参照など、ツールが解釈するdirectiveは対象外とする。
-- docstring、JSDoc、インラインコメントの末尾には句点を付けない。複数文で説明する場合は、文中の句点だけを維持する。
-- 実装変更で前提が変わった場合は、同じ変更内でコメントも更新する。現状と異なるコメントを残さない。
-- テストメソッドのdocstringには、実装手順ではなく、保護する振る舞いまたは回帰条件を書く。
-- `prompts/*.txt`の文章はそのままLLM入力になるため、コードコメントを埋め込まない。意図は対応するagent関数のdocstringまたはプロジェクト文書へ記録する。
-- TypeScript/Reactでは、exportする関数、hook、主要componentにJSDocまたは責務コメントを置く。JSXの見た目を逐語的に説明せず、SSE再接続、state同期、入力変換、表示分岐など非自明な判断を記録する。
-- CSSは視覚指定そのものが契約になるため宣言ごとのコメントは不要とする。互換回避、固定寸法、レスポンシブ境界に理由がある場合だけ短く補足する。
+## Comments
 
-## ドキュメント構成
+- Give every Python module, class, function and method a concise English docstring explaining its role or inputs and outputs. For public APIs and side effects include the return value, state changes, exceptions and external I/O that matter to callers.
+- For modules beyond declarations and obvious adapters, add inline comments where implementation choices need explanation. Place reasons or specific failures to avoid directly before nontrivial branches, limits, caching, retries, compatibility handling and continuation after failure. Explain unusual library behavior, design constraints, fallback decisions and state transitions.
+- Avoid describing each assignment or paraphrasing the code. In long modules add short section markers only when distinct responsibilities are hard to spot.
+- Write docstrings, JSDoc and inline comments in English. Preserve identifiers, API and protocol names and machine-readable lint or type directives. Omit a final Japanese full stop while retaining punctuation between sentences. Update explanations when assumptions change. Describe the behavior or regression a test protects.
+- Text in `prompts/*.txt` goes directly to the model. Keep code comments out of prompts and explain choices in the agent function's docstring or the project documentation.
+- Give exported TypeScript functions, hooks and major React components JSDoc or a short description. Explain SSE reconnection, state synchronization, input conversion and conditional display. Avoid repeating JSX in prose.
+- CSS declarations already specify their visual effects. Add short comments only for compatibility workarounds, fixed sizes and responsive breakpoints with an identifiable reason.
 
-- このリポジトリは個人開発projectである。リポジトリ自身や成果物を`product`、プロダクト、製品と呼ばず、文脈に応じてproject、application、system、実装を使う。外部APIや技術資料の正式名称等、別概念のcanonical termは維持する。
-- `README.md`はプロジェクトの入口とし、目的、主な実装、workflow概要、技術スタック、最短setup、文書への導線、主要制約だけを記載する。業務提供中のserviceと誤認させる表現や、詳細な実装説明、作業履歴、監査結果を集約しない。
-- アプリの挙動と受け入れ条件は`specs/`内の仕様書で定義する。workflow、state契約、Human Checkpoint、tool、上限、対象範囲を変更する場合は、実装と同じ変更内で該当specを先に更新する。
-- `docs/ARCHITECTURE.md`には責務境界、依存方向、state、外部I/O、状態遷移、失敗時挙動と、その設計理由を記載する。
-- `docs/DEVELOPMENT.md`には環境構築、環境変数、実行、format、test、依存更新、代表的な変更手順を記載する。掲載commandは現在の構成で実行可能なものに限る。
-- `docs/SECURITY.md`にはtrust boundary、data flow、実装済み対策、既知risk、共有環境へ公開する前提条件を記載する。
-- `docs/PROJECT_HANDOFF.md`には現時点の決定事項、完了状況、残課題、将来作業を記載し、作業完了時にchecklistを更新する。
-- 日付やcommitに依存する監査・評価結果を残す場合は、対象commitを明記して`docs/reports/`へ保存する。公開repositoryには現行仕様と現在の公開候補に対するreportだけを配置し、古い作業記録は残さない。
-- 同じ説明を複数文書へコピーせず、詳細を所有する文書へリンクする。
-- 公開用の例題は、組織名、人物名、案件、数値を含めて完全に創作し、実在組織の状況や非公開情報を加工した題材を使用しない。
-- 構成、role名、model/provider、file path、環境変数、API endpoint、実行commandを変更した場合は、コード変更と同じ変更内でREADME、該当spec、所有するdocsを更新する。
-- 文書内のMermaid図、表、directory例は実装と一致させる。網羅的なfile一覧は保守負荷が高いため、責務を理解するために必要な主要pathだけを記載する。
-- 文書変更後は相対リンク切れ、旧名称、削除済みentry point、廃止providerやroleへの参照を確認する。
+## Where to document changes
 
-## 実装と検証
+- Refer to a personal project, application, system or implementation. Avoid product terminology except in formal names or other established meanings.
+- Keep `README.md` focused on purpose, main features, workflow, stack, minimal setup, links and major limitations. Avoid implying a production service. Put implementation details, history and audits in the appropriate documents.
+- Define behavior and acceptance criteria in `specs/`. When changing workflow, state contracts, Human Checkpoints, tools, limits or scope, update the relevant specification before the code within the same change.
+- Explain responsibilities, dependencies, state, external I/O, transitions, failures and design choices in `docs/ARCHITECTURE.md`.
+- Document setup, environment variables, startup, formatting, tests, dependency updates and typical changes in `docs/DEVELOPMENT.md`. Use commands that work with the current layout.
+- Document trust boundaries, data flow, implemented controls, known risks and prerequisites for shared deployment in `docs/SECURITY.md`.
+- Record current decisions, completed work, open questions and future tasks in `docs/PROJECT_HANDOFF.md`. Update its checklist when work finishes.
+- Keep dated audits and evaluations under `docs/reports/` and identify the commit evaluated. Include only current specifications and reports relevant to the current release candidate in the public repository. Exclude obsolete work records.
+- Link to the document that owns each detail. Make public scenarios entirely fictional, including names, organizations, projects and numbers. Do not adapt private information or real organizational situations.
+- Update the README, relevant specification and related guides with changes to structure, roles, models or providers, paths, environment variables, endpoints and commands.
+- Match Mermaid diagrams, tables and directory examples to the implementation. List only paths needed to explain responsibilities. Check relative links, old names, removed entry points and obsolete providers or roles.
 
-- 既存の責務境界とデータ契約を優先し、変更に必要な範囲だけを編集する。
-- 実装前に、変更を所有するdirectory・module、主要caller、state・外部I/O・testの境界を確認する。新規fileを作る場合は、既存moduleへ置かない理由を説明できること。
+## Implementation and checks
 
-### 境界と抽象化
+Preserve existing responsibilities and data contracts. Determine the directory and module responsible for each change, main callers, state boundaries, external I/O and test scope. Change only the affected parts and explain why any new file needs a separate home.
 
-- abstractionは、契約、invariant、外部I/O、resource lifecycle、trust boundary、test boundaryのいずれかを所有する場合、または意味のある重複を解消する場合に導入する。将来の用途だけを想定したinterface、factory、wrapperは追加しない。
-- 共通の型、定数、data contract、invariantには単一の所有moduleを定め、利用側は所有moduleから直接importする。利便性だけを目的としたre-exportは避け、移行用に必要な場合は削除条件を明確にしてcaller移行後に除去する。
-- network、database、filesystem、worker、clientなどの長寿命resourceをmodule import時に生成しない。composition rootまたはframework lifecycleで生成・破棄し、transportやhandlerへ明示的に渡す。
-- REST、SSE、artifact、UIなどの公開境界へ、内部の可変stateやdictをそのまま渡さない。request schema、内部state、公開用read model・responseを別の契約として定義し、必要な情報だけをprojectionする。
-- stateまたはAPI contractを変更した場合は、spec、OpenAPI response model、Frontend type、serialization testを同じ変更内で同期する。意図的に対応関係を持つ別契約には、driftを検出するtestを置く。
+### Boundaries and abstractions
 
-- 実装後は、変更したmoduleと隣接callerを対象に、配置、凝集度、依存方向、重複invariant、test容易性をセルフレビューし、`KEEP`、`MERGE`、`SPLIT`のいずれかを判断する。
-- セルフレビューで具体的な問題を確認した場合だけ、同じ作業内で最小限の再構成を行い、import、test、所有する文書を同期する。問題がなければ、行数や見た目を理由としたfile移動は行わない。
-- 完了報告では、境界を変更した場合は理由と影響を、変更しなかった場合は既存構成を維持した根拠を簡潔に示す。
-- Source module の行数は複雑性を調べる弱い signal としてだけ使い、行数だけを理由に分割しない。300 行未満は通常の範囲、300–500 行は凝集していれば許容、500–700 行は変更理由・分岐・state・dependency が増えている場合に責務を確認し、700–1000 行は自然な境界と file 間移動を比較する。1000 行超は原則として分割候補だが、単一 algorithm、生成 code、宣言的 data 等の保持理由を説明できる場合は例外とする。
-- 分割は、Agent role、orchestration、data contract、provider・database 等の外部 I/O、persistence、state transition、表示、dependency、lifecycle、security boundary、test boundary 等、変更理由が異なる説明可能な境界で行う。関連する workflow と state update は局所化し、pass-through module、単一用途の factory・interface・wrapper を作らない。
-- Review finding は LOC や file 数だけを evidence にせず、具体的な読解困難、coupling、循環、test 困難、重複した invariant、変更影響を示す。
-- コメントだけで不具合を覆い隠さず、契約をコードとテストで保証する。
-- 実装後は`./scripts/format_code.sh`でRuffとPrettierを適用する。初回setupで`./scripts/install_hooks.sh`を実行し、commit時のformat・lint検査を有効にする。
-- pre-commit hookは部分stageの内容を意図せず書き換えないため検査だけを行う。失敗時はhookを迂回せず、整形またはlint違反を修正してからcommitする。
-- Pythonコード変更後は、少なくともRuff、Pyright、単体テストを実行する。
-- Ruffの`D100`から`D107`で、モジュール、クラス、関数、メソッドの説明欠落を検出する。
-- React/TypeScript変更後は、`npm run lint`、`npm run typecheck`、`npm test`、`npm run build`を実行する。
-- UIの構造・スタイル変更後は、デスクトップとモバイルの実ブラウザー表示を確認する。
-- dependencyまたはsecurity boundaryの変更後と公開review時は`./scripts/check_security.sh`を実行する。
-- CIではsecurity gateを通常testから独立したjobとして実行し、先行testの失敗によって監査を省略しない。
+- Introduce abstractions for a contract, invariant, external I/O, resource lifecycle, trust or test boundary, or to remove meaningful duplication. Avoid speculative interfaces, factories and wrappers.
+- Assign one owner to each shared type, constant, contract and invariant. Import directly from that module. Avoid convenience re-exports. Give migration aliases a removal condition and remove them after caller migration.
+- Create and release long-lived network, database, file, worker and client resources at the composition root or in the framework lifecycle. Pass them explicitly to handlers and transports. Keep module imports free of such allocations.
+- Define distinct contracts for requests, internal state and public responses or read models. Expose only the necessary fields through REST, SSE, artifacts and UI. Never pass an internal mutable dictionary through these boundaries.
+- For changes to state or API contracts update specifications, OpenAPI response models, frontend types and serialization tests together. Add tests to detect drift between corresponding contracts.
+- After implementation review placement, cohesion, dependencies, duplicated invariants and testability of the affected modules and callers. Choose `KEEP`, `MERGE` or `SPLIT`. Restructure only for specific problems, updating imports, tests and documentation together. Explain the reason and impact, including the reason for keeping the current structure when applicable.
+- Treat module length as a weak signal of complexity. Under 300 lines is typical and 300–500 is acceptable for a cohesive module. At 500–700, check responsibilities when branches, dependencies, state or reasons for change multiply. At 700–1000, weigh natural boundaries against the cost of moving between files. Consider splitting above 1000 unless there is a reason to keep a single algorithm, generated code or declarative data together. Never split a module or report a finding based on length alone.
+- Split by independent reasons for change such as agent roles, orchestration, contracts, provider and database I/O, persistence, state transitions, presentation, dependencies, lifecycles, security and tests. Keep related workflow and state updates together. Avoid forwarding modules and one-off factories, interfaces and wrappers.
+- Explain findings in terms of readability, coupling, cycles, test difficulty, duplicate invariants or change impact. File counts alone are insufficient. Enforce contracts with code and tests.
 
-## 可読性と日本語の推敲
+### Verification
 
-- 公開文書は英語を入口にし、日本語版と相互にリンクする。更新時は両言語の条件、数値、制約を照合する。
-- 状態遷移を説明するときは、仕様の節、遷移を実行する処理、利用者が判断する箇所を区別する。参照先と編集箇所を具体名で示し、反映方法や不一致の扱いが未確認ならその旨を書く。
+- Use `./scripts/format_code.sh` to apply Ruff and Prettier after implementation. At initial setup use `./scripts/install_hooks.sh` to enable formatting and lint checks. The pre-commit hook only checks files so partial staging is preserved. Fix failures before committing and never bypass the hook.
+- After Python changes, run at least Ruff, Pyright and unit tests. Use Ruff rules `D100` through `D107` to detect missing module, class, function and method docstrings.
+- After React or TypeScript changes run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Check structural and style changes in real desktop and mobile browser layouts.
+- Run `./scripts/check_security.sh` after dependency or security boundary changes and when reviewing publication readiness. Keep the CI security job independent of normal tests so a test failure cannot prevent the audit.
 
-workflow、状態遷移、REST／SSE、SQLite、仕様書に適用する。Human Checkpoint と公開用 read model の境界を保つ。
+## Readability and Japanese prose
 
-### コードと説明の照合
+Use English entry points and cross-link separate Japanese guides. Compare conditions, numbers and limits. For state transitions, identify the specification section, implementing code and decisions made by users. Name the reference and editing locations. Report unverified update or conflict procedures.
 
-- 停止要求と停止完了、再開と再実行、永続化と通知を名前・コメント・テスト名で区別する。副作用や部分成功を単なる取得・変換として説明しない。
-- 関連する型、呼び出し元・呼び出し先、仕様、テストを確認してから、命名の不一致や不要な防御を指摘する。model output、tool result、REST 入力、SSE 再接続、checkpoint 復元の検査を、型や通常経路だけから不要と判断しない。fallback と incomplete の意味を保持する。
-- 閾値、上限、retry、fallback の採用理由を推測でコメントへ補わない。根拠が見つからない理由は未確認事項として報告する。
-- 名前、コメント、テスト名と実際の動作、複雑な式を毎回確認する。分岐、変数の寿命、責務分割、テストの準備と期待値は変更内容に応じて確認し、短い式やガード節を一律に展開しない。
-- Formatter、lint、型検査で検出済みの内容を可読性の指摘として重ねない。レビューだけの依頼ではコードを変更せず、根拠と具体的な誤読・失敗の影響を示す。根拠不足は `Areas not verified`、好みだけの提案は任意事項へ分ける。
+Apply this review to workflows, state transitions, REST, SSE, SQLite and specifications. Preserve Human Checkpoints and the boundaries of public read models.
 
-### 日本語の意味を保つ推敲
+### Code review
 
-- 主張、条件、例外、否定の対象、数量、順序、比較対象、確実性を保つ。許可・能力・義務・保証、完了した変更・現在の動作・予定を言い換えで入れ替えない。
-- 主体、原因、担当、数値、設計意図を資料にないまま補わない。曖昧な箇所は確定できる範囲だけ直し、確認事項は読者向け本文と分けて報告する。
-- 技術説明の擬人化や抽象名詞は、実装で確認できる入力・処理・出力・条件へ直す。定着した専門語、数式、識別子、引用は保ち、単語の一律置換は行わない。
-- 元の常体・敬体と指定された見出しを保つ。読点や文長の数値目標を強制せず、修飾関係が変わる読点と必要な対比を残す。理由、導出、例、制約を短文化のために削らない。
-- 推敲後は原文・資料・diff を照合し、意味の追加・欠落、見出しや参照の破損がないか確認する。既存の表記・コメント規約を優先し、推敲だけを理由に実装や検証の保証範囲を変更しない。
+- Distinguish a stop request from a completed stop, resumption from rerunning, and persistence from notification. Describe side effects and partial success explicitly in names, comments and tests.
+- Trace types, callers, callees, specifications and tests before reporting misleading names or redundant guards. Types and successful runs alone cannot justify removing checks on model output, tool results, REST input, SSE reconnection or restored checkpoints. Preserve fallback behavior and incomplete states.
+- Report unknown reasons for thresholds, caps, retries and fallbacks without inventing explanations.
+- Check names, comments, test descriptions and complex expressions against behavior. Review branches, variable lifetimes, responsibility boundaries and test setup as needed. Keep clear short expressions and guards.
+- Avoid repeating formatter, lint and type diagnostics. During review keep code unchanged and identify the evidence and likely failure or misunderstanding. Put unknowns under `Areas not verified` and preferences under optional suggestions.
 
-参考は[可読性レビューの記事](https://qiita.com/ZHAOJIAYI/items/cac18ca08732455c0f7d)と [yomiyasu 2.5.0 の固定コミット](https://github.com/nanaism/yomiyasu/blob/8394e099486aaa2e28cf89992e46f5ebe5ed839d/skills/yomiyasu/SKILL.md)。外部スキルの全文・スクリプト・権限設定は導入せず、このプロジェクトに必要な判断基準を記載した。参照先の更新は差分を確認してから採用する。
+### Editing Japanese
 
-### 応答終了前の自己レビュー hook
+Preserve claims, conditions, exceptions, negation, quantities, order, comparisons, certainty and tense. Keep permission, ability, obligation and guarantee distinct. Distinguish completed, current and planned behavior.
 
-Codex の `.codex/hooks.json` と Claude Code の `.claude/settings.json` は、`Stop` で `scripts/agent_review_stop.py` を実行する。最初の終了要求で同じセッションに可読性と日本語推敲の確認を要求し、`stop_hook_active` が真の継続では再要求しない。対象はその依頼で自分が変更した箇所と最終回答案に限定する。
+Avoid inventing actors, causes, owners, values or intentions. Explain inputs, operations, outputs and conditions concretely. Report unresolved questions outside the reader-facing text. Keep established terms, equations, identifiers, quotations, register, required headings, meaningful punctuation, reasoning, derivations, examples and constraints. Avoid mechanical substitutions and sentence-length targets.
 
-これは既存の規則を再確認するための hook であり、独立レビューや意味保持の自動判定ではない。yomiyasu の upstream 検査スクリプトは実行しない。ファイルの一括読取・自動書換え・会話ログ保存・別 Agent の起動・外部送信を行わず、既存の Git hook と検証を維持する。
+Compare the revised text with the original, supporting material and diff. Check links and headings. Preserve local formatting and comment conventions and the scope of verified guarantees.
 
-Codex は新規・変更した hook の信頼確認を必要とする。設定後は対象プロジェクトを開き直し、`/hooks` または Settings > Hooks で定義を確認して有効化する。信頼確認前は設定済みでも実行されない。Claude Code もセッションを開き直して `/hooks` で登録を確認する。
+See the [readability article](https://qiita.com/ZHAOJIAYI/items/cac18ca08732455c0f7d) and [pinned yomiyasu 2.5.0 revision](https://github.com/nanaism/yomiyasu/blob/8394e099486aaa2e28cf89992e46f5ebe5ed839d/skills/yomiyasu/SKILL.md). Review upstream changes before adoption. Keep external scripts, permissions and full skill text out of this project.
 
-## 仕様の理解と階層化した説明
+### Stop hook
 
-- 非自明な変更の前に、目的、対象外、期待する挙動、失敗条件、完了条件を既存の仕様・Issue・作業記録に整理する。既存資料で判断できる事項は調べて進め、結果を左右する未決事項だけを推奨案と影響を添えて確認する。
-- 説明の導線は [仕様索引](specs/README.md) → [アーキテクチャ](docs/ARCHITECTURE.md) → [開発ガイド](docs/DEVELOPMENT.md)・対応するコードとテスト とする。変更の要点から入り、必要な判断だけを掘り下げられるようにする。詳細を複数の文書で管理せず、定義や手順を説明した節へリンクする。
-- 主要な設計判断には見出しまたは識別子を付け、採用理由、代替案、成立条件、採用しない場合の影響を、仕様・コード・テストの根拠と結び付ける。Human Checkpoint、停止・再開、内部状態と公開応答、REST／SSE、部分失敗と検証条件を追跡し、未確認の理由を創作しない。
-- 計画には対象ファイルと検証方法を示す。実装後は計画との差、検証結果、未確認事項を照合し、説明と実装を同じ変更で整合させる。人間が仕様・理由・限界を説明できるよう補助し、理解が未確認ならその状態を保つ。
-- 軽微な修正は短い説明で済ませる。長大な計画、HTML、固定回数のレビュー、新しい文書階層を一律に増やさない。独立レビュー、権限、公開、commit の既存条件を維持し、追加 Agent や外部スキルを自動導入しない。
+Codex and Claude Code register `scripts/agent_review_stop.py` in `.codex/hooks.json` and `.claude/settings.json`. On the first Stop event, review only this session's changes and proposed answer. Do not repeat when `stop_hook_active` is true. This is a reminder. It provides neither independent review nor automatic verification of meaning.
 
-参考: [仕様の理解を保つ AI 開発手法](https://zenn.dev/avaintelligence/articles/dont-outsource-understanding-to-ai)。説明の導線と確認項目は、このリポジトリ向けの運用である。
+Do not launch upstream checks, bulk reads, automatic edits, conversation logging, another agent or external transmission for this step. Keep existing Git hooks and verification steps. Reopen the project and trust new or modified Codex hooks under `/hooks` or Settings > Hooks before expecting them to run. Reopen Claude Code and confirm registration under `/hooks`.
 
-## Web UI の選定と運用境界
+## Explaining decisions
 
-対話的な Web UI は React・TypeScript と明示的な API 契約を基本とし、Streamlit を新規 UI の既定にしない。
-試作や可視化の手軽さだけを理由に選ばず、既存構成、利用者の操作、状態、図と表、失敗時の挙動、検証・配備方法を比較する。
-API・必要な永続化の設計を仕様と文書へ接続し、不要な DB やクラウドを追加しない。
-実装時は Modern Web Guidance、型検査、API 契約検査、build、実ブラウザーでの操作と表示の確認を行う。
+Before substantial changes, record the purpose, exclusions, expected behavior, failures and acceptance criteria in the existing specification, issue or work record. Investigate available evidence and ask only about consequential unresolved choices, giving a recommendation and impact.
 
-既存の React・TypeScript、FastAPI、REST／SSE、SQLite と specs を維持する。Human Checkpoint、予算、停止、再接続の契約を画面変更と同期し、共有環境への公開は既存の security 条件に従う。
+Lead from the [specification index](specs/README.md) to [architecture](docs/ARCHITECTURE.md), the [development guide](docs/DEVELOPMENT.md), code and tests. Link to detailed procedures. Give each major decision a heading or ID, rationale, alternatives, conditions and supported consequences. Trace Human Checkpoints, stopping and resumption, internal state, public responses, REST, SSE, partial failures and verification conditions. Leave undocumented reasons unverified.
 
-## データ処理の変更
+Identify files and checks in the plan. Compare actual changes with that plan, update explanations with the implementation and report limitations. Help the owner explain the design without assuming understanding. Keep small changes brief. Avoid imposing HTML, long plans, extra hierarchies or fixed review counts. Preserve independent review, permission, publication and commit requirements. Do not automatically add agents or external skills. See [the article on understanding AI-assisted development](https://zenn.dev/avaintelligence/articles/dont-outsource-understanding-to-ai).
 
-取得・変換・保存を変更する場合は [データ処理の実践手順](docs/DATA_ENGINEERING_PRACTICE.md) を確認する。対象の入力版・粒度・キー、再実行、部分失敗、完成結果の読取り、復旧判定を既存契約に照合し、一時領域の合成入力で検証する。実データや外部 API での実運用と自動テストを区別し、既存の公開・費用・commit 条件を維持する。
+## Browser and runtime
+
+Prefer React and TypeScript with explicit API contracts for interactive pages. Evaluate the existing design, user actions, state, figures, tables, failures, checks and deployment before choosing a UI. Do not choose Streamlit by default or base this choice on ease of prototyping alone. Document APIs and necessary persistence without adding unneeded databases or cloud services.
+
+Follow Modern Web Guidance and check types, API contracts, builds and real browser interactions and layout. Preserve React, TypeScript, FastAPI, REST, SSE, SQLite and the specifications. Keep the UI aligned with Human Checkpoints, budgets, stopping and reconnection contracts. Follow the existing security conditions for shared deployments.
+
+## Data changes
+
+When changing acquisition, transformation or storage, follow the [data engineering procedure](docs/DATA_ENGINEERING_PRACTICE.md). Check input versions, granularity, keys, reruns, partial failures, reads of completed results and recovery criteria against the contracts with synthetic inputs in temporary storage. Distinguish automated tests from operations on real data or external APIs. Preserve publication, cost and commit approvals.

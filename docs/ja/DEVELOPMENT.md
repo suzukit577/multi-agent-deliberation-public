@@ -81,9 +81,9 @@ npm run dev:demo
 
 ## 5. Source Quality and Boundary Review
 
-実装前に[AGENTS.md](../../AGENTS.md)を確認する。
+実装前に[作業指針](AGENTS.md)を確認する。
 
-- Python module、class、function、methodへ日本語docstringを付ける。
+- Python module、class、function、methodへ英語のdocstringを付ける。
 - 非自明な制約、fallback、状態遷移、外部API挙動には理由コメントを付ける。
 - TypeScriptのexport関数、hook、主要componentへ責務コメントを付ける。
 - Source module の行数は複雑性を調べる弱い signal とし、責務、変更理由、dependency、state lifecycle、security boundary、test boundary で分割する。関連する workflow は局所化し、行数合わせの pass-through module を作らない。
