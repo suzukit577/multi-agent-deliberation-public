@@ -5,7 +5,7 @@ from copy import deepcopy
 from unittest import TestCase
 
 from evaluation.fixed_inputs import MODEL, PANEL, SINGLE, digest, fixed_text, load_cases, schedule
-from evaluation.summarize_baseline import summarize
+from evaluation.summarize_baseline import paired_resources, summarize
 
 
 class SummaryTest(TestCase):
@@ -79,3 +79,34 @@ class SummaryTest(TestCase):
         self.plan["trials"][-1]["artifact_id"] = "private-0"
         with self.assertRaises(ValueError):
             summarize(self.plan, self.rows)
+
+    def test_pair_costs_include_incomplete_trials_and_preserve_direction(self):
+        """Report the panel increment even when the panel ran first or returned a fallback."""
+        self.rows[1].update(flags=["fallback"], elapsed_seconds=1.0, estimated_usd=None)
+        self.rows[1]["calls"][0]["output"] += 3
+        self.rows[1]["usage_tokens"] += 3
+        report = summarize(self.plan, self.rows)
+        report["results"].reverse()
+        paired = paired_resources(report)
+        self.assertEqual((paired["planned_pairs"], paired["matched_pairs"]), (9, 1))
+        pair = paired["pairs"][0]
+        self.assertEqual(pair["panel_status"], "incomplete")
+        self.assertEqual(
+            pair["panel_minus_single"], {"total_tokens": 3, "elapsed_seconds": -0.25, "estimated_usd": None}
+        )
+        report["results"].append(report["results"][0])
+        with self.assertRaises(ValueError):
+            paired_resources(report)
+
+    def test_no_pair_until_both_attempts_exist(self):
+        """An interrupted pair and an unknown token total must not become zero differences."""
+        partial = paired_resources(summarize(self.plan, self.rows[:1]))
+        self.assertEqual((partial["matched_pairs"], partial["unpaired_attempts"]), (0, 1))
+        self.rows[1].update(
+            flags=["usage_unknown"],
+            calls=[{key: val for key, val in self.rows[1]["calls"][0].items() if key.endswith("_sha256")}],
+            usage_tokens=None,
+            estimated_usd=None,
+        )
+        pair = paired_resources(summarize(self.plan, self.rows))["pairs"][0]
+        self.assertIsNone(pair["panel_minus_single"]["total_tokens"])
