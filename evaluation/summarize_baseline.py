@@ -132,14 +132,55 @@ def summarize(plan: dict, rows: list[dict]) -> dict:
     )
 
 
+def paired_resources(summary: dict) -> dict:
+    """Pair validated attempts by case and repeat, retaining failures and unknown usage."""
+    panel = PANELS[summary["profile"]]
+    groups: dict[tuple[str, int], dict[str, dict]] = {}
+    for result in summary["results"]:
+        key = (result["case_id"], result["repeat"])
+        group = groups.setdefault(key, {})
+        method = result["method"]
+        if method not in (SINGLE, panel) or method in group:
+            raise ValueError("Expected at most one attempt per method and pair")
+        group[method] = result
+
+    pairs = []
+    for (case, repeat), group in groups.items():
+        if len(group) != 2:
+            continue
+        single, multiple = group[SINGLE], group[panel]
+        differences = {}
+        for field in ("total_tokens", "elapsed_seconds", "estimated_usd"):
+            a, b = single[field], multiple[field]
+            differences[field] = None if a is None or b is None else b - a
+        pairs.append({
+            "case_id": case,
+            "repeat": repeat,
+            "single_status": single["status"],
+            "panel_status": multiple["status"],
+            "panel_minus_single": differences,
+        })
+    return {
+        "panel": panel,
+        "verbosity": summary["verbosity"],
+        "planned_pairs": summary["planned"] // 2,
+        "matched_pairs": len(pairs),
+        "unpaired_attempts": len(groups) - len(pairs),
+        "pairs": pairs,
+    }
+
+
 def main() -> None:
     """Read the plan and records from a run directory and print only aggregates."""
     parser = argparse.ArgumentParser()
     parser.add_argument("batch", type=Path)
-    root = parser.parse_args().batch
+    parser.add_argument("--paired", action="store_true", help="Report panel minus single for each matched attempt")
+    args = parser.parse_args()
+    root = args.batch
     plan = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     rows = [json.loads(line) for line in (root / "results.jsonl").read_text(encoding="utf-8").splitlines()]
-    print(json.dumps(summarize(plan, rows), indent=2))
+    summary = summarize(plan, rows)
+    print(json.dumps(paired_resources(summary) if args.paired else summary, indent=2))
 
 
 if __name__ == "__main__":
